@@ -1,17 +1,43 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { recipes } from '../data/recipes';
-import { ArrowLeft, Clock, Users, ChefHat, CheckCircle2, Circle, Play, X, ChevronRight, ChevronLeft, Sparkles, Globe } from 'lucide-react';
+import {
+    ArrowLeft, Clock, Users, ChefHat, CheckCircle2, Circle, Play, Pause, RotateCcw, X,
+    ChevronRight, ChevronLeft, Sparkles, Globe, Heart, Share2, Send, Trash2, Check,
+    Plus, Minus, ShoppingCart, Bookmark, FolderPlus, Bell
+} from 'lucide-react';
 import { cn } from '../lib/utils';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../context/AuthContext';
 import { RecipeCelebrationModal } from '../components/ui/RecipeCelebrationModal';
+import { addIngredientsToShoppingList } from '../lib/shoppingList';
+import { getUserCollections, toggleRecipeInCollection, type RecipeCollection } from '../lib/collections';
+
+interface RecipeComment {
+    id: string;
+    userName: string;
+    userAvatar?: string;
+    text: string;
+    date: string;
+    isCurrentUser?: boolean;
+}
 
 export function RecipeDetail() {
     const { id } = useParams<{ id: string }>();
     const recipe = recipes.find(r => r.id === id);
-    const { user, isAuthenticated, markRecipeAsCooked, isRecipeCooked } = useAuth();
+    const { user, isAuthenticated, effectiveFavorites, toggleFavorite, markRecipeAsCooked, isRecipeCooked } = useAuth();
     const [checkedIngredients, setCheckedIngredients] = useState<Set<string>>(new Set());
+
+    // Portion scaler
+    const initialServings = recipe?.servings || 4;
+    const [servings, setServings] = useState(initialServings);
+
+    // Toast notifications
+    const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+    // Collections modal
+    const [showCollectionModal, setShowCollectionModal] = useState(false);
+    const [collections, setCollections] = useState<RecipeCollection[]>([]);
 
     // Cooking Mode States
     const [isCookingMode, setIsCookingMode] = useState(false);
@@ -19,11 +45,85 @@ export function RecipeDetail() {
     const [showCelebration, setShowCelebration] = useState(false);
     const [hasCompletedRecipe, setHasCompletedRecipe] = useState(false);
 
+    // Interactive Step Countdown Timer
+    const [timerSecondsLeft, setTimerSecondsLeft] = useState<number>(0);
+    const [isTimerRunning, setIsTimerRunning] = useState<boolean>(false);
+    const [timerFinished, setTimerFinished] = useState<boolean>(false);
+    const timerIntervalRef = useRef<any>(null);
+
+    // Interactive Community Comments
+    const [comments, setComments] = useState<RecipeComment[]>([]);
+    const [newCommentText, setNewCommentText] = useState('');
+
+    useEffect(() => {
+        if (!recipe) return;
+
+        // Reset servings
+        setServings(recipe.servings || 4);
+
+        // Load comments from localStorage
+        const storageKey = `recipe_comments_${recipe.id}`;
+        const saved = localStorage.getItem(storageKey);
+        if (saved) {
+            try {
+                setComments(JSON.parse(saved));
+            } catch {
+                setComments(getDefaultComments(recipe.title));
+            }
+        } else {
+            const defaults = getDefaultComments(recipe.title);
+            setComments(defaults);
+            localStorage.setItem(storageKey, JSON.stringify(defaults));
+        }
+
+        // Load collections
+        setCollections(getUserCollections());
+    }, [recipe]);
+
     useEffect(() => {
         if (recipe && isRecipeCooked(recipe.id)) {
             setHasCompletedRecipe(true);
         }
     }, [recipe, isRecipeCooked]);
+
+    // Cooking Step Timer Synchronization
+    useEffect(() => {
+        if (!isCookingMode || !recipe) return;
+
+        const currentStep = recipe.steps[currentStepIndex];
+        clearInterval(timerIntervalRef.current);
+        setIsTimerRunning(false);
+        setTimerFinished(false);
+
+        if (currentStep && currentStep.duration && currentStep.duration > 0) {
+            setTimerSecondsLeft(currentStep.duration * 60);
+        } else {
+            setTimerSecondsLeft(0);
+        }
+
+        return () => clearInterval(timerIntervalRef.current);
+    }, [isCookingMode, currentStepIndex, recipe]);
+
+    // Timer Ticking
+    useEffect(() => {
+        if (isTimerRunning && timerSecondsLeft > 0) {
+            timerIntervalRef.current = setInterval(() => {
+                setTimerSecondsLeft((prev) => {
+                    if (prev <= 1) {
+                        clearInterval(timerIntervalRef.current);
+                        setIsTimerRunning(false);
+                        setTimerFinished(true);
+                        return 0;
+                    }
+                    return prev - 1;
+                });
+            }, 1000);
+        } else {
+            clearInterval(timerIntervalRef.current);
+        }
+
+        return () => clearInterval(timerIntervalRef.current);
+    }, [isTimerRunning, timerSecondsLeft]);
 
     // Scroll to top when recipe changes
     useEffect(() => {
@@ -33,6 +133,92 @@ export function RecipeDetail() {
     if (!recipe) {
         return <div className="p-8 text-center uppercase font-serif tracking-widest mt-20 text-gray-400">Recette non trouvée</div>;
     }
+
+    const isFavorite = effectiveFavorites.includes(recipe.id);
+
+    function showToast(msg: string) {
+        setToastMessage(msg);
+        setTimeout(() => setToastMessage(null), 3500);
+    }
+
+    function getDefaultComments(title: string): RecipeComment[] {
+        return [
+            {
+                id: 'default-1',
+                userName: 'Amina K.',
+                userAvatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Amina',
+                text: `Une merveille pour toute la famille ! J'ai suivi les étapes à la lettre pour ce ${title}, le résultat était parfait.`,
+                date: 'Il y a 2 jours'
+            },
+            {
+                id: 'default-2',
+                userName: 'Moussa B.',
+                userAvatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Moussa',
+                text: 'Conseil : laissez mijoter 5 minutes de plus à feu très doux pour bien concentrer tous les arômes.',
+                date: 'La semaine dernière'
+            }
+        ];
+    }
+
+    const handleShare = async () => {
+        const shareData = {
+            title: `${recipe.title} - Saveurs d'Afrique`,
+            text: `Découvre la recette authentique de "${recipe.title}" (${recipe.origin}) sur Saveurs d'Afrique !`,
+            url: window.location.href,
+        };
+
+        if (navigator.share) {
+            try {
+                await navigator.share(shareData);
+                return;
+            } catch {
+                // Cancelled or unsupported
+            }
+        }
+
+        try {
+            await navigator.clipboard.writeText(window.location.href);
+            showToast('Lien de la recette copié !');
+        } catch {
+            showToast('Partagez : ' + window.location.href);
+        }
+    };
+
+    const handleAddToShoppingList = () => {
+        const count = addIngredientsToShoppingList(recipe.title, recipe.id, recipe.ingredients);
+        showToast(`🛒 ${count} ingrédients ajoutés à votre liste de courses !`);
+    };
+
+    const handleToggleCollection = (colId: string) => {
+        const updated = toggleRecipeInCollection(colId, recipe.id);
+        setCollections(updated);
+    };
+
+    const handleAddComment = (e: React.FormEvent) => {
+        e.preventDefault();
+        const trimmed = newCommentText.trim();
+        if (!trimmed) return;
+
+        const newComment: RecipeComment = {
+            id: Date.now().toString(),
+            userName: user?.name || 'Visiteur Gourmet',
+            userAvatar: user?.avatar || 'https://api.dicebear.com/7.x/avataaars/svg?seed=' + encodeURIComponent(user?.name || 'Chef'),
+            text: trimmed,
+            date: 'À l’instant',
+            isCurrentUser: true,
+        };
+
+        const updated = [newComment, ...comments];
+        setComments(updated);
+        localStorage.setItem(`recipe_comments_${recipe.id}`, JSON.stringify(updated));
+        setNewCommentText('');
+    };
+
+    const handleDeleteComment = (commentId: string) => {
+        const updated = comments.filter(c => c.id !== commentId);
+        setComments(updated);
+        localStorage.setItem(`recipe_comments_${recipe.id}`, JSON.stringify(updated));
+    };
 
     const toggleIngredient = (name: string) => {
         const newChecked = new Set(checkedIngredients);
@@ -61,32 +247,94 @@ export function RecipeDetail() {
         }
     };
 
+    const formatTimerDisplay = (seconds: number) => {
+        const m = Math.floor(seconds / 60);
+        const s = seconds % 60;
+        return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+    };
+
     return (
         <div className="bg-white min-h-screen pb-32">
-            {/* Header Image */}
+            {/* Header Image & Controls */}
             <div className="relative h-96 w-full">
                 <motion.img
-                    initial={{ scale: 1.1 }}
+                    initial={{ scale: 1.08 }}
                     animate={{ scale: 1 }}
                     transition={{ duration: 0.8 }}
                     src={recipe.image}
                     alt={recipe.title}
                     className="w-full h-full object-cover"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-white via-transparent to-black/20" />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-black/40" />
 
-                <Link
-                    to="/recipes"
-                    className="absolute top-6 left-6 p-3 bg-white/90 backdrop-blur-md rounded-2xl text-gray-900 shadow-xl hover:bg-white transition-all active:scale-95"
-                >
-                    <ArrowLeft className="w-6 h-6" />
-                </Link>
+                {/* Top Nav Action Bar */}
+                <div className="absolute top-6 left-6 right-6 flex items-center justify-between z-20">
+                    <Link
+                        to="/recipes"
+                        className="p-3 bg-white/90 backdrop-blur-md rounded-2xl text-gray-900 shadow-xl hover:bg-white transition-all active:scale-95"
+                    >
+                        <ArrowLeft className="w-5 h-5" />
+                    </Link>
 
-                <div className="absolute bottom-12 left-8 right-8 text-gray-900">
+                    <div className="flex items-center gap-2">
+                        {/* Collection Button */}
+                        <button
+                            type="button"
+                            onClick={() => setShowCollectionModal(true)}
+                            aria-label="Ajouter à un carnet ou une collection"
+                            className="p-3 bg-white/90 backdrop-blur-md rounded-2xl text-gray-900 shadow-xl hover:bg-white hover:text-primary transition-all active:scale-95"
+                        >
+                            <Bookmark className="w-5 h-5" />
+                        </button>
+
+                        {/* Share Button */}
+                        <button
+                            type="button"
+                            onClick={handleShare}
+                            aria-label="Partager la recette"
+                            className="p-3 bg-white/90 backdrop-blur-md rounded-2xl text-gray-900 shadow-xl hover:bg-white hover:text-primary transition-all active:scale-95 flex items-center gap-1.5"
+                        >
+                            <Share2 className="w-5 h-5" />
+                        </button>
+
+                        {/* Favorite Button */}
+                        <button
+                            type="button"
+                            onClick={() => toggleFavorite(recipe.id)}
+                            aria-label={isFavorite ? "Retirer des favoris" : "Ajouter aux favoris"}
+                            className={cn(
+                                "p-3 backdrop-blur-md rounded-2xl shadow-xl transition-all active:scale-95 flex items-center justify-center",
+                                isFavorite
+                                    ? "bg-rose-500 text-white shadow-rose-500/30"
+                                    : "bg-white/90 text-gray-900 hover:bg-white hover:text-rose-500"
+                            )}
+                        >
+                            <Heart className={cn("w-5 h-5 transition-transform", isFavorite && "fill-white scale-110")} />
+                        </button>
+                    </div>
+                </div>
+
+                {/* Toast Notification Banner */}
+                <AnimatePresence>
+                    {toastMessage && (
+                        <motion.div
+                            initial={{ opacity: 0, y: -20 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: -20 }}
+                            className="absolute top-20 left-1/2 -translate-x-1/2 z-30 px-5 py-3 bg-gray-900/95 backdrop-blur-md text-white rounded-2xl shadow-2xl flex items-center gap-2 text-xs font-bold whitespace-nowrap"
+                        >
+                            <Check className="w-4 h-4 text-emerald-400 shrink-0" />
+                            <span>{toastMessage}</span>
+                        </motion.div>
+                    )}
+                </AnimatePresence>
+
+                {/* Recipe Title & Origin */}
+                <div className="absolute bottom-12 left-8 right-8 text-white">
                     <motion.span
                         initial={{ opacity: 0, x: -10 }}
                         animate={{ opacity: 1, x: 0 }}
-                        className="px-3 py-1 bg-primary text-white text-[10px] font-bold rounded-lg mb-3 inline-block uppercase tracking-widest shadow-lg shadow-primary/20"
+                        className="px-3 py-1 bg-primary text-white text-[10px] font-bold rounded-lg mb-3 inline-block uppercase tracking-widest shadow-lg shadow-primary/30"
                     >
                         {recipe.origin}
                     </motion.span>
@@ -94,7 +342,7 @@ export function RecipeDetail() {
                         initial={{ opacity: 0, y: 10 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ delay: 0.1 }}
-                        className="text-4xl font-serif font-black leading-tight drop-shadow-sm"
+                        className="text-3xl sm:text-4xl font-serif font-black leading-tight drop-shadow-md"
                     >
                         {recipe.title}
                     </motion.h1>
@@ -126,22 +374,42 @@ export function RecipeDetail() {
                     </motion.div>
                 )}
 
-                {/* Info Bar */}
-                <div className="flex items-center justify-between mb-10 pb-8 border-b border-gray-100">
+                {/* Info Bar with Portions Scaler */}
+                <div className="grid grid-cols-3 gap-2 mb-10 pb-8 border-b border-gray-100 text-center">
                     <div className="flex flex-col items-center">
                         <div className="w-12 h-12 rounded-2xl bg-orange-50 flex items-center justify-center mb-2">
                             <Clock className="w-6 h-6 text-primary" />
                         </div>
                         <span className="text-[10px] text-gray-400 font-bold uppercase tracking-widest">Temps</span>
-                        <span className="font-serif font-bold text-gray-900">{recipe.prepTime + recipe.cookTime}min</span>
+                        <span className="font-serif font-bold text-gray-900">{recipe.prepTime + recipe.cookTime} min</span>
                     </div>
+
                     <div className="flex flex-col items-center">
                         <div className="w-12 h-12 rounded-2xl bg-orange-50 flex items-center justify-center mb-2">
                             <Users className="w-6 h-6 text-primary" />
                         </div>
                         <span className="text-[10px] text-gray-400 font-bold uppercase tracking-widest">Portions</span>
-                        <span className="font-serif font-bold text-gray-900">{recipe.servings}</span>
+                        <div className="flex items-center gap-1.5 mt-0.5">
+                            <button
+                                type="button"
+                                onClick={() => setServings(s => Math.max(1, s - 1))}
+                                className="w-5 h-5 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700 flex items-center justify-center transition-all"
+                                aria-label="Moins de portions"
+                            >
+                                <Minus className="w-3 h-3" />
+                            </button>
+                            <span className="font-serif font-bold text-gray-900 min-w-5">{servings}</span>
+                            <button
+                                type="button"
+                                onClick={() => setServings(s => Math.min(16, s + 1))}
+                                className="w-5 h-5 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700 flex items-center justify-center transition-all"
+                                aria-label="Plus de portions"
+                            >
+                                <Plus className="w-3 h-3" />
+                            </button>
+                        </div>
                     </div>
+
                     <div className="flex flex-col items-center">
                         <div className="w-12 h-12 rounded-2xl bg-orange-50 flex items-center justify-center mb-2">
                             <ChefHat className="w-6 h-6 text-primary" />
@@ -157,7 +425,7 @@ export function RecipeDetail() {
                         initial={{ opacity: 0 }}
                         whileInView={{ opacity: 1 }}
                         viewport={{ once: true }}
-                        className="mb-10 text-gray-600 font-serif leading-relaxed italic text-lg"
+                        className="mb-10 text-gray-600 font-serif leading-relaxed italic text-base sm:text-lg bg-orange-50/40 p-4 rounded-2xl border border-orange-100/60"
                     >
                         "{recipe.description}"
                     </motion.div>
@@ -191,7 +459,7 @@ export function RecipeDetail() {
                     <button
                         onClick={startCooking}
                         className={cn(
-                            "pointer-events-auto w-full max-w-xs py-5 rounded-[2rem] font-bold shadow-2xl flex items-center justify-center gap-3 hover:scale-105 active:scale-95 transition-all text-lg group",
+                            "pointer-events-auto w-full max-w-xs py-4 sm:py-5 rounded-[2rem] font-bold shadow-2xl flex items-center justify-center gap-3 hover:scale-105 active:scale-95 transition-all text-base sm:text-lg group",
                             hasCompletedRecipe
                                 ? "bg-emerald-900 text-white shadow-emerald-950/20"
                                 : "bg-gray-900 text-white shadow-orange-950/20"
@@ -207,12 +475,14 @@ export function RecipeDetail() {
                     </button>
                 </div>
 
-                {/* Ingredients */}
+                {/* Ingredients & Shopping List Action */}
                 <section className="mb-12">
-                    <h2 className="text-2xl font-serif font-bold mb-6 flex items-center justify-between">
-                        Ingrédients
+                    <div className="flex items-center justify-between mb-4">
+                        <h2 className="text-2xl font-serif font-bold flex items-center gap-2">
+                            Ingrédients
+                        </h2>
                         <div className="flex items-center gap-2">
-                            <div className="h-1.5 w-24 bg-gray-100 rounded-full overflow-hidden">
+                            <div className="h-1.5 w-20 bg-gray-100 rounded-full overflow-hidden">
                                 <motion.div
                                     className="h-full bg-primary"
                                     initial={{ width: 0 }}
@@ -223,8 +493,15 @@ export function RecipeDetail() {
                                 {checkedIngredients.size}/{recipe.ingredients.length}
                             </span>
                         </div>
-                    </h2>
-                    <div className="space-y-4">
+                    </div>
+
+                    {servings !== initialServings && (
+                        <p className="text-xs text-primary font-medium mb-3 italic">
+                            Quantités indicatives calibrées pour {servings} personnes (base recette : {initialServings} portions).
+                        </p>
+                    )}
+
+                    <div className="space-y-2.5">
                         {recipe.ingredients.map((ing) => {
                             const isChecked = checkedIngredients.has(ing.name);
                             return (
@@ -232,26 +509,38 @@ export function RecipeDetail() {
                                     key={ing.name}
                                     onClick={() => toggleIngredient(ing.name)}
                                     className={cn(
-                                        "flex items-center p-4 rounded-3xl border transition-all cursor-pointer",
+                                        "flex items-center p-3 rounded-2xl border transition-all cursor-pointer",
                                         isChecked
-                                            ? "bg-primary/5 border-primary/20 scale-95"
+                                            ? "bg-primary/5 border-primary/20 scale-98"
                                             : "bg-white border-gray-100 hover:border-primary/30"
                                     )}
                                 >
-                                    <div className={cn("mr-4 transition-all duration-300", isChecked ? "text-primary rotate-0 scale-110" : "text-gray-200")}>
-                                        {isChecked ? <CheckCircle2 className="w-6 h-6" /> : <Circle className="w-6 h-6" />}
+                                    <div className={cn("mr-3 transition-all duration-300", isChecked ? "text-primary rotate-0 scale-110" : "text-gray-200")}>
+                                        {isChecked ? <CheckCircle2 className="w-5 h-5" /> : <Circle className="w-5 h-5" />}
                                     </div>
                                     <div className="flex-1">
-                                        <span className={cn("font-medium text-gray-700 transition-colors", isChecked && "text-gray-400")}>
+                                        <span className={cn("font-medium text-gray-700 text-sm transition-colors", isChecked && "text-gray-400 line-through")}>
                                             {ing.name}
                                         </span>
                                     </div>
-                                    <span className="text-xs text-gray-400 font-bold uppercase tracking-tighter">
+                                    <span className="text-xs text-gray-400 font-bold uppercase tracking-tight ml-2">
                                         {ing.quantity}
                                     </span>
                                 </div>
                             );
                         })}
+                    </div>
+
+                    {/* Add to Shopping List Button */}
+                    <div className="mt-4">
+                        <button
+                            type="button"
+                            onClick={handleAddToShoppingList}
+                            className="w-full py-3.5 px-4 bg-orange-50 hover:bg-orange-100 border border-orange-200/80 text-primary text-xs font-bold rounded-2xl flex items-center justify-center gap-2 transition-all active:scale-98 shadow-xs"
+                        >
+                            <ShoppingCart className="w-4 h-4" />
+                            Ajouter ces ingrédients à ma liste de courses
+                        </button>
                     </div>
                 </section>
 
@@ -276,21 +565,21 @@ export function RecipeDetail() {
                 {/* Practical Tips / Secrets de Chef */}
                 {recipe.practicalTips && recipe.practicalTips.length > 0 && (
                     <section className="mb-12">
-                        <div className="bg-gradient-to-br from-orange-50 to-orange-100/50 rounded-[2.5rem] p-8 border border-orange-100 relative overflow-hidden">
+                        <div className="bg-gradient-to-br from-orange-50 to-orange-100/50 rounded-[2.5rem] p-6 sm:p-8 border border-orange-100 relative overflow-hidden">
                             <div className="absolute -top-4 -right-4 w-24 h-24 bg-primary/5 rounded-full blur-2xl" />
 
-                            <div className="flex items-center gap-3 mb-6">
-                                <div className="w-10 h-10 rounded-xl bg-primary text-white flex items-center justify-center shadow-lg shadow-primary/20">
-                                    <Sparkles className="w-5 h-5" />
+                            <div className="flex items-center gap-3 mb-5">
+                                <div className="w-9 h-9 rounded-xl bg-primary text-white flex items-center justify-center shadow-lg shadow-primary/20">
+                                    <Sparkles className="w-4 h-4" />
                                 </div>
-                                <h2 className="text-xl font-serif font-bold text-gray-900">Secrets de Chef</h2>
+                                <h2 className="text-lg font-serif font-bold text-gray-900">Secrets de Chef & Astuces</h2>
                             </div>
 
-                            <ul className="space-y-4">
+                            <ul className="space-y-3">
                                 {recipe.practicalTips.map((tip, idx) => (
-                                    <li key={idx} className="flex gap-4">
+                                    <li key={idx} className="flex gap-3">
                                         <div className="w-1.5 h-1.5 rounded-full bg-primary mt-2 flex-shrink-0" />
-                                        <p className="text-sm text-gray-700 leading-relaxed font-medium">
+                                        <p className="text-xs sm:text-sm text-gray-700 leading-relaxed font-medium">
                                             {tip}
                                         </p>
                                     </li>
@@ -301,77 +590,83 @@ export function RecipeDetail() {
                 )}
 
                 {/* Community Section */}
-                <section className="mb-24 pb-12 border-t border-gray-100 pt-12">
-                    <div className="flex items-center justify-between mb-8">
+                <section className="mb-24 pb-12 border-t border-gray-100 pt-10">
+                    <div className="flex items-center justify-between mb-6">
                         <div>
                             <h2 className="text-2xl font-serif font-bold text-gray-900">Communauté</h2>
-                            <p className="text-xs text-gray-400 mt-1 font-bold uppercase tracking-widest">Partagez votre expérience</p>
+                            <p className="text-xs text-gray-400 mt-0.5 font-bold uppercase tracking-widest">Avis, retours & variantes</p>
                         </div>
                         <div className="flex items-center gap-2">
-                            <div className="flex -space-x-2">
-                                {[1, 2, 3].map(i => (
-                                    <div key={i} className="w-8 h-8 rounded-full border-2 border-white bg-gray-100 overflow-hidden">
-                                        <img src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${i + 10}`} alt="User" />
-                                    </div>
-                                ))}
-                            </div>
-                            <span className="text-xs font-bold text-gray-400">+24</span>
+                            <span className="text-xs font-bold text-gray-500 bg-gray-100 px-2.5 py-1 rounded-full">
+                                {comments.length} avis
+                            </span>
                         </div>
                     </div>
 
                     {/* Comment Form */}
-                    {isAuthenticated ? (
-                        <div className="bg-gray-50 rounded-[2rem] p-6 mb-10 border border-gray-100">
-                            <div className="flex gap-4 mb-4">
-                                <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
-                                    <img src={user?.avatar} className="w-full h-full object-cover rounded-xl" alt="Me" />
-                                </div>
-                                <div className="flex-1">
-                                    <p className="text-xs font-bold text-gray-900">{user?.name}</p>
-                                    <p className="text-[10px] text-primary font-bold uppercase tracking-widest">Chef {user?.cookingLevel}</p>
-                                </div>
+                    <form onSubmit={handleAddComment} className="bg-gray-50 rounded-3xl p-5 mb-8 border border-gray-100 shadow-inner">
+                        <div className="flex items-center gap-3 mb-3">
+                            <div className="w-8 h-8 rounded-full overflow-hidden bg-primary/10 flex-shrink-0">
+                                <img
+                                    src={user?.avatar || 'https://api.dicebear.com/7.x/avataaars/svg?seed=Guest'}
+                                    className="w-full h-full object-cover"
+                                    alt="Avatar"
+                                />
                             </div>
-                            <textarea
-                                placeholder="Un conseil, une variante ?"
-                                className="w-full bg-white border border-gray-100 rounded-2xl p-4 text-sm outline-none focus:border-primary/20 transition-all min-h-[100px]"
-                            />
-                            <div className="flex justify-end mt-4">
-                                <button className="bg-gray-900 text-white px-8 py-3 rounded-xl font-bold text-sm hover:scale-105 transition-all">
-                                    Publier
-                                </button>
+                            <div className="flex-1 min-w-0">
+                                <p className="text-xs font-bold text-gray-900 truncate">
+                                    {isAuthenticated ? user?.name : 'Participer à la discussion'}
+                                </p>
+                                {!isAuthenticated && (
+                                    <p className="text-[10px] text-gray-400">
+                                        <Link to="/login" className="text-primary font-bold hover:underline">Connectez-vous</Link> pour associer votre badge Chef.
+                                    </p>
+                                )}
                             </div>
                         </div>
-                    ) : (
-                        <div className="bg-orange-50 rounded-[2rem] p-8 text-center mb-10 border border-orange-100/50">
-                            <p className="text-sm font-bold text-gray-900 mb-4">Connectez-vous pour rejoindre la discussion</p>
-                            <Link to="/login" className="inline-block bg-primary text-white px-8 py-3 rounded-xl font-bold text-sm shadow-lg shadow-primary/20">
-                                Se connecter
-                            </Link>
+
+                        <textarea
+                            value={newCommentText}
+                            onChange={(e) => setNewCommentText(e.target.value)}
+                            placeholder="Un conseil de cuisson, une variante régionale ou votre avis sur ce plat..."
+                            rows={3}
+                            className="w-full bg-white border border-gray-200 rounded-2xl p-3.5 text-xs sm:text-sm outline-none focus:border-primary/40 focus:ring-4 focus:ring-primary/5 transition-all resize-none placeholder:text-gray-400 text-gray-800"
+                        />
+
+                        <div className="flex justify-end mt-3">
+                            <button
+                                type="submit"
+                                disabled={!newCommentText.trim()}
+                                className="bg-gray-900 hover:bg-gray-800 disabled:opacity-40 text-white px-5 py-2.5 rounded-xl font-bold text-xs flex items-center gap-2 transition-all active:scale-95 shadow-md shadow-gray-900/10"
+                            >
+                                <Send className="w-3.5 h-3.5" />
+                                Publier
+                            </button>
                         </div>
-                    )}
+                    </form>
 
                     {/* Comments List */}
-                    <div className="space-y-8">
-                        {[
-                            { id: 1, user: 'Amina K.', text: 'J\'ai rajouté un peu plus de gingembre, c\'était divin ! Merci pour les étapes guidées.', date: 'Il y a 2h', isMod: false },
-                            { id: 2, user: 'Moussa B.', text: 'Attention à ne pas trop cuire le riz, sinon ça colle.', date: 'Hier', isMod: false }
-                        ].map((comment) => (
-                            <div key={comment.id} className="relative group">
-                                <div className="flex gap-4">
-                                    <div className="w-12 h-12 rounded-2xl bg-gray-100 overflow-hidden flex-shrink-0">
-                                        <img src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${comment.user}`} alt={comment.user} />
+                    <div className="space-y-4">
+                        {comments.map((comment) => (
+                            <div key={comment.id} className="p-4 rounded-2xl bg-white border border-gray-100 shadow-2xs relative group">
+                                <div className="flex gap-3">
+                                    <div className="w-9 h-9 rounded-xl bg-gray-100 overflow-hidden flex-shrink-0">
+                                        <img src={comment.userAvatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${comment.userName}`} alt={comment.userName} className="w-full h-full object-cover" />
                                     </div>
-                                    <div className="flex-1">
+                                    <div className="flex-1 min-w-0">
                                         <div className="flex items-center justify-between mb-1">
-                                            <h4 className="font-bold text-sm text-gray-900">{comment.user}</h4>
-                                            <span className="text-[10px] font-bold text-gray-400 uppercase">{comment.date}</span>
+                                            <h4 className="font-bold text-xs text-gray-900 truncate">{comment.userName}</h4>
+                                            <span className="text-[10px] font-semibold text-gray-400 uppercase tracking-tight">{comment.date}</span>
                                         </div>
-                                        <p className="text-sm text-gray-500 leading-relaxed">{comment.text}</p>
+                                        <p className="text-xs sm:text-sm text-gray-600 leading-relaxed">{comment.text}</p>
 
-                                        {/* Moderation Tool */}
-                                        {user?.isModerator && (
-                                            <button className="mt-3 text-[10px] text-rose-500 font-bold uppercase tracking-widest flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity hover:underline">
-                                                <X className="w-3 h-3" /> Supprimer (Modération)
+                                        {(comment.isCurrentUser || user?.isModerator) && (
+                                            <button
+                                                type="button"
+                                                onClick={() => handleDeleteComment(comment.id)}
+                                                className="mt-2 text-[10px] text-rose-500 font-bold uppercase tracking-wider flex items-center gap-1 hover:underline"
+                                            >
+                                                <Trash2 className="w-3 h-3" /> Supprimer
                                             </button>
                                         )}
                                     </div>
@@ -382,11 +677,11 @@ export function RecipeDetail() {
                 </section>
             </div>
 
-            {/* FULLSCREEN COOKING MODE OVERLAY */}
+            {/* FULLSCREEN COOKING MODE OVERLAY WITH INTERACTIVE TIMER */}
             <AnimatePresence>
                 {isCookingMode && (
                     <motion.div
-                        initial={{ opacity: 0, scale: 1.1 }}
+                        initial={{ opacity: 0, scale: 1.05 }}
                         animate={{ opacity: 1, scale: 1 }}
                         exit={{ opacity: 0, y: 100 }}
                         className="fixed inset-0 z-[100] bg-white flex flex-col"
@@ -395,7 +690,7 @@ export function RecipeDetail() {
                         <div className="p-6 flex items-center justify-between border-b border-gray-50 bg-white">
                             <button
                                 onClick={() => setIsCookingMode(false)}
-                                className="p-2 -ml-2 text-gray-500"
+                                className="p-2 -ml-2 text-gray-500 hover:text-gray-900"
                             >
                                 <X className="w-6 h-6" />
                             </button>
@@ -412,9 +707,9 @@ export function RecipeDetail() {
                             </span>
                         </div>
 
-                        {/* Content */}
-                        <div className="flex-1 px-6 py-6 overflow-y-auto flex flex-col">
-                            <div className="my-auto w-full max-w-xl mx-auto py-4 flex flex-col items-center">
+                        {/* Content with Timer */}
+                        <div className="flex-1 px-6 py-6 overflow-y-auto flex flex-col justify-center">
+                            <div className="w-full max-w-xl mx-auto py-4 flex flex-col items-center">
                                 <AnimatePresence mode="wait">
                                     <motion.div
                                         key={currentStepIndex}
@@ -424,16 +719,60 @@ export function RecipeDetail() {
                                         className="w-full text-center"
                                     >
                                         <span className="inline-block px-4 py-1.5 bg-primary/10 rounded-full text-primary font-bold text-xs uppercase tracking-widest mb-5">
-                                            Étape {recipe.steps[currentStepIndex].order}
+                                            Étape {recipe.steps[currentStepIndex].order} sur {recipe.steps.length}
                                         </span>
                                         <h3 className="text-xl sm:text-2xl md:text-3xl font-serif font-bold text-gray-900 leading-relaxed mb-6 max-w-lg mx-auto">
                                             {recipe.steps[currentStepIndex].description}
                                         </h3>
 
+                                        {/* Interactive Countdown Timer */}
                                         {recipe.steps[currentStepIndex].duration && recipe.steps[currentStepIndex].duration > 0 && (
-                                            <div className="inline-flex items-center gap-2 bg-orange-50 px-5 py-2.5 rounded-2xl text-primary border border-orange-100 font-bold text-sm mb-2 shadow-2xs">
-                                                <Clock className="w-4 h-4" />
-                                                <span>{recipe.steps[currentStepIndex].duration} minutes</span>
+                                            <div className="my-6 p-6 bg-gradient-to-br from-orange-50 to-amber-50 rounded-3xl border border-orange-200/70 max-w-xs mx-auto shadow-sm">
+                                                <div className="text-[10px] font-bold uppercase tracking-widest text-primary mb-1 flex items-center justify-center gap-1.5">
+                                                    <Clock className="w-3.5 h-3.5" /> Minuteur d'étape
+                                                </div>
+
+                                                <div className="font-mono text-4xl sm:text-5xl font-black text-gray-900 my-2 tracking-tight">
+                                                    {formatTimerDisplay(timerSecondsLeft)}
+                                                </div>
+
+                                                {timerFinished && (
+                                                    <motion.div
+                                                        initial={{ scale: 0.8, opacity: 0 }}
+                                                        animate={{ scale: 1, opacity: 1 }}
+                                                        className="mb-3 px-3 py-1 bg-emerald-500 text-white rounded-full text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm"
+                                                    >
+                                                        <Bell className="w-3.5 h-3.5 animate-bounce" />
+                                                        <span>Temps écoulé ! Étape terminée.</span>
+                                                    </motion.div>
+                                                )}
+
+                                                <div className="flex items-center justify-center gap-3 mt-3">
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => setIsTimerRunning(r => !r)}
+                                                        className={cn(
+                                                            "px-5 py-2.5 rounded-xl font-bold text-xs flex items-center gap-2 shadow-md transition-all active:scale-95 text-white",
+                                                            isTimerRunning ? "bg-amber-600 hover:bg-amber-700" : "bg-primary hover:bg-orange-600"
+                                                        )}
+                                                    >
+                                                        {isTimerRunning ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5 fill-white" />}
+                                                        <span>{isTimerRunning ? 'Pause' : 'Démarrer'}</span>
+                                                    </button>
+
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => {
+                                                            setIsTimerRunning(false);
+                                                            setTimerFinished(false);
+                                                            setTimerSecondsLeft((recipe.steps[currentStepIndex].duration || 0) * 60);
+                                                        }}
+                                                        className="p-2.5 bg-white border border-gray-200 hover:bg-gray-100 rounded-xl text-gray-700 transition-all active:scale-95"
+                                                        title="Réinitialiser"
+                                                    >
+                                                        <RotateCcw className="w-3.5 h-3.5" />
+                                                    </button>
+                                                </div>
                                             </div>
                                         )}
                                     </motion.div>
@@ -447,7 +786,7 @@ export function RecipeDetail() {
                                 onClick={prevStep}
                                 disabled={currentStepIndex === 0}
                                 className={cn(
-                                    "flex items-center justify-center gap-2 py-6 rounded-3xl font-black text-sm uppercase tracking-widest transition-all",
+                                    "flex items-center justify-center gap-2 py-5 rounded-3xl font-black text-sm uppercase tracking-widest transition-all",
                                     currentStepIndex === 0 ? "text-gray-300 pointer-events-none" : "bg-white text-gray-500 shadow-sm"
                                 )}
                             >
@@ -461,19 +800,100 @@ export function RecipeDetail() {
                                         setHasCompletedRecipe(true);
                                         setShowCelebration(true);
                                     }}
-                                    className="flex items-center justify-center gap-2 bg-gradient-to-r from-primary to-orange-500 text-white py-6 rounded-3xl font-black text-sm uppercase tracking-widest shadow-xl shadow-primary/30 hover:scale-[1.02] active:scale-95 transition-all"
+                                    className="flex items-center justify-center gap-2 bg-gradient-to-r from-primary to-orange-500 text-white py-5 rounded-3xl font-black text-sm uppercase tracking-widest shadow-xl shadow-primary/30 hover:scale-[1.02] active:scale-95 transition-all"
                                 >
                                     Terminé <CheckCircle2 className="w-5 h-5" />
                                 </button>
                             ) : (
                                 <button
                                     onClick={nextStep}
-                                    className="flex items-center justify-center gap-2 bg-primary text-white py-6 rounded-3xl font-black text-sm uppercase tracking-widest shadow-lg shadow-primary/20 hover:scale-[1.02] active:scale-95 transition-all"
+                                    className="flex items-center justify-center gap-2 bg-primary text-white py-5 rounded-3xl font-black text-sm uppercase tracking-widest shadow-lg shadow-primary/20 hover:scale-[1.02] active:scale-95 transition-all"
                                 >
                                     Suivant <ChevronRight className="w-5 h-5" />
                                 </button>
                             )}
                         </div>
+                    </motion.div>
+                )}
+            </AnimatePresence>
+
+            {/* COLLECTION SELECTOR MODAL */}
+            <AnimatePresence>
+                {showCollectionModal && (
+                    <motion.div
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        className="fixed inset-0 z-[110] bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-4"
+                        onClick={() => setShowCollectionModal(false)}
+                    >
+                        <motion.div
+                            initial={{ y: 50 }}
+                            animate={{ y: 0 }}
+                            exit={{ y: 50 }}
+                            onClick={(e) => e.stopPropagation()}
+                            className="w-full max-w-sm bg-white rounded-3xl p-6 shadow-2xl"
+                        >
+                            <div className="flex items-center justify-between mb-4">
+                                <div className="flex items-center gap-2">
+                                    <FolderPlus className="w-5 h-5 text-primary" />
+                                    <h3 className="text-base font-serif font-bold text-gray-900">Enregistrer dans un carnet</h3>
+                                </div>
+                                <button
+                                    onClick={() => setShowCollectionModal(false)}
+                                    className="p-1 text-gray-400 hover:text-gray-600 rounded-full"
+                                >
+                                    <X className="w-5 h-5" />
+                                </button>
+                            </div>
+
+                            <p className="text-xs text-gray-500 mb-4">
+                                Classez <strong>{recipe.title}</strong> dans vos dossiers thématiques :
+                            </p>
+
+                            <div className="space-y-2 mb-6">
+                                {collections.map((col) => {
+                                    const isInCol = col.recipeIds.includes(recipe.id);
+                                    return (
+                                        <button
+                                            key={col.id}
+                                            type="button"
+                                            onClick={() => handleToggleCollection(col.id)}
+                                            className={cn(
+                                                "w-full p-3 rounded-2xl border text-left flex items-center justify-between transition-all",
+                                                isInCol
+                                                    ? "bg-primary/5 border-primary text-primary font-bold"
+                                                    : "bg-gray-50 border-gray-100 hover:border-gray-200 text-gray-700"
+                                            )}
+                                        >
+                                            <div className="flex items-center gap-2.5">
+                                                <span className="text-xl">{col.emoji}</span>
+                                                <div>
+                                                    <p className="text-xs font-bold leading-tight">{col.title}</p>
+                                                    <p className="text-[10px] text-gray-400 font-medium">
+                                                        {col.recipeIds.length} recette{col.recipeIds.length > 1 ? 's' : ''}
+                                                    </p>
+                                                </div>
+                                            </div>
+                                            <div className={cn(
+                                                "w-5 h-5 rounded-full flex items-center justify-center border",
+                                                isInCol ? "bg-primary border-primary text-white" : "border-gray-300"
+                                            )}>
+                                                {isInCol && <Check className="w-3 h-3" />}
+                                            </div>
+                                        </button>
+                                    );
+                                })}
+                            </div>
+
+                            <Link
+                                to="/favorites"
+                                onClick={() => setShowCollectionModal(false)}
+                                className="block text-center text-xs text-primary font-bold hover:underline"
+                            >
+                                Gérer mes carnets et listes de courses →
+                            </Link>
+                        </motion.div>
                     </motion.div>
                 )}
             </AnimatePresence>

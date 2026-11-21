@@ -6,7 +6,8 @@ const resources = {
     translation: {
       "nav": {
         "home": "Accueil",
-        "recipes": "Ingrédients",
+        "recipes": "Recettes",
+        "ingredients": "Ingrédients",
         "search": "Recherche",
         "favorites": "Favoris",
         "profile": "Profil"
@@ -100,7 +101,8 @@ const resources = {
     translation: {
       "nav": {
         "home": "Home",
-        "recipes": "Ingredients",
+        "recipes": "Recipes",
+        "ingredients": "Ingredients",
         "search": "Search",
         "favorites": "Favorites",
         "profile": "Profile"

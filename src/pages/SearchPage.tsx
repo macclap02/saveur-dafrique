@@ -39,7 +39,8 @@ export function SearchPage() {
         { id: 'Afrique', label: 'Afrique', icon: '🌍' },
         { id: 'Amérique du Nord', label: 'Amérique du Nord', icon: '🌎' },
         { id: 'Amérique du Sud', label: 'Amérique du Sud', icon: '🌎' },
-        { id: 'Caraïbes et Antilles', label: 'Caraïbes & Antilles', icon: '🏝️' }
+        { id: 'Caraïbes et Antilles', label: 'Caraïbes & Antilles', icon: '🏝️' },
+        { id: 'Océan Indien', label: 'Océan Indien', icon: '🌊' }
     ];
 
     const difficulties: { id: DifficultyFilter; label: string; icon: string }[] = [

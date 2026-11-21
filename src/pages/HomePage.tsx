@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { recipes } from '../data/recipes';
 import { getRecipesByCategory } from '../data/categories';
-import { Users, Search, Sparkles, UtensilsCrossed, Globe2 } from 'lucide-react';
+import { Users, Search, Sparkles, UtensilsCrossed, Globe2, BookOpen } from 'lucide-react';
 import { ThematicCarousel } from '../components/ui/ThematicCarousel';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
@@ -33,6 +33,22 @@ export function HomePage() {
                     <Search className="w-5 h-5" />
                     <span className="text-sm font-medium">{t('nav.search')}</span>
                 </Link>
+
+                {/* Quick Discovery Pills */}
+                <div className="flex gap-2 overflow-x-auto scrollbar-hide pt-3">
+                    <Link to="/recipes" className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-orange-100/70 border border-orange-200/60 rounded-xl text-xs font-bold text-orange-950 whitespace-nowrap hover:bg-orange-100 transition-colors">
+                        <UtensilsCrossed className="w-3.5 h-3.5 text-primary" />
+                        <span>Toutes les recettes ({recipes.length})</span>
+                    </Link>
+                    <Link to="/ingredients" className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-50 border border-amber-200/60 rounded-xl text-xs font-bold text-amber-950 whitespace-nowrap hover:bg-amber-100 transition-colors">
+                        <BookOpen className="w-3.5 h-3.5 text-amber-600" />
+                        <span>Glossaire des Ingrédients</span>
+                    </Link>
+                    <Link to="/healthy-seasoning" className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-50 border border-emerald-200/60 rounded-xl text-xs font-bold text-emerald-950 whitespace-nowrap hover:bg-emerald-100 transition-colors">
+                        <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
+                        <span>Anti-Cubes 100% Naturel</span>
+                    </Link>
+                </div>
             </div>
 
             <motion.div

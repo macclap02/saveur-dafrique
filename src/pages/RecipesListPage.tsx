@@ -20,7 +20,7 @@ export function RecipesListPage() {
         return acc;
     }, {} as Record<string, Recipe[]>);
 
-    const regionOrder = ['Afrique', 'Amérique du Nord', 'Amérique du Sud', 'Caraïbes et Antilles'];
+    const regionOrder = ['Afrique', 'Amérique du Nord', 'Amérique du Sud', 'Caraïbes et Antilles', 'Océan Indien'];
 
     const handleSelectCategory = (categoryId: string | null) => {
         if (!categoryId) {

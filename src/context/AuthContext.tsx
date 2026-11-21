@@ -28,6 +28,10 @@ export interface User {
     isModerator?: boolean;
 }
 
+export interface RegisteredUserRecord extends User {
+    password?: string;
+}
+
 interface AuthContextType {
     user: User | null;
     isAuthenticated: boolean;
@@ -36,10 +40,10 @@ interface AuthContextType {
     effectiveFavorites: string[];
     effectiveCooked: CookedRecipeRecord[];
     effectiveBadges: string[];
-    login: (email: string) => void;
+    login: (email: string, password?: string) => { success: boolean; error?: string };
     loginDemo: () => void;
     logout: () => void;
-    register: (data: Partial<User>) => void;
+    register: (data: Partial<User> & { password?: string }) => { success: boolean; error?: string };
     updateUser: (data: Partial<User>) => void;
     toggleFavorite: (recipeId: string) => void;
     markRecipeAsCooked: (recipeId: string) => void;
@@ -54,13 +58,60 @@ const DEFAULT_PREFERENCES: UserPreferences = {
     favoriteRegion: 'Afrique de l’Ouest',
 };
 
+const INITIAL_DEMO_USER: RegisteredUserRecord = {
+    id: '1',
+    name: 'Chef Awa',
+    email: 'chef.awa@saveurs-afrique.com',
+    password: 'password123',
+    avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=AwaChef&eyebrows=default&mouth=smile',
+    bio: 'Passionnée de transmission et de cuisine afro-fusion depuis 2018. 🌍👨‍🍳',
+    cookingLevel: 'Pro',
+    badges: ['first_dish', 'spice_master', 'tradition_keeper'],
+    diets: ['Halal', 'Fait Maison'],
+    favorites: ['jollof-rice', 'poulet-dg'],
+    cookedRecipes: [
+        { recipeId: 'jollof-rice', completedAt: new Date(Date.now() - 86400000 * 2).toISOString() },
+        { recipeId: 'puff-puff', completedAt: new Date(Date.now() - 86400000).toISOString() },
+    ],
+    preferences: {
+        spiceLevel: 'hot',
+        diets: ['Halal'],
+        favoriteRegion: 'Afrique de l’Ouest',
+    },
+    isModerator: true,
+};
+
+function getUsersDb(): RegisteredUserRecord[] {
+    const raw = localStorage.getItem('app_users_db');
+    if (!raw) {
+        localStorage.setItem('app_users_db', JSON.stringify([INITIAL_DEMO_USER]));
+        return [INITIAL_DEMO_USER];
+    }
+    try {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+            return parsed;
+        }
+        return [INITIAL_DEMO_USER];
+    } catch {
+        return [INITIAL_DEMO_USER];
+    }
+}
+
+function saveUsersDb(users: RegisteredUserRecord[]) {
+    localStorage.setItem('app_users_db', JSON.stringify(users));
+}
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
     const [user, setUser] = useState<User | null>(null);
     const [guestFavorites, setGuestFavorites] = useState<string[]>([]);
     const [guestCooked, setGuestCooked] = useState<CookedRecipeRecord[]>([]);
 
-    // Initial check (mock persistence)
+    // Initial check (session & guest data)
     useEffect(() => {
+        // Ensure user DB is initialized
+        getUsersDb();
+
         const savedUser = localStorage.getItem('chef_user');
         if (savedUser) {
             try {
@@ -98,58 +149,129 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const cookedIds = effectiveCooked.map((c) => c.recipeId);
     const effectiveBadges = computeUnlockedBadges(cookedIds, effectiveFavorites, recipes);
 
-    const login = (email: string) => {
-        // Merge with existing guest data
-        const mergedFavorites = Array.from(new Set([...guestFavorites, 'jollof-rice', 'poulet-dg']));
+    const login = (email: string, password?: string): { success: boolean; error?: string } => {
+        const cleanEmail = email.trim().toLowerCase();
+        if (!cleanEmail) {
+            return { success: false, error: 'Veuillez saisir votre adresse email.' };
+        }
+
+        const users = getUsersDb();
+        const found = users.find((u) => u.email.toLowerCase() === cleanEmail);
+
+        if (!found) {
+            return {
+                success: false,
+                error: "Aucun compte trouvé avec cet email. N'hésitez pas à vous inscrire en 1 clic !",
+            };
+        }
+
+        // If password provided, check it
+        if (found.password && password !== undefined && password !== '') {
+            if (found.password !== password) {
+                return { success: false, error: 'Mot de passe incorrect. Veuillez réessayer.' };
+            }
+        }
+
+        // Merge guest data into user account
+        const mergedFavorites = Array.from(new Set([...(found.favorites || []), ...guestFavorites]));
+        const existingCookedIds = new Set((found.cookedRecipes || []).map((c) => c.recipeId));
         const mergedCooked = [
-            ...guestCooked,
-            { recipeId: 'jollof-rice', completedAt: new Date(Date.now() - 86400000 * 2).toISOString() },
-            { recipeId: 'puff-puff', completedAt: new Date(Date.now() - 86400000).toISOString() },
+            ...(found.cookedRecipes || []),
+            ...guestCooked.filter((g) => !existingCookedIds.has(g.recipeId)),
         ];
 
-        const mockUser: User = {
-            id: '1',
-            name: 'Chef Awa',
-            email: email || 'chef.awa@saveurs-afrique.com',
-            avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=AwaChef&eyebrows=default&mouth=smile',
-            bio: 'Passionnée de transmission et de cuisine afro-fusion depuis 2018. 🌍👨‍🍳',
-            cookingLevel: 'Pro',
-            badges: computeUnlockedBadges(mergedCooked.map((c) => c.recipeId), mergedFavorites, recipes),
-            diets: ['Halal', 'Fait Maison'],
+        const updatedUser: RegisteredUserRecord = {
+            ...found,
             favorites: mergedFavorites,
             cookedRecipes: mergedCooked,
-            preferences: {
-                spiceLevel: 'hot',
-                diets: ['Halal'],
-                favoriteRegion: 'Afrique de l’Ouest',
-            },
-            isModerator: true,
+            badges: computeUnlockedBadges(
+                mergedCooked.map((c) => c.recipeId),
+                mergedFavorites,
+                recipes
+            ),
         };
-        setUser(mockUser);
-        localStorage.setItem('chef_user', JSON.stringify(mockUser));
+
+        // Update in DB
+        const updatedDb = users.map((u) => (u.id === found.id ? updatedUser : u));
+        saveUsersDb(updatedDb);
+
+        // Set session
+        setUser(updatedUser);
+        localStorage.setItem('chef_user', JSON.stringify(updatedUser));
+
+        // Clear guest temporary data after merge
+        setGuestFavorites([]);
+        setGuestCooked([]);
+        localStorage.removeItem('guest_favorites');
+        localStorage.removeItem('guest_cooked');
+
+        return { success: true };
     };
 
     const loginDemo = () => {
-        login('chef.awa@saveurs-afrique.com');
+        login('chef.awa@saveurs-afrique.com', 'password123');
     };
 
-    const register = (data: Partial<User>) => {
-        const newUser: User = {
-            id: Math.random().toString(36).substr(2, 9),
-            name: data.name || 'Nouveau Chef',
-            email: data.email || '',
-            avatar: data.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${data.email || 'Chef'}`,
-            bio: data.bio || 'Passionné des saveurs d’Afrique.',
+    const register = (data: Partial<User> & { password?: string }): { success: boolean; error?: string } => {
+        const cleanEmail = (data.email || '').trim().toLowerCase();
+        if (!cleanEmail) {
+            return { success: false, error: 'Veuillez renseigner une adresse email.' };
+        }
+        if (!data.name || data.name.trim().length === 0) {
+            return { success: false, error: 'Veuillez renseigner votre nom de Chef.' };
+        }
+        if (data.password && data.password.length < 4) {
+            return { success: false, error: 'Le mot de passe doit comporter au moins 4 caractères.' };
+        }
+
+        const users = getUsersDb();
+        const existing = users.find((u) => u.email.toLowerCase() === cleanEmail);
+        if (existing) {
+            return {
+                success: false,
+                error: 'Un compte existe déjà avec cette adresse email. Veuillez vous connecter.',
+            };
+        }
+
+        // Merge guest progress into new account
+        const mergedFavorites = Array.from(new Set(guestFavorites));
+        const mergedCooked = [...guestCooked];
+
+        const newUser: RegisteredUserRecord = {
+            id: 'chef_' + Math.random().toString(36).substring(2, 9),
+            name: data.name.trim(),
+            email: cleanEmail,
+            password: data.password || '123456',
+            avatar: data.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${cleanEmail}`,
+            bio: data.bio || 'Passionné des trésors de la cuisine africaine et caribéenne.',
             cookingLevel: 'Beginner',
-            badges: ['first_dish'],
+            badges: computeUnlockedBadges(
+                mergedCooked.map((c) => c.recipeId),
+                mergedFavorites,
+                recipes
+            ),
             diets: data.diets || [],
-            favorites: guestFavorites,
-            cookedRecipes: guestCooked,
-            preferences: DEFAULT_PREFERENCES,
-            ...data,
-        } as User;
+            favorites: mergedFavorites,
+            cookedRecipes: mergedCooked,
+            preferences: {
+                ...DEFAULT_PREFERENCES,
+                diets: data.diets || DEFAULT_PREFERENCES.diets,
+            },
+        };
+
+        const updatedDb = [...users, newUser];
+        saveUsersDb(updatedDb);
+
         setUser(newUser);
         localStorage.setItem('chef_user', JSON.stringify(newUser));
+
+        // Clear guest temporary data after merge
+        setGuestFavorites([]);
+        setGuestCooked([]);
+        localStorage.removeItem('guest_favorites');
+        localStorage.removeItem('guest_cooked');
+
+        return { success: true };
     };
 
     const logout = () => {
@@ -158,11 +280,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
 
     const updateUser = (data: Partial<User>) => {
-        if (user) {
-            const updated = { ...user, ...data };
-            setUser(updated);
-            localStorage.setItem('chef_user', JSON.stringify(updated));
-        }
+        if (!user) return;
+
+        const updated: User = { ...user, ...data };
+        setUser(updated);
+        localStorage.setItem('chef_user', JSON.stringify(updated));
+
+        // Also update in users db
+        const users = getUsersDb();
+        const updatedDb = users.map((u) => (u.id === user.id ? { ...u, ...data } : u));
+        saveUsersDb(updatedDb);
     };
 
     const toggleFavorite = (recipeId: string) => {
@@ -191,7 +318,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
         if (user) {
             const existing = user.cookedRecipes || [];
-            // Add if not already present or append new completion
             const filtered = existing.filter((c) => c.recipeId !== recipeId);
             const updated = [newRecord, ...filtered];
             const updatedBadges = computeUnlockedBadges(
