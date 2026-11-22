@@ -1,13 +1,20 @@
-import { Link } from 'react-router-dom';
+import { useState, useRef, useEffect } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { recipes } from '../data/recipes';
 import { getRecipesByCategory } from '../data/categories';
-import { Users, Search, Sparkles, UtensilsCrossed, Globe2, BookOpen } from 'lucide-react';
+import { Users, Search, Sparkles, UtensilsCrossed, Globe2, BookOpen, X, ArrowRight, Clock } from 'lucide-react';
 import { ThematicCarousel } from '../components/ui/ThematicCarousel';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
+import { cn } from '../lib/utils';
 
 export function HomePage() {
     const { t } = useTranslation();
+    const navigate = useNavigate();
+    const [searchQuery, setSearchQuery] = useState('');
+    const [isFocused, setIsFocused] = useState(false);
+    const inputRef = useRef<HTMLInputElement>(null);
+
     // Featured collections
     const classics = getRecipesByCategory('classics');
     const streetFood = getRecipesByCategory('street');
@@ -15,10 +22,55 @@ export function HomePage() {
     const diaspora = getRecipesByCategory('diaspora');
     const grillades = getRecipesByCategory('grillades');
 
+    // Live search results
+    const searchResults = searchQuery.trim().length >= 2
+        ? recipes.filter(r => {
+            const q = searchQuery.toLowerCase().trim();
+            return (
+                r.title.toLowerCase().includes(q) ||
+                r.origin.toLowerCase().includes(q) ||
+                r.description?.toLowerCase().includes(q) ||
+                r.aliases?.some(a => a.toLowerCase().includes(q)) ||
+                r.ingredients.some(i => i.name.toLowerCase().includes(q)) ||
+                r.region.toLowerCase().includes(q)
+            );
+        }).slice(0, 12)
+        : [];
+
+    // Press Escape to dismiss
+    useEffect(() => {
+        const handleKeyDown = (e: KeyboardEvent) => {
+            if (e.key === 'Escape') {
+                setSearchQuery('');
+                setIsFocused(false);
+                inputRef.current?.blur();
+            }
+        };
+        document.addEventListener('keydown', handleKeyDown);
+        return () => document.removeEventListener('keydown', handleKeyDown);
+    }, []);
+
+    const handleSearchSubmit = (e: React.FormEvent) => {
+        e.preventDefault();
+        if (searchQuery.trim()) {
+            navigate(`/search?q=${encodeURIComponent(searchQuery.trim())}`);
+        }
+    };
+
+    const handleResultClick = () => {
+        setSearchQuery('');
+        setIsFocused(false);
+    };
+
+    const isSearchActive = isFocused || searchQuery.length > 0;
+
     return (
         <div className="min-h-screen pb-24 bg-gray-50/50">
             {/* Header / Search Area */}
-            <div className="px-6 pt-6 pb-4 bg-white sticky top-0 z-40 shadow-sm border-b border-gray-100">
+            <div className={cn(
+                "px-6 pt-6 pb-4 bg-white sticky top-0 z-40 shadow-sm border-b border-gray-100 transition-all duration-300",
+                isSearchActive && "shadow-md"
+            )}>
                 <div className="flex items-center justify-between mb-4">
                     <h1 className="text-2xl font-serif font-bold text-gray-900 flex items-center gap-2">
                         <Sparkles className="w-5 h-5 text-primary fill-primary" />
@@ -29,27 +81,185 @@ export function HomePage() {
                     </div>
                 </div>
 
-                <Link to="/search" className="flex items-center gap-3 bg-gray-100 px-4 py-3 rounded-2xl text-gray-500 hover:bg-gray-200 transition-colors">
-                    <Search className="w-5 h-5" />
-                    <span className="text-sm font-medium">{t('nav.search')}</span>
-                </Link>
+                {/* Inline Search Bar (replaces Link) */}
+                <form onSubmit={handleSearchSubmit} className="relative">
+                    <div className={cn(
+                        "flex items-center gap-3 bg-gray-100 px-4 py-3 rounded-2xl transition-all duration-200",
+                        isSearchActive && "bg-white border-2 border-primary/30 shadow-md shadow-primary/5"
+                    )}>
+                        <Search className={cn("w-5 h-5 shrink-0 transition-colors", isSearchActive ? "text-primary" : "text-gray-400")} />
+                        <input
+                            ref={inputRef}
+                            type="search"
+                            value={searchQuery}
+                            onChange={e => setSearchQuery(e.target.value)}
+                            onFocus={() => setIsFocused(true)}
+                            onBlur={() => setTimeout(() => setIsFocused(false), 150)}
+                            placeholder="Rechercher : thiébou, moqueca, gombo, Brésil..."
+                            className="flex-1 bg-transparent outline-none text-sm font-medium text-gray-900 placeholder:text-gray-400 placeholder:font-normal"
+                        />
+                        <AnimatePresence>
+                            {searchQuery.length > 0 && (
+                                <motion.button
+                                    type="button"
+                                    initial={{ opacity: 0, scale: 0.8 }}
+                                    animate={{ opacity: 1, scale: 1 }}
+                                    exit={{ opacity: 0, scale: 0.8 }}
+                                    onClick={() => { setSearchQuery(''); inputRef.current?.focus(); }}
+                                    className="p-1 text-gray-400 hover:text-gray-700 rounded-full transition-colors"
+                                >
+                                    <X className="w-4 h-4" />
+                                </motion.button>
+                            )}
+                        </AnimatePresence>
+                    </div>
+
+                    {/* Live Search Results Dropdown */}
+                    <AnimatePresence>
+                        {isSearchActive && searchQuery.trim().length >= 2 && (
+                            <motion.div
+                                initial={{ opacity: 0, y: -6 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                exit={{ opacity: 0, y: -6 }}
+                                transition={{ duration: 0.15 }}
+                                className="absolute left-0 right-0 top-full mt-2 bg-white rounded-2xl shadow-2xl border border-gray-100 overflow-hidden z-50 max-h-[70vh] overflow-y-auto"
+                            >
+                                {searchResults.length > 0 ? (
+                                    <>
+                                        <div className="px-4 py-2.5 border-b border-gray-50 flex items-center justify-between">
+                                            <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+                                                {searchResults.length} résultat{searchResults.length > 1 ? 's' : ''}
+                                            </span>
+                                            <button
+                                                type="submit"
+                                                className="text-[10px] text-primary font-bold hover:underline flex items-center gap-1"
+                                            >
+                                                Voir tout <ArrowRight className="w-3 h-3" />
+                                            </button>
+                                        </div>
+
+                                        {searchResults.map((recipe) => (
+                                            <Link
+                                                key={recipe.id}
+                                                to={`/recipe/${recipe.id}`}
+                                                onClick={handleResultClick}
+                                                className="flex items-center gap-3 px-4 py-3 hover:bg-orange-50/60 transition-colors border-b border-gray-50 last:border-b-0 group"
+                                            >
+                                                <div className="w-12 h-12 rounded-xl overflow-hidden bg-gray-100 shrink-0">
+                                                    <img
+                                                        src={recipe.image}
+                                                        alt={recipe.title}
+                                                        className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                                                    />
+                                                </div>
+                                                <div className="flex-1 min-w-0">
+                                                    <p className="text-sm font-bold text-gray-900 truncate group-hover:text-primary transition-colors">
+                                                        {recipe.title}
+                                                    </p>
+                                                    <div className="flex items-center gap-2 mt-0.5">
+                                                        <span className="text-[10px] text-gray-400 font-medium truncate">
+                                                            {recipe.origin}
+                                                        </span>
+                                                        <span className="text-[10px] text-gray-300">•</span>
+                                                        <span className="inline-flex items-center gap-0.5 text-[10px] text-gray-400">
+                                                            <Clock className="w-2.5 h-2.5" />
+                                                            {recipe.prepTime + recipe.cookTime} min
+                                                        </span>
+                                                    </div>
+                                                </div>
+                                                <span className="text-[10px] px-2 py-0.5 bg-primary/10 text-primary font-bold rounded-full shrink-0">
+                                                    {recipe.difficulty}
+                                                </span>
+                                            </Link>
+                                        ))}
+                                    </>
+                                ) : (
+                                    <div className="px-4 py-6 text-center">
+                                        <p className="text-sm font-bold text-gray-900 mb-1">Aucune recette trouvée</p>
+                                        <p className="text-xs text-gray-500 mb-3">
+                                            Essayez "thiébou", "moqueca", "gombo", une région ou un ingrédient.
+                                        </p>
+                                        <button
+                                            type="submit"
+                                            className="inline-block px-4 py-2 bg-primary text-white text-xs font-bold rounded-xl hover:bg-orange-600 transition-all"
+                                        >
+                                            Recherche avancée
+                                        </button>
+                                    </div>
+                                )}
+                            </motion.div>
+                        )}
+
+                        {/* Hint when focused but no input yet */}
+                        {isSearchActive && searchQuery.trim().length === 1 && (
+                            <motion.div
+                                initial={{ opacity: 0 }}
+                                animate={{ opacity: 1 }}
+                                exit={{ opacity: 0 }}
+                                className="absolute left-0 right-0 top-full mt-2 bg-white rounded-2xl shadow-xl border border-gray-100 p-4 z-50"
+                            >
+                                <p className="text-xs text-gray-400 text-center">Continuez à taper pour voir les résultats…</p>
+                            </motion.div>
+                        )}
+
+                        {/* Suggestions when focused + empty */}
+                        {isFocused && !searchQuery && (
+                            <motion.div
+                                initial={{ opacity: 0, y: -6 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                exit={{ opacity: 0, y: -6 }}
+                                className="absolute left-0 right-0 top-full mt-2 bg-white rounded-2xl shadow-xl border border-gray-100 p-4 z-50"
+                            >
+                                <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-3">Suggestions populaires</p>
+                                <div className="flex flex-wrap gap-2">
+                                    {['Moqueca', 'Jollof', 'Yassa', 'Griot', 'Vatapá', 'Mafé', 'Alloco', 'Thiébou'].map(term => (
+                                        <button
+                                            key={term}
+                                            type="button"
+                                            onClick={() => { setSearchQuery(term); inputRef.current?.focus(); }}
+                                            className="px-3 py-1.5 bg-gray-100 hover:bg-orange-100 hover:text-primary text-gray-700 rounded-xl text-xs font-semibold transition-all"
+                                        >
+                                            {term}
+                                        </button>
+                                    ))}
+                                </div>
+                            </motion.div>
+                        )}
+                    </AnimatePresence>
+                </form>
 
                 {/* Quick Discovery Pills */}
-                <div className="flex gap-2 overflow-x-auto scrollbar-hide pt-3">
-                    <Link to="/recipes" className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-orange-100/70 border border-orange-200/60 rounded-xl text-xs font-bold text-orange-950 whitespace-nowrap hover:bg-orange-100 transition-colors">
-                        <UtensilsCrossed className="w-3.5 h-3.5 text-primary" />
-                        <span>Toutes les recettes ({recipes.length})</span>
-                    </Link>
-                    <Link to="/ingredients" className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-50 border border-amber-200/60 rounded-xl text-xs font-bold text-amber-950 whitespace-nowrap hover:bg-amber-100 transition-colors">
-                        <BookOpen className="w-3.5 h-3.5 text-amber-600" />
-                        <span>Glossaire des Ingrédients</span>
-                    </Link>
-                    <Link to="/healthy-seasoning" className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-50 border border-emerald-200/60 rounded-xl text-xs font-bold text-emerald-950 whitespace-nowrap hover:bg-emerald-100 transition-colors">
-                        <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
-                        <span>Anti-Cubes 100% Naturel</span>
-                    </Link>
-                </div>
+                {!isSearchActive && (
+                    <div className="flex gap-2 overflow-x-auto scrollbar-hide pt-3">
+                        <Link to="/recipes" className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-orange-100/70 border border-orange-200/60 rounded-xl text-xs font-bold text-orange-950 whitespace-nowrap hover:bg-orange-100 transition-colors">
+                            <UtensilsCrossed className="w-3.5 h-3.5 text-primary" />
+                            <span>Toutes les recettes ({recipes.length})</span>
+                        </Link>
+                        <Link to="/ingredients" className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-50 border border-amber-200/60 rounded-xl text-xs font-bold text-amber-950 whitespace-nowrap hover:bg-amber-100 transition-colors">
+                            <BookOpen className="w-3.5 h-3.5 text-amber-600" />
+                            <span>Glossaire des Ingrédients</span>
+                        </Link>
+                        <Link to="/healthy-seasoning" className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-50 border border-emerald-200/60 rounded-xl text-xs font-bold text-emerald-950 whitespace-nowrap hover:bg-emerald-100 transition-colors">
+                            <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
+                            <span>Anti-Cubes 100% Naturel</span>
+                        </Link>
+                    </div>
+                )}
             </div>
+
+            {/* Backdrop when search is active */}
+            <AnimatePresence>
+                {isSearchActive && (
+                    <motion.div
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        className="fixed inset-0 bg-black/20 backdrop-blur-xs z-30 top-0"
+                        style={{ pointerEvents: isSearchActive ? 'auto' : 'none' }}
+                        onClick={() => { setSearchQuery(''); setIsFocused(false); inputRef.current?.blur(); }}
+                    />
+                )}
+            </AnimatePresence>
 
             <motion.div
                 initial={{ opacity: 0, y: 10 }}
@@ -80,7 +290,7 @@ export function HomePage() {
                             />
                         </div>
                         <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/50 to-transparent" />
-                        
+
                         <div className="relative z-10 flex-1 pr-4">
                             <div className="flex items-center gap-2 mb-1">
                                 <span className="relative flex h-2 w-2">
@@ -147,7 +357,7 @@ export function HomePage() {
                             <div className="grid grid-cols-2 gap-3">
                                 <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-4 border border-white/10">
                                     <Globe2 className="w-5 h-5 text-primary mb-2" />
-                                    <div className="text-xl font-bold">4</div>
+                                    <div className="text-xl font-bold">5</div>
                                     <div className="text-[10px] text-white/60 uppercase font-bold tracking-widest mt-1">{t('home.footer.regions')}</div>
                                 </div>
                                 <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-4 border border-white/10">
