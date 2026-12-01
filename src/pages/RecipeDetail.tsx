@@ -1,10 +1,10 @@
 import { useState, useEffect, useRef } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, useSearchParams } from 'react-router-dom';
 import { recipes } from '../data/recipes';
 import {
     ArrowLeft, Clock, Users, ChefHat, CheckCircle2, Circle, Play, Pause, RotateCcw, X,
     ChevronRight, ChevronLeft, Sparkles, Globe, Heart, Share2, Send, Trash2, Check,
-    Plus, Minus, ShoppingCart, Bookmark, FolderPlus, Bell
+    Plus, Minus, ShoppingCart, Bookmark, FolderPlus, Bell, BookOpen, ChevronDown, PauseCircle
 } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -12,6 +12,12 @@ import { useAuth } from '../context/AuthContext';
 import { RecipeCelebrationModal } from '../components/ui/RecipeCelebrationModal';
 import { addIngredientsToShoppingList } from '../lib/shoppingList';
 import { getUserCollections, toggleRecipeInCollection, type RecipeCollection } from '../lib/collections';
+import {
+    getPausedCookingSession,
+    savePausedCookingSession,
+    clearPausedCookingSession,
+    type PausedCookingSession
+} from '../lib/cookingSession';
 
 interface RecipeComment {
     id: string;
@@ -24,6 +30,7 @@ interface RecipeComment {
 
 export function RecipeDetail() {
     const { id } = useParams<{ id: string }>();
+    const [searchParams, setSearchParams] = useSearchParams();
     const recipe = recipes.find(r => r.id === id);
     const { user, isAuthenticated, effectiveFavorites, toggleFavorite, markRecipeAsCooked, isRecipeCooked } = useAuth();
     const [checkedIngredients, setCheckedIngredients] = useState<Set<string>>(new Set());
@@ -31,6 +38,9 @@ export function RecipeDetail() {
     // Portion scaler
     const initialServings = recipe?.servings || 4;
     const [servings, setServings] = useState(initialServings);
+
+    // Collapsible historical anecdote
+    const [showHistory, setShowHistory] = useState(false);
 
     // Toast notifications
     const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -44,6 +54,8 @@ export function RecipeDetail() {
     const [currentStepIndex, setCurrentStepIndex] = useState(0);
     const [showCelebration, setShowCelebration] = useState(false);
     const [hasCompletedRecipe, setHasCompletedRecipe] = useState(false);
+    const [pausedSession, setPausedSession] = useState<PausedCookingSession | null>(null);
+    const restoredTimerRef = useRef<number | null>(null);
 
     // Interactive Step Countdown Timer
     const [timerSecondsLeft, setTimerSecondsLeft] = useState<number>(0);
@@ -58,8 +70,25 @@ export function RecipeDetail() {
     useEffect(() => {
         if (!recipe) return;
 
-        // Reset servings
+        // Reset servings & history toggle
         setServings(recipe.servings || 4);
+        setShowHistory(false);
+
+        // Check if there is a paused session for this recipe
+        const existingPaused = getPausedCookingSession();
+        if (existingPaused && existingPaused.recipeId === recipe.id) {
+            setPausedSession(existingPaused);
+            if (searchParams.get('resume') === 'true') {
+                restoredTimerRef.current = existingPaused.timerSecondsLeft;
+                setCurrentStepIndex(
+                    Math.min(existingPaused.currentStepIndex, Math.max(0, recipe.steps.length - 1))
+                );
+                setIsCookingMode(true);
+                setSearchParams({}, { replace: true });
+            }
+        } else {
+            setPausedSession(null);
+        }
 
         // Load comments from localStorage
         const storageKey = `recipe_comments_${recipe.id}`;
@@ -95,7 +124,10 @@ export function RecipeDetail() {
         setIsTimerRunning(false);
         setTimerFinished(false);
 
-        if (currentStep && currentStep.duration && currentStep.duration > 0) {
+        if (restoredTimerRef.current !== null) {
+            setTimerSecondsLeft(restoredTimerRef.current);
+            restoredTimerRef.current = null;
+        } else if (currentStep && currentStep.duration && currentStep.duration > 0) {
             setTimerSecondsLeft(currentStep.duration * 60);
         } else {
             setTimerSecondsLeft(0);
@@ -103,6 +135,22 @@ export function RecipeDetail() {
 
         return () => clearInterval(timerIntervalRef.current);
     }, [isCookingMode, currentStepIndex, recipe]);
+
+    // Auto-save active cooking session so closing the app mid-recipe preserves progress
+    useEffect(() => {
+        if (!isCookingMode || !recipe || showCelebration) return;
+        const sessionData: PausedCookingSession = {
+            recipeId: recipe.id,
+            recipeTitle: recipe.title,
+            recipeImage: recipe.image,
+            currentStepIndex,
+            totalSteps: recipe.steps.length,
+            timerSecondsLeft,
+            pausedAt: new Date().toISOString()
+        };
+        savePausedCookingSession(sessionData);
+        setPausedSession(sessionData);
+    }, [isCookingMode, currentStepIndex, timerSecondsLeft, recipe, showCelebration]);
 
     // Timer Ticking
     useEffect(() => {
@@ -231,8 +279,36 @@ export function RecipeDetail() {
     };
 
     const startCooking = () => {
+        restoredTimerRef.current = null;
         setIsCookingMode(true);
         setCurrentStepIndex(0);
+    };
+
+    const resumeCooking = () => {
+        if (!pausedSession) {
+            startCooking();
+            return;
+        }
+        restoredTimerRef.current = pausedSession.timerSecondsLeft;
+        setCurrentStepIndex(Math.min(pausedSession.currentStepIndex, Math.max(0, recipe.steps.length - 1)));
+        setIsCookingMode(true);
+    };
+
+    const pauseCooking = () => {
+        const sessionData: PausedCookingSession = {
+            recipeId: recipe.id,
+            recipeTitle: recipe.title,
+            recipeImage: recipe.image,
+            currentStepIndex,
+            totalSteps: recipe.steps.length,
+            timerSecondsLeft,
+            pausedAt: new Date().toISOString()
+        };
+        savePausedCookingSession(sessionData);
+        setPausedSession(sessionData);
+        setIsTimerRunning(false);
+        setIsCookingMode(false);
+        showToast(`⏸️ Recette mise en pause (Étape ${currentStepIndex + 1}/${recipe.steps.length})`);
     };
 
     const nextStep = () => {
@@ -419,15 +495,99 @@ export function RecipeDetail() {
                     </div>
                 </div>
 
-                {/* Description */}
-                {recipe.description && (
+                {/* Evocative Teaser + Collapsible Historical Anecdote Button */}
+                {(recipe.intro || recipe.description) && (
+                    <div className="mb-10 space-y-3">
+                        {recipe.intro && (
+                            <p className="text-gray-700 font-serif italic text-base leading-relaxed px-1">
+                                « {recipe.intro} »
+                            </p>
+                        )}
+
+                        {recipe.description && (
+                            <div>
+                                <button
+                                    type="button"
+                                    onClick={() => setShowHistory(prev => !prev)}
+                                    className={cn(
+                                        "w-full flex items-center justify-between gap-3 px-4 py-3.5 rounded-2xl border text-left transition-all active:scale-[0.99]",
+                                        showHistory
+                                            ? "bg-orange-100/70 border-orange-300 text-orange-950 shadow-xs"
+                                            : "bg-orange-50/60 hover:bg-orange-50 border-orange-200/70 text-gray-900"
+                                    )}
+                                >
+                                    <div className="flex items-center gap-2.5 min-w-0">
+                                        <div className="w-8 h-8 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                                            <BookOpen className="w-4 h-4" />
+                                        </div>
+                                        <div className="min-w-0">
+                                            <p className="text-xs font-bold text-gray-900 truncate">
+                                                {showHistory ? "Masquer l'anecdote historique" : "Découvrir l'histoire & l'anecdote"}
+                                            </p>
+                                            <p className="text-[10px] text-gray-500 font-medium truncate">
+                                                Origines, traditions et héritage culturel de ce plat
+                                            </p>
+                                        </div>
+                                    </div>
+                                    <ChevronDown className={cn("w-4 h-4 text-primary shrink-0 transition-transform duration-300", showHistory && "rotate-180")} />
+                                </button>
+
+                                <AnimatePresence>
+                                    {showHistory && (
+                                        <motion.div
+                                            initial={{ opacity: 0, height: 0 }}
+                                            animate={{ opacity: 1, height: "auto" }}
+                                            exit={{ opacity: 0, height: 0 }}
+                                            transition={{ duration: 0.25 }}
+                                            className="overflow-hidden"
+                                        >
+                                            <div className="mt-2 p-5 bg-gradient-to-br from-orange-50/70 to-amber-50/40 rounded-2xl border border-orange-100 text-gray-700 font-serif leading-relaxed text-sm sm:text-base shadow-inner">
+                                                {recipe.description}
+                                            </div>
+                                        </motion.div>
+                                    )}
+                                </AnimatePresence>
+                            </div>
+                        )}
+                    </div>
+                )}
+
+                {/* Paused Recipe Resume Banner */}
+                {pausedSession && pausedSession.recipeId === recipe.id && (
                     <motion.div
-                        initial={{ opacity: 0 }}
-                        whileInView={{ opacity: 1 }}
-                        viewport={{ once: true }}
-                        className="mb-10 text-gray-600 font-serif leading-relaxed italic text-base sm:text-lg bg-orange-50/40 p-4 rounded-2xl border border-orange-100/60"
+                        initial={{ opacity: 0, y: 8 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        className="mb-8 p-4 bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200 rounded-3xl flex items-center gap-3 shadow-sm"
                     >
-                        "{recipe.description}"
+                        <div className="w-10 h-10 rounded-2xl bg-amber-500 text-white flex items-center justify-center shrink-0 shadow-md shadow-amber-500/20">
+                            <PauseCircle className="w-5 h-5" />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                            <p className="font-bold text-xs sm:text-sm text-gray-900">Préparation en pause</p>
+                            <p className="text-[11px] text-amber-800">
+                                Arrêtée à l'étape {pausedSession.currentStepIndex + 1} sur {pausedSession.totalSteps}
+                            </p>
+                        </div>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                            <button
+                                type="button"
+                                onClick={resumeCooking}
+                                className="px-3.5 py-2 bg-primary hover:bg-orange-600 text-white text-xs font-bold rounded-xl shadow-sm active:scale-95 transition-all"
+                            >
+                                Reprendre
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    clearPausedCookingSession();
+                                    setPausedSession(null);
+                                }}
+                                className="p-1.5 text-gray-400 hover:text-gray-700 rounded-lg"
+                                title="Effacer la pause"
+                            >
+                                <X className="w-4 h-4" />
+                            </button>
+                        </div>
                     </motion.div>
                 )}
 
@@ -457,21 +617,27 @@ export function RecipeDetail() {
                 {/* Guided Cooking Button - Sticky Trigger */}
                 <div className="fixed bottom-28 inset-x-0 flex justify-center z-[60] px-6 pointer-events-none">
                     <button
-                        onClick={startCooking}
+                        onClick={pausedSession?.recipeId === recipe.id ? resumeCooking : startCooking}
                         className={cn(
                             "pointer-events-auto w-full max-w-xs py-4 sm:py-5 rounded-[2rem] font-bold shadow-2xl flex items-center justify-center gap-3 hover:scale-105 active:scale-95 transition-all text-base sm:text-lg group",
-                            hasCompletedRecipe
+                            pausedSession?.recipeId === recipe.id
+                                ? "bg-amber-600 text-white shadow-amber-950/20"
+                                : hasCompletedRecipe
                                 ? "bg-emerald-900 text-white shadow-emerald-950/20"
                                 : "bg-gray-900 text-white shadow-orange-950/20"
                         )}
                     >
                         <div className={cn(
                             "w-8 h-8 rounded-full flex items-center justify-center group-hover:rotate-12 transition-transform",
-                            hasCompletedRecipe ? "bg-emerald-500" : "bg-primary"
+                            pausedSession?.recipeId === recipe.id
+                                ? "bg-white text-amber-600"
+                                : hasCompletedRecipe ? "bg-emerald-500" : "bg-primary"
                         )}>
-                            <Play className="w-4 h-4 fill-white text-white ml-0.5" />
+                            <Play className={cn("w-4 h-4 ml-0.5", pausedSession?.recipeId === recipe.id ? "fill-amber-600 text-amber-600" : "fill-white text-white")} />
                         </div>
-                        {hasCompletedRecipe ? "Recuisiner ce plat" : "Lancer la cuisine"}
+                        {pausedSession?.recipeId === recipe.id
+                            ? `Reprendre (Étape ${pausedSession.currentStepIndex + 1}/${pausedSession.totalSteps})`
+                            : hasCompletedRecipe ? "Recuisiner ce plat" : "Lancer la cuisine"}
                     </button>
                 </div>
 
@@ -687,14 +853,16 @@ export function RecipeDetail() {
                         className="fixed inset-0 z-[100] bg-white flex flex-col"
                     >
                         {/* Header */}
-                        <div className="p-6 flex items-center justify-between border-b border-gray-50 bg-white">
+                        <div className="p-6 flex items-center justify-between gap-2 border-b border-gray-50 bg-white">
                             <button
-                                onClick={() => setIsCookingMode(false)}
-                                className="p-2 -ml-2 text-gray-500 hover:text-gray-900"
+                                onClick={pauseCooking}
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200/80 rounded-xl text-xs font-bold transition-all active:scale-95 shrink-0"
+                                title="Mettre en pause et quitter"
                             >
-                                <X className="w-6 h-6" />
+                                <PauseCircle className="w-4 h-4" />
+                                <span>Mettre en pause</span>
                             </button>
-                            <div className="flex-1 px-4">
+                            <div className="flex-1 px-2">
                                 <div className="h-1 bg-gray-100 rounded-full overflow-hidden">
                                     <motion.div
                                         className="h-full bg-primary"
@@ -702,7 +870,7 @@ export function RecipeDetail() {
                                     />
                                 </div>
                             </div>
-                            <span className="text-[10px] font-bold text-gray-400 w-10 text-right uppercase tracking-widest">
+                            <span className="text-[10px] font-bold text-gray-400 w-10 text-right uppercase tracking-widest shrink-0">
                                 {currentStepIndex + 1} / {recipe.steps.length}
                             </span>
                         </div>
@@ -796,6 +964,8 @@ export function RecipeDetail() {
                             {currentStepIndex === recipe.steps.length - 1 ? (
                                 <button
                                     onClick={() => {
+                                        clearPausedCookingSession();
+                                        setPausedSession(null);
                                         markRecipeAsCooked(recipe.id);
                                         setHasCompletedRecipe(true);
                                         setShowCelebration(true);

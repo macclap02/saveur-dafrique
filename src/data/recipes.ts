@@ -6545,5 +6545,239 @@ export const recipes: Recipe[] = [
         intro: "Le petit pain doré de voyage : beignet rond croustillant dehors et moelleux dedans, compagnon inséparable des petits-déjeuners des îles.",
         description: "Le Johnny Cake (déformation phonétique de 'Journey Cake', le gâteau de voyage, ou de 'Shawnee Cake') est le pain nomade par excellence de toutes les Caraïbes anglophones et francophones (Saint-Martin, Bahamas, Jamaïque, Trinité). À l'époque de la colonisation, les esclaves et les pêcheurs qui devaient s'absenter de longues journées pour travailler en mer ou sur des chantiers lointains confectionnaient ces galettes denses et nourrissantes capables de se conserver plusieurs jours sous la chaleur tropicale sans rancir. Frits à la poêle au petit matin ou cuits sur des pierres chaudes, les Johnny Cakes sont aujourd'hui l'âme des snacks côtiers et des retrouvailles matinales de l'archipel caribéen.",
         tags: ["vegetarien"],
+    },
+    {
+        id: "man-tindjan",
+        title: "Man Tindjan (Sauce Légumes du Bénin)",
+        origin: "Bénin",
+        region: "Afrique",
+        image: "/images/man tindjan.jpeg",
+        prepTime: 30,
+        cookTime: 40,
+        servings: 6,
+        difficulty: "Moyen",
+        ingredients: [
+            { name: "Feuilles d'amarante fraîche (Fotètè) et/ou grande morelle (Gboma)", quantity: "800g" },
+            { name: "Fromage peul béninois (Wagashi) frit en dés", quantity: "250g" },
+            { name: "Poisson fumé (maquereau ou silure) effiloché", quantity: "300g" },
+            { name: "Viande de bœuf ou jarret précuit en morceaux", quantity: "400g" },
+            { name: "Huile de palme rouge artisanale (Zomi)", quantity: "120ml" },
+            { name: "Tomates fraîches bien mûres concassées", quantity: "4" },
+            { name: "Oignons rouges émincés", quantity: "2 gros" },
+            { name: "Afintin (moutarde de graines de néré fermentées)", quantity: "2 c.à.s" },
+            { name: "Lanhouin (poisson fermenté salé)", quantity: "1 petit morceau (20g)" },
+            { name: "Gingembre frais et ail écrasés", quantity: "1 c.à.s de chaque" },
+            { name: "Piment vert ou rouge frais", quantity: "1 à 2" },
+            { name: "Sel marin", quantity: "Au goût" }
+        ],
+        utensils: ["Grande marmite en fonte ou aluminium épais", "Mortier ou mixeur", "Écumoire"],
+        steps: [
+            { order: 1, description: "Lavage et blanchiment des feuilles : Trier soigneusement les feuilles de gboma et d'amarante, retirer les tiges dures et laver à grande eau. Les émincer grossièrement puis les blanchir 4 minutes dans l'eau bouillante (avec une pincée de potasse alimentaire kanwou si gboma est amer), puis bien essorer à la main.", duration: 15 },
+            { order: 2, description: "Préparation des protéines : Faire dorer les dés de fromage wagashi dans un filet d'huile chaude jusqu'à croûte dorée et réserver. Nettoyer le poisson fumé en retirant les arêtes.", duration: 10 },
+            { order: 3, description: "La base rouge béninoise : Dans la marmite, faire chauffer l'huile rouge zomi à feu moyen sans la brûler. Faire revenir les oignons, le morceau de lanhouin qui fond instantanément dans l'huile, l'ail, le gingembre et l'afintin pendant 4 minutes.", duration: 5 },
+            { order: 4, description: "Mijotage du fond tomate : Ajouter les tomates concassées, les morceaux de bœuf et un verre de bouillon de viande. Laisser mijoter 12 minutes jusqu'à ce que l'huile rouge remonte en surface.", duration: 12 },
+            { order: 5, description: "Union des feuilles : Incorporer les feuilles essorées, le poisson fumé, le fromage wagashi doré et le piment entier. Mélanger délicatement et laisser mijoter à feu doux 15 minutes en ajustant le sel. Les feuilles doivent rester vert sombre et charnues dans une sauce courte et riche.", duration: 15 }
+        ],
+        suggestedAccompaniments: ["Pâte de maïs fermentée (Akassa)", "Pâte rouge (Amiwo)", "Igname pilée (Agoun)", "Piron de gari"],
+        practicalTips: [
+            "L'association du lanhouin (poisson fermenté) et de l'afintin (néré fermenté) remplace naturellement n'importe quel cube industriel avec une richesse umami incomparable.",
+            "Ne couvrez pas entièrement la marmite après avoir ajouté les feuilles afin qu'elles conservent une belle teinte végétale intense."
+        ],
+        intro: "La reine des sauces feuilles du Sud-Bénin : feuilles de gboma et fotètè confites dans l'huile rouge zomi avec fromage wagashi doré, poisson fumé et afintin.",
+        description: "Le Man Tindjan (littéralement « sauce de feuilles découpées » en langue fon) est l'un des joyaux patrimoniaux de la cuisine du Bénin, particulièrement vénéré entre Abomey, Porto-Novo et Cotonou. Né dans les cuisines royales du Danxomè comme dans les foyers populaires des lagunes côtières, ce plat témoigne d'un savoir-faire botanique exceptionnel : les femmes béninoises savent marier l'amertume bienfaisante du gboma (Solanum macrocarpon) à la douceur du fotètè (amarante). L'ajout du wagashi — ce fromage traditionnel fabriqué par les femmes peules du Nord-Bénin — scelle l'alliance gastronomique entre le Nord pastoral et le Sud lagunaire du pays.",
+        tags: ["viande", "poisson-fruits-de-mer"],
+        aliases: ["Sauce Légumes Bénin", "Gboma Dessi", "Man Tchonman"]
+    },
+    {
+        id: "kpete",
+        title: "Kpété (Ragoût Traditionnel Bénin & Togo)",
+        origin: "Bénin / Togo",
+        region: "Afrique",
+        image: "/images/kpete.jpg",
+        prepTime: 35,
+        cookTime: 55,
+        servings: 6,
+        difficulty: "Moyen",
+        ingredients: [
+            { name: "Viande de porc (épaule et poitrine) en petits cubes", quantity: "800g" },
+            { name: "Abats de porc (foie, cœur) ou viande fumée (optionnel : sang cuit préparé)", quantity: "300g" },
+            { name: "Huile de palme rouge (Zomi)", quantity: "80ml" },
+            { name: "Oignons rouges hachés finement", quantity: "3 gros" },
+            { name: "Concentré de tomate et tomates fraîches mixées", quantity: "2 c.à.s + 3 tomates" },
+            { name: "Afintin / Soumbala (graines de néré fermentées)", quantity: "1.5 c.à.s" },
+            { name: "Gousses d'ail, gingembre frais et poivre noir africain (Kétékpétè)", quantity: "4 gousses, 3cm, 1 c.à.c" },
+            { name: "Clous de girofle moulus et graines d'anis ou muscade", quantity: "1/2 c.à.c" },
+            { name: "Feuilles de laurier", quantity: "3" },
+            { name: "Piment rouge frais entier", quantity: "1 à 2" },
+            { name: "Sel de mer", quantity: "Au goût" }
+        ],
+        utensils: ["Cocotte en fonte épaisse", "Mortier traditionnel ou mixeur", "Spatule en bois"],
+        steps: [
+            { order: 1, description: "Marinade aux épices bénino-togolaises : Écraser ensemble l'ail, le gingembre, le poivre noir, le clou de girofle et 1 oignon. Frotter les cubes de porc et abats avec cette pâte et du sel, puis laisser mariner 30 minutes.", duration: 30 },
+            { order: 2, description: "Pré-cuisson et saisie : Faire revenir les morceaux de porc marinés dans une cocotte à sec ou avec un filet d'huile rouge jusqu'à ce qu'ils rendent leur jus et dorent légèrement. Retirer si besoin pour éviter de brûler les épices.", duration: 15 },
+            { order: 3, description: "Le soffrito au Zomi et Afintin : Dans la cocotte avec l'huile rouge zomi, faire fondre les 2 autres oignons émincés avec l'afintin pendant 5 minutes. Ajouter les tomates mixées et le concentré, laisser réduire 10 minutes jusqu'à obtenir une sauce rouge sombre et parfumée.", duration: 15 },
+            { order: 4, description: "Le grand mijotage : Remettre les morceaux de porc (et abats ou sang cuit émietté selon la recette familiale) dans la sauce. Mouiller avec 250 ml d'eau chaude, ajouter le laurier et le piment entier. Couvrir et laisser confire à feu doux pendant 30 minutes jusqu'à ce que la sauce devienne épaisse, foncée, brillante et onctueuse.", duration: 30 }
+        ],
+        suggestedAccompaniments: ["Akassa (pâte de maïs fermentée)", "Akumé / Pâte blanche", "Gari Piron (farine de manioc hydratée)", "Riz blanc"],
+        practicalTips: [
+            "Dans sa version cérémonielle pure à Abomey ou Porto-Novo, le kpété intègre du sang de porc coagulé émietté en fin de cuisson qui donne cette couleur brun-ébène et un velouté unique ; la version aux abats et foie grillé offre une alternative tout aussi riche.",
+            "Le mélange gingembre-girofle-afintin est la signature olfactive qui distingue le kpété d'un simple ragoût de porc."
+        ],
+        intro: "Le mets sacré des grandes célébrations du Golfe du Bénin : porc et abats confits aux épices chaudes, afintin et huile rouge zomi.",
+        description: "Le Kpété est l'un des plats cérémoniels les plus emblématiques et identitaires du Bénin (Porto-Novo, Ouidah, Abomey) et du Togo côtier (Aného, Lomé). Symbole de convivialité et de respect des traditions lors des fêtes familiales, funérailles d'honneur et cérémonies vaudou, le kpété valorise chaque partie de l'animal avec une noblesse absolue. Sa sauce sombre, corsée en poivre noir de Guinée, gingembre, girofle et afintin, illustre le raffinement des cuisinières fon, goun et mina capables de transformer un ragoût rustique en un élixir aromatique complexe et inoubliable.",
+        tags: ["viande"],
+        aliases: ["Gbota", "Kpété-Kpété", "Sauce Kpété du Bénin"]
+    },
+    {
+        id: "fetri-fevi",
+        title: "Fétri / Févi Dessi (Sauce Gombo Bénin-Togo)",
+        origin: "Bénin / Togo",
+        region: "Afrique",
+        image: "/images/fétri.jpg",
+        prepTime: 25,
+        cookTime: 30,
+        servings: 5,
+        difficulty: "Facile",
+        ingredients: [
+            { name: "Gombos frais bien tendres (Févi / Fétri)", quantity: "500g" },
+            { name: "Feuilles d'adémè (corète potagère) ou gboma hachées (optionnel)", quantity: "150g" },
+            { name: "Crabes bleus de lagune nettoyés et coupés en deux", quantity: "4" },
+            { name: "Poisson fumé (maquereau, silure ou chinchard)", quantity: "300g" },
+            { name: "Crevettes séchées fumées entières ou en poudre", quantity: "80g" },
+            { name: "Lanhouin (poisson fermenté bénino-togolais)", quantity: "25g" },
+            { name: "Afintin (moutarde de néré)", quantity: "1.5 c.à.s" },
+            { name: "Huile de palme rouge (Zomi) ou huile végétale", quantity: "3 c.à.s" },
+            { name: "Tomates fraîches râpées et oignon émincé", quantity: "2 tomates, 1 oignon" },
+            { name: "Piment vert entier et potasse alimentaire (Kanwou) ou bicarbonate", quantity: "1 piment, 1 pincée" }
+        ],
+        utensils: ["Marmite traditionnelle ou cocotte", "Râpe ou couteau fin", "Battonnet fouet (Atikplè) ou fourchette"],
+        steps: [
+            { order: 1, description: "Préparation des gombos : Laver et équeuter les gombos. Pour la texture bénino-togolaise authentique, soit les râper finement, soit les émincer en très fines rondelles puis les hacher au couteau.", duration: 10 },
+            { order: 2, description: "Le bouillon lagunaire : Dans la marmite, porter à ébullition 700 ml d'eau avec les oignons, les tomates râpées, le lanhouin écrasé, l'afintin, le poisson fumé et les crabes de lagune. Laisser cuire 15 minutes à couvert pour bien infuser les saveurs marines.", duration: 15 },
+            { order: 3, description: "Ajout des gombos : Ajouter la pincée de potasse (kanwou) pour exalter le vert éclatant et l'élasticité du gombo. Verser les gombos hachés (et les feuilles d'adémè si utilisées) ainsi que les crevettes séchées.", duration: 3 },
+            { order: 4, description: "Le battage et l'huile rouge : Cuire à découvert à feu moyen pendant 8 à 10 minutes en fouettant énergiquement avec une cuillère en bois ou un petit fouet traditionnel (atikplè) jusqu'à ce que la sauce devienne mousseuse, filante et onctueuse. Ajouter l'huile rouge zomi (ou la servir nappée sur le dessus) et le piment entier. Rectifier le sel et servir immédiatement.", duration: 10 }
+        ],
+        suggestedAccompaniments: ["Akumé (pâte de maïs togolaise)", "Akassa (pâte fermentée béninoise)", "Pâte de farine de manioc (Agbeli / Banku)"],
+        practicalTips: [
+            "Attention à ne pas trop saler au départ : le lanhouin et les crevettes séchées sont déjà naturellement riches en sel marin.",
+            "Ne couvrez jamais la marmite une fois les gombos versés, sous peine de casser leur belle viscosité soyeuse."
+        ],
+        intro: "L'or vert des lagunes entre Lomé et Cotonou : gombo battu velouté aux crabes de lagune, poisson fumé, lanhouin et huile zomi.",
+        description: "Appelé « Févi Dessi » en fon au Bénin et « Fétri Dessi » en éwé/mina au Togo, cette sauce gombo royale est le pilier quotidien et affectif de la côte du Golfe de Guinée. Bien plus qu'un simple ragoût de légumes, le Févi incarne l'art de vivre lagunaire entre le lac Nokoué et le lac Togo : les crabes bleus frais pêchés à l'aube s'unissent au lanhouin fermenté au soleil et à la moutarde de néré (afintin). Servi accompagné d'akumé ou d'akassa dans un bol familial partagé avec les doigts, le Fétri-Févi est une madeleine de Proust absolue pour toute la diaspora bénino-togolaise — et le cousin direct du Gumbo louisianais.",
+        tags: ["poisson-fruits-de-mer"],
+        aliases: ["Févi Dessi", "Fétri Dessi", "Sauce Gombo Bénin-Togo", "Adémè-Fétri"]
+    },
+    {
+        id: "akpan",
+        title: "Akpan Glacé (Yaourt Végétal du Bénin)",
+        origin: "Bénin",
+        region: "Afrique",
+        image: "/images/akpan glacé.jpg",
+        prepTime: 15,
+        cookTime: 25,
+        servings: 6,
+        difficulty: "Facile",
+        ingredients: [
+            { name: "Pâte de maïs fermentée fine pour akassa (ou farine de maïs fine + yaourt nature pour fermentation rapide)", quantity: "300g" },
+            { name: "Eau filtrée", quantity: "1.2L" },
+            { name: "Lait concentré sucré (ou lait de coco + sucre de canne)", quantity: "200g" },
+            { name: "Gousses de vanille ou sucre vanillé", quantity: "1 c.à.c" },
+            { name: "Noix de muscade fraîchement râpée", quantity: "1 pincée" },
+            { name: "Glaçons pilés", quantity: "Généreusement pour servir" },
+            { name: "Lait concentré non sucré (facultatif pour l'onctuosité)", quantity: "100ml" }
+        ],
+        utensils: ["Casserole à fond épais", "Fouet manuel", "Tamis fin", "Grands verres ou bols"],
+        steps: [
+            { order: 1, description: "Dilution de l'amidon : Délayer la pâte de maïs fermentée (ou farine de maïs préalablement fermentée 24h avec 2 c.à.s de yaourt et un peu d'eau) dans la moitié de l'eau froide en passant au tamis fin pour éliminer tout grain ou son.", duration: 5 },
+            { order: 2, description: "Cuisson de la crème : Porter l'autre moitié de l'eau à ébullition dans la casserole. Baisser à feu doux-moyen et verser le mélange de maïs en filet tout en fouettant sans interruption pendant 12 à 15 minutes jusqu'à obtenir une bouillie blanche translucide, lisse, nacrée et fluide (moins épaisse que l'akassa solide).", duration: 15 },
+            { order: 3, description: "Refroidissement : Retirer du feu, transférer dans un saladier, couvrir au contact avec un film alimentaire (pour éviter la croûte) et laisser refroidir complètement puis réfrigérer au moins 2 heures.", duration: 120 },
+            { order: 4, description: "Service glacé de Cotonou : Fouetter l'akpan froid avec un peu d'eau glacée si trop épais. Verser dans de grands verres remplis de glaçons, napper généreusement de lait concentré sucré, d'un filet de lait évaporé, de vanille et d'une pincée de muscade. Déguster immédiatement à la paille ou à la cuillère !", duration: 5 }
+        ],
+        suggestedAccompaniments: ["Cacahuètes grillées croquantes", "Beignets Ata ou Yovo Doko"],
+        practicalTips: [
+            "L'akpan se prépare traditionnellement avec du maïs blanc trempé 3 jours, moulu puis décanté ; à la maison, fermenter de la semoule très fine de maïs blanc (ou maïzena + farine de maïs) avec un peu de yaourt nature reproduit cette acidité lactique rafraîchissante.",
+            "Servez-le très glacé : le contraste entre la pointe acidulée du maïs fermenté et le velouté du lait concentré sucré est irrésistible."
+        ],
+        intro: "La boisson-dessert iconique des rues de Cotonou et Abomey : crème veloutée de maïs fermenté servie sur lit de glaçons au lait sucré et muscade.",
+        description: "Surnommé « le yaourt végétal africain », l'Akpan est l'une des grandes fiertés culinaires du Bénin (et du sud du Togo). Issu du savoir-faire millénaire des femmes adja et fon en matière de fermentation lactique naturelle des céréales, l'akpan exploite le cœur amidonné du maïs blanc trempé et tamisé. Sa fermentation spontanée développe des probiotiques naturels et une légère acidité désaltérante qui en fait l'allié idéal face à la chaleur tropicale. Vendu à chaque carrefour de Cotonou dans de grands seaux isothermes par les « bonnes dames » souriantes, l'akpan glacé nappé de lait concentré sucré incarne la douceur de vivre et la créativité street-food du Bénin.",
+        tags: ["sucre", "vegetarien"],
+        aliases: ["Akpan du Bénin", "Yaourt végétal béninois"]
+    },
+    {
+        id: "tchakpalo",
+        title: "Tchakpalo (Boisson au Sorgho Malté)",
+        origin: "Bénin / Togo",
+        region: "Afrique",
+        image: "/images/tchakpalo.jpg",
+        prepTime: 30,
+        cookTime: 90,
+        servings: 8,
+        difficulty: "Moyen",
+        ingredients: [
+            { name: "Grains de sorgho rouge (ou mil malté moulu)", quantity: "500g" },
+            { name: "Sucre de canne complet ou cassonade", quantity: "180g" },
+            { name: "Eau pure", quantity: "3 litres" },
+            { name: "Gousses de vanille ou zeste de citron vert (facultatif)", quantity: "1" },
+            { name: "Graines de gombo sec ou un peu de mucilage de tige de gombo (optionnel traditionnel pour clarifier)", quantity: "1 pincée" }
+        ],
+        utensils: ["Grande marmite", "Tamis très fin ou étamine en mousseline", "Carafe en verre"],
+        steps: [
+            { order: 1, description: "Le maltage et brassage : Si vous utilisez du sorgho rouge entier, le faire tremper 24h, germer 2 jours dans un torchon humide, sécher puis moudre grossièrement (ou utiliser directement de la farine de sorgho rouge malté du marché africain).", duration: 15 },
+            { order: 2, description: "Empâtage et décantation : Délayer la farine de sorgho malté dans les 3 litres d'eau tiède. Laisser reposer 2 heures pour que les enzymes naturelles transforment l'amidon en sucres doux, puis filtrer le liquide ambré à travers une étamine fine.", duration: 20 },
+            { order: 3, description: "Le caramel sacré : Prélever la moitié du sucre et le faire fondre à sec dans une casserole jusqu'à obtenir un caramel brun-acajou bien parfumé (sans le brûler). Déglacer prudemment avec un verre de jus de sorgho.", duration: 10 },
+            { order: 4, description: "Cuisson et concentration : Porter le reste du jus de sorgho filtré à ébullition, ajouter le caramel et le reste de sucre. Laisser bouillir doucement à découvert pendant 45 à 60 minutes en écumant régulièrement jusqu'à réduction légère et robe cuivrée brillante.", duration: 55 },
+            { order: 5, description: "Dégustation fraîche : Laisser refroidir puis réserver au réfrigérateur (ou laisser fermenter naturellement 12h à température ambiante pour la version légèrement pétillante des cérémonies). Servir bien frais avec une mousse onctueuse.", duration: 10 }
+        ],
+        suggestedAccompaniments: ["Brochettes de bœuf ou porc grillé", "Cacahuètes grillées", "Pâte et sauce pimentée"],
+        practicalTips: [
+            "Le passage par le caramel brun apporte non seulement cette couleur ambrée profonde typique du tchakpalo, mais aussi une saveur maltée torréfiée irrésistible.",
+            "Pour une version sans alcool 100% familiale et rafraîchissante, conservez au frais dès refroidissement ; pour les amateurs de fermentation douce, laissez reposer une nuit hors du frigo."
+        ],
+        intro: "L'élixir cuivré d'Afrique de l'Ouest : breuvage ancestral de sorgho rouge germé et caramélisé, mousse onctueuse et arômes maltés.",
+        description: "Le Tchakpalo (également écrit Tchapalo en Côte d'Ivoire et Tchoukoutou dans le Nord-Bénin/Togo sous sa forme traditionnelle) est une boisson millénaire préparée par les maîtresses brasseuses d'Afrique de l'Ouest. Fabriqué à partir de sorgho rouge ou de mil soigneusement germé, séché au soleil puis brassé dans de grands chaudrons en terre ou en fonte, le tchakpalo accompagne les grandes retrouvailles villageoises, les marchés animés de Cotonou, Lomé et Parakou, ainsi que les cérémonies de bienvenue. Dans sa version douce caramélisée sans alcool, c'est un nectar nutritif, riche en minéraux et profondément désaltérant.",
+        tags: ["vegetarien", "vegan", "sucre"],
+        aliases: ["Tchapalo", "Tchoukoutou doux", "Bière douce de sorgho"]
+    },
+    {
+        id: "pastels-poisson",
+        title: "Pastels au Poisson Sénégalais",
+        origin: "Sénégal",
+        region: "Afrique",
+        image: "/images/pastels poisson.webp",
+        prepTime: 40,
+        cookTime: 25,
+        servings: 6,
+        difficulty: "Moyen",
+        ingredients: [
+            { name: "Farine de blé tamisée", quantity: "500g" },
+            { name: "Beurre doux fondu (ou huile végétale)", quantity: "70g" },
+            { name: "Œuf entier", quantity: "1" },
+            { name: "Eau tiède", quantity: "180ml" },
+            { name: "Filets de poisson blanc ou thon frais (Thiof, dorade ou maquereau)", quantity: "450g" },
+            { name: "Persil frais plat finement ciselé", quantity: "1 bouquet" },
+            { name: "Gousses d'ail et oignons nouveaux (ciboule)", quantity: "4 gousses, 1 gros oignon" },
+            { name: "Piment vert ou Scotch Bonnet haché très fin", quantity: "1/2 à 1" },
+            { name: "Concentré de tomate (pour la sauce d'accompagnement)", quantity: "3 c.à.s" },
+            { name: "Tomates fraîches mixées (pour la sauce)", quantity: "3" },
+            { name: "Levure chimique, sel fin et poivre noir", quantity: "1 c.à.c levure, au goût" },
+            { name: "Huile de friture", quantity: "Pour le bain" }
+        ],
+        utensils: ["Saladier et rouleau à pâtisserie", "Emporte-pièce rond (8 à 10 cm) ou bol", "Casserole pour la sauce tomate", "Friteuse ou sauteuse profonde"],
+        steps: [
+            { order: 1, description: "La pâte dorée : Mélanger la farine, le sel et la levure chimique. Ajouter l'œuf battu, le beurre fondu et l'eau tiède petit à petit. Pétrir 5 minutes jusqu'à obtenir une pâte souple et lisse. Couvrir et laisser reposer 30 minutes.", duration: 35 },
+            { order: 2, description: "La farce au poisson (Nokoss) : Cuire le poisson à la vapeur ou poché 8 minutes avec une pincée de sel et laurier, puis l'émietter finement en vérifiant qu'il ne reste aucune arête. Faire revenir l'oignon, l'ail, le persil et une touche de piment dans 2 c.à.s d'huile, ajouter le poisson émietté, poivrer généreusement et laisser tiédir.", duration: 15 },
+            { order: 3, description: "La sauce tomate pimentée indispensable : Dans une petite casserole, faire revenir un peu d'oignon haché et le concentré de tomate dans 2 c.à.s d'huile pendant 3 minutes. Ajouter les tomates mixées, un demi-verre d'eau, du poivre, du sel et un peu de piment. Laisser confire à feu doux 15 minutes.", duration: 15 },
+            { order: 4, description: "Façonnage des chaussons : Étaler la pâte finement (2-3 mm) sur un plan fariné. Découper des disques de 9 cm. Déposer une cuillère à café bombée de farce au centre, humidifier le bord au doigt, plier en demi-lune et souder en pinçant ou écrasant les bords à la fourchette.", duration: 15 },
+            { order: 5, description: "Friture dorée : Plonger les pastels par petites fournées dans l'huile chaude à 175°C pendant 3 à 4 minutes en les retournant jusqu'à ce qu'ils soient gonflés, croustillants et dorés. Égoutter sur papier absorbant et servir brûlants avec la sauce tomate pimentée.", duration: 10 }
+        ],
+        suggestedAccompaniments: ["Sauce tomate pimentée dakaroise", "Jus de bissap glacé à la menthe", "Jus de bouye (pain de singe)"],
+        practicalTips: [
+            "Ne surchargez pas la pâte de farce et pressez bien les bords à la fourchette : les pastels ne doivent jamais s'ouvrir dans l'huile bouillante.",
+            "Faites frire à température modérée (175°C) : une huile trop brûlante colore l'extérieur avant que la pâte ne soit bien cuite à cœur."
+        ],
+        intro: "L'icône dorée de la street-food sénégalaise : chaussons feuilletés croustillants farcis au poisson émietté aux herbes, nappés de sauce tomate pimentée.",
+        description: "Les Pastels au Poisson sont le roi incontesté de l'apéritif et de la street-food à Dakar, Saint-Louis et dans toute l'Afrique de l'Ouest francophone. Hérités d'une rencontre entre les techniques ibériques/portugaises d'empanadas apportées sur la Petite Côte sénégalaise au XVe-XVIe siècle (du portugais « pastel ») et le génie des cuisinières wolofs, ces chaussons doivent leur âme au « nokoss » — l'assaisonnement frais de persil, ail, oignon et piment qui parfume le poisson pêché le matin même (thiof ou thon). Vendus à la tombée du jour à la sortie des bureaux ou préparés en montagnes lors des baptêmes (nguenté) et fêtes familiales, les pastels s'accompagnent toujours d'une sauce tomate maison ardente.",
+        tags: ["poisson-fruits-de-mer"],
+        aliases: ["Pastels dakarois", "Fataya sénégalaise"]
     }
 ];

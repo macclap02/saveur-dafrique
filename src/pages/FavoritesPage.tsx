@@ -230,7 +230,7 @@ export function FavoritesPage() {
                                 Cliquez sur le cœur sur n'importe quelle recette pour la retrouver ici en un clin d'œil.
                             </p>
                             <Link to="/recipes" className="bg-gray-900 hover:bg-gray-800 text-white px-6 py-3 rounded-xl font-bold text-xs hover:scale-105 active:scale-95 transition-all shadow-md">
-                                Explorer nos 93 recettes
+                                Explorer nos {recipes.length} recettes
                             </Link>
                         </div>
                     )}

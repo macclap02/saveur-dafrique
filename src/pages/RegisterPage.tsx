@@ -1,20 +1,31 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { motion } from 'framer-motion';
-import { User, Mail, Lock, Sparkles, ArrowRight, Facebook, AlertCircle, Info } from 'lucide-react';
+import {
+    User, Mail, Lock, Sparkles, ArrowRight, Facebook, AlertCircle, Info,
+    Globe, Calendar, Camera, Upload, Check
+} from 'lucide-react';
 import { cn } from '../lib/utils';
 import { PRESET_AVATARS } from '../data/avatars';
+import { POPULAR_COUNTRIES, compressAvatarFile } from '../lib/imageUtils';
 
 export function RegisterPage() {
-    const [name, setName] = useState('');
+    const [firstName, setFirstName] = useState('');
+    const [lastName, setLastName] = useState('');
+    const [age, setAge] = useState('');
+    const [country, setCountry] = useState('Bénin');
+    const [customCountry, setCustomCountry] = useState('');
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [confirmPassword, setConfirmPassword] = useState('');
     const [selectedDiets, setSelectedDiets] = useState<string[]>([]);
     const [selectedAvatar, setSelectedAvatar] = useState(PRESET_AVATARS[0].url);
+    const [isCustomPhoto, setIsCustomPhoto] = useState(false);
+    const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [socialNotice, setSocialNotice] = useState<string | null>(null);
+    const fileInputRef = useRef<HTMLInputElement>(null);
     const { register } = useAuth();
     const navigate = useNavigate();
 
@@ -26,9 +37,43 @@ export function RegisterPage() {
         );
     };
 
+    const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        setError(null);
+        setIsUploadingPhoto(true);
+        try {
+            const compressedDataUrl = await compressAvatarFile(file, 256, 0.82);
+            setSelectedAvatar(compressedDataUrl);
+            setIsCustomPhoto(true);
+        } catch (err: any) {
+            setError(err?.message || "Erreur lors du chargement de votre photo.");
+        } finally {
+            setIsUploadingPhoto(false);
+        }
+    };
+
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
         setError(null);
+
+        const finalCountry = country === 'Autre' ? customCountry.trim() : country;
+
+        if (!firstName.trim() || !lastName.trim()) {
+            setError('Veuillez saisir votre prénom et votre nom.');
+            return;
+        }
+
+        const parsedAge = Number(age);
+        if (!age || Number.isNaN(parsedAge) || parsedAge < 10 || parsedAge > 110) {
+            setError('Veuillez saisir un âge valide (entre 10 et 110 ans).');
+            return;
+        }
+
+        if (!finalCountry) {
+            setError('Veuillez préciser votre pays de résidence.');
+            return;
+        }
 
         if (password.length < 4) {
             setError('Le mot de passe doit comporter au moins 4 caractères.');
@@ -41,7 +86,11 @@ export function RegisterPage() {
         }
 
         const res = register({
-            name,
+            firstName: firstName.trim(),
+            lastName: lastName.trim(),
+            name: `${firstName.trim()} ${lastName.trim()}`,
+            age: parsedAge,
+            country: finalCountry,
             email,
             password,
             diets: selectedDiets,
@@ -62,25 +111,27 @@ export function RegisterPage() {
     };
 
     return (
-        <div className="min-h-screen bg-gray-50/50 flex flex-col p-6 sm:p-8">
+        <div className="min-h-screen bg-gray-50/50 flex flex-col p-6 sm:p-8 pb-24">
             <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 className="w-full max-w-md mx-auto flex-1 flex flex-col justify-center"
             >
-                <div className="text-center mb-8">
+                <div className="text-center mb-6">
                     <div className="w-16 h-16 bg-primary/10 rounded-2xl flex items-center justify-center mx-auto mb-3 shadow-inner">
                         <Sparkles className="w-8 h-8 text-primary" />
                     </div>
                     <h1 className="text-3xl font-serif font-black text-gray-900 mb-1">Devenir Chef</h1>
-                    <p className="text-gray-500 font-medium text-xs">Créez votre profil pour sauvegarder vos recettes et collections.</p>
+                    <p className="text-gray-500 font-medium text-xs">
+                        100% gratuit — Créez votre profil pour sauvegarder vos recettes et personnaliser l'application.
+                    </p>
                 </div>
 
                 {error && (
                     <motion.div
                         initial={{ opacity: 0, y: -8 }}
                         animate={{ opacity: 1, y: 0 }}
-                        className="mb-6 p-4 bg-red-50 border border-red-200 rounded-2xl flex items-start gap-3 text-red-700 text-xs font-semibold leading-relaxed"
+                        className="mb-5 p-4 bg-red-50 border border-red-200 rounded-2xl flex items-start gap-3 text-red-700 text-xs font-semibold leading-relaxed"
                     >
                         <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                         <span>{error}</span>
@@ -91,7 +142,7 @@ export function RegisterPage() {
                     <motion.div
                         initial={{ opacity: 0, y: -8 }}
                         animate={{ opacity: 1, y: 0 }}
-                        className="mb-6 p-3 bg-amber-50 border border-amber-200 rounded-2xl flex items-start gap-2.5 text-amber-800 text-xs font-medium leading-relaxed"
+                        className="mb-5 p-3 bg-amber-50 border border-amber-200 rounded-2xl flex items-start gap-2.5 text-amber-800 text-xs font-medium leading-relaxed"
                     >
                         <Info className="w-4 h-4 shrink-0 mt-0.5 text-amber-600" />
                         <span>{socialNotice}</span>
@@ -99,24 +150,102 @@ export function RegisterPage() {
                 )}
 
                 <form onSubmit={handleSubmit} className="space-y-4">
-                    <div className="space-y-1.5">
-                        <label className="text-[10px] font-bold uppercase tracking-widest text-gray-400 ml-2">Nom Complet</label>
-                        <div className="relative group">
-                            <User className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 group-focus-within:text-primary transition-colors" />
-                            <input
-                                type="text"
-                                required
-                                value={name}
-                                onChange={(e) => {
-                                    setName(e.target.value);
-                                    if (error) setError(null);
-                                }}
-                                placeholder="ex: Aminata Diallo"
-                                className="w-full bg-white border border-gray-200 focus:border-primary/40 focus:ring-4 focus:ring-primary/5 px-11 py-3 rounded-2xl outline-none transition-all font-medium text-gray-900 text-sm"
-                            />
+                    {/* Prénom & Nom */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div className="space-y-1.5">
+                            <label className="text-[10px] font-bold uppercase tracking-widest text-gray-400 ml-2">Prénom</label>
+                            <div className="relative group">
+                                <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 group-focus-within:text-primary transition-colors" />
+                                <input
+                                    type="text"
+                                    required
+                                    value={firstName}
+                                    onChange={(e) => {
+                                        setFirstName(e.target.value);
+                                        if (error) setError(null);
+                                    }}
+                                    placeholder="ex: Aminata"
+                                    className="w-full bg-white border border-gray-200 focus:border-primary/40 focus:ring-4 focus:ring-primary/5 pl-10 pr-3 py-3 rounded-2xl outline-none transition-all font-medium text-gray-900 text-sm"
+                                />
+                            </div>
+                        </div>
+
+                        <div className="space-y-1.5">
+                            <label className="text-[10px] font-bold uppercase tracking-widest text-gray-400 ml-2">Nom</label>
+                            <div className="relative group">
+                                <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 group-focus-within:text-primary transition-colors" />
+                                <input
+                                    type="text"
+                                    required
+                                    value={lastName}
+                                    onChange={(e) => {
+                                        setLastName(e.target.value);
+                                        if (error) setError(null);
+                                    }}
+                                    placeholder="ex: Diallo"
+                                    className="w-full bg-white border border-gray-200 focus:border-primary/40 focus:ring-4 focus:ring-primary/5 pl-10 pr-3 py-3 rounded-2xl outline-none transition-all font-medium text-gray-900 text-sm"
+                                />
+                            </div>
                         </div>
                     </div>
 
+                    {/* Âge & Pays */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div className="space-y-1.5">
+                            <label className="text-[10px] font-bold uppercase tracking-widest text-gray-400 ml-2">Âge</label>
+                            <div className="relative group">
+                                <Calendar className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 group-focus-within:text-primary transition-colors" />
+                                <input
+                                    type="number"
+                                    min={10}
+                                    max={110}
+                                    required
+                                    value={age}
+                                    onChange={(e) => {
+                                        setAge(e.target.value);
+                                        if (error) setError(null);
+                                    }}
+                                    placeholder="ex: 28"
+                                    className="w-full bg-white border border-gray-200 focus:border-primary/40 focus:ring-4 focus:ring-primary/5 pl-10 pr-3 py-3 rounded-2xl outline-none transition-all font-medium text-gray-900 text-sm"
+                                />
+                            </div>
+                        </div>
+
+                        <div className="space-y-1.5">
+                            <label className="text-[10px] font-bold uppercase tracking-widest text-gray-400 ml-2">Pays</label>
+                            <div className="relative group">
+                                <Globe className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 group-focus-within:text-primary transition-colors pointer-events-none" />
+                                <select
+                                    value={country}
+                                    onChange={(e) => {
+                                        setCountry(e.target.value);
+                                        if (error) setError(null);
+                                    }}
+                                    className="w-full bg-white border border-gray-200 focus:border-primary/40 focus:ring-4 focus:ring-primary/5 pl-10 pr-3 py-3 rounded-2xl outline-none transition-all font-medium text-gray-900 text-sm appearance-none cursor-pointer"
+                                >
+                                    {POPULAR_COUNTRIES.map((c) => (
+                                        <option key={c} value={c}>{c}</option>
+                                    ))}
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    {country === 'Autre' && (
+                        <div className="space-y-1.5">
+                            <label className="text-[10px] font-bold uppercase tracking-widest text-gray-400 ml-2">Précisez votre pays</label>
+                            <input
+                                type="text"
+                                required
+                                value={customCountry}
+                                onChange={(e) => setCustomCountry(e.target.value)}
+                                placeholder="ex: Sénégal, Gabon, Allemagne..."
+                                className="w-full bg-white border border-gray-200 focus:border-primary/40 focus:ring-4 focus:ring-primary/5 px-4 py-3 rounded-2xl outline-none transition-all font-medium text-gray-900 text-sm"
+                            />
+                        </div>
+                    )}
+
+                    {/* Email */}
                     <div className="space-y-1.5">
                         <label className="text-[10px] font-bold uppercase tracking-widest text-gray-400 ml-2">Email</label>
                         <div className="relative group">
@@ -135,6 +264,7 @@ export function RegisterPage() {
                         </div>
                     </div>
 
+                    {/* Password & Confirm */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div className="space-y-1.5">
                             <label className="text-[10px] font-bold uppercase tracking-widest text-gray-400 ml-2">Mot de passe</label>
@@ -173,31 +303,87 @@ export function RegisterPage() {
                         </div>
                     </div>
 
-                    <div className="space-y-2 pt-1">
-                        <label className="text-[10px] font-bold uppercase tracking-widest text-gray-400 ml-2">Choisir votre Avatar Chef</label>
-                        <div className="grid grid-cols-4 gap-2.5 bg-white p-3 rounded-2xl border border-gray-100 shadow-sm">
-                            {PRESET_AVATARS.map((avatar) => (
-                                <button
-                                    key={avatar.id}
-                                    type="button"
-                                    onClick={() => setSelectedAvatar(avatar.url)}
-                                    className={cn(
-                                        "relative aspect-square rounded-xl overflow-hidden transition-all duration-200",
-                                        selectedAvatar === avatar.url
-                                            ? "ring-3 ring-primary ring-offset-2 scale-95"
-                                            : "opacity-60 hover:opacity-100 hover:scale-105"
-                                    )}
-                                >
-                                    <img src={avatar.url} alt={avatar.label} className="w-full h-full object-cover" />
-                                    {selectedAvatar === avatar.url && (
-                                        <div className="absolute inset-0 bg-primary/20 flex items-center justify-center">
-                                            <div className="bg-white rounded-full p-0.5 shadow-md">
-                                                <Sparkles className="w-2.5 h-2.5 text-primary fill-primary" />
-                                            </div>
+                    {/* Photo de profil personnalisée OU Avatar */}
+                    <div className="space-y-2.5 pt-1">
+                        <div className="flex items-center justify-between px-1">
+                            <label className="text-[10px] font-bold uppercase tracking-widest text-gray-400">
+                                Photo de Profil ou Avatar Chef
+                            </label>
+                            <button
+                                type="button"
+                                onClick={() => fileInputRef.current?.click()}
+                                disabled={isUploadingPhoto}
+                                className="inline-flex items-center gap-1.5 text-[11px] font-bold text-primary hover:underline"
+                            >
+                                <Upload className="w-3.5 h-3.5" />
+                                {isUploadingPhoto ? 'Chargement...' : 'Importer ma photo'}
+                            </button>
+                            <input
+                                ref={fileInputRef}
+                                type="file"
+                                accept="image/*"
+                                onChange={handlePhotoUpload}
+                                className="hidden"
+                            />
+                        </div>
+
+                        <div className="bg-white p-3.5 rounded-2xl border border-gray-100 shadow-sm space-y-3">
+                            {/* Aperçu actuel + bouton import photo */}
+                            <div className="flex items-center gap-3 pb-3 border-b border-gray-100">
+                                <div className="relative w-14 h-14 rounded-2xl overflow-hidden bg-orange-50 border-2 border-primary/20 shrink-0">
+                                    <img src={selectedAvatar} alt="Aperçu profil" className="w-full h-full object-cover" />
+                                    {isCustomPhoto && (
+                                        <div className="absolute bottom-0.5 right-0.5 bg-emerald-500 text-white rounded-full p-0.5 shadow">
+                                            <Check className="w-2.5 h-2.5" />
                                         </div>
                                     )}
+                                </div>
+                                <div className="flex-1 min-w-0">
+                                    <p className="text-xs font-bold text-gray-900">
+                                        {isCustomPhoto ? 'Votre photo personnelle' : 'Avatar Chef sélectionné'}
+                                    </p>
+                                    <p className="text-[10px] text-gray-500">
+                                        Choisissez un avatar ci-dessous ou importez votre propre photo.
+                                    </p>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => fileInputRef.current?.click()}
+                                    className="p-2.5 bg-orange-50 hover:bg-orange-100 text-primary rounded-xl transition-colors shrink-0"
+                                    title="Importer votre propre photo"
+                                >
+                                    <Camera className="w-4 h-4" />
                                 </button>
-                            ))}
+                            </div>
+
+                            {/* Grille d'avatars prédéfinis */}
+                            <div className="grid grid-cols-4 gap-2.5">
+                                {PRESET_AVATARS.map((avatar) => (
+                                    <button
+                                        key={avatar.id}
+                                        type="button"
+                                        onClick={() => {
+                                            setSelectedAvatar(avatar.url);
+                                            setIsCustomPhoto(false);
+                                        }}
+                                        className={cn(
+                                            "relative aspect-square rounded-xl overflow-hidden transition-all duration-200",
+                                            !isCustomPhoto && selectedAvatar === avatar.url
+                                                ? "ring-3 ring-primary ring-offset-2 scale-95"
+                                                : "opacity-60 hover:opacity-100 hover:scale-105"
+                                        )}
+                                    >
+                                        <img src={avatar.url} alt={avatar.label} className="w-full h-full object-cover" />
+                                        {!isCustomPhoto && selectedAvatar === avatar.url && (
+                                            <div className="absolute inset-0 bg-primary/20 flex items-center justify-center">
+                                                <div className="bg-white rounded-full p-0.5 shadow-md">
+                                                    <Sparkles className="w-2.5 h-2.5 text-primary fill-primary" />
+                                                </div>
+                                            </div>
+                                        )}
+                                    </button>
+                                ))}
+                            </div>
                         </div>
                     </div>
 
@@ -229,6 +415,10 @@ export function RegisterPage() {
                         Créer mon profil
                         <ArrowRight className="w-4 h-4" />
                     </button>
+
+                    <p className="text-[10px] text-center text-gray-400 px-4 leading-relaxed">
+                        Ces informations nous permettent de garder l'application gratuite et adaptée à chaque pays de notre communauté.
+                    </p>
                 </form>
 
                 <div className="mt-6 flex flex-col gap-3">

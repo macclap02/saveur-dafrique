@@ -22,6 +22,10 @@ export const DESSERT_RECIPE_IDS = [
     'gizzada',
     'koeksisters',
     'sweet-potato-pie',
+    'akpan',
+    'tchakpalo',
+    'quindim',
+    'ducana',
 ];
 
 export const BBQ_RECIPE_IDS = [
@@ -50,6 +54,13 @@ export const STREET_FOOD_RECIPE_IDS = [
     'chin-chin',
     'mandazi',
     'kakro',
+    'pastels-poisson',
+    'akpan',
+    'tchakpalo',
+    'patacones',
+    'aborrajados',
+    'arepa',
+    'johnny-cake',
 ];
 
 export const CLASSIC_RECIPE_IDS = [
@@ -89,6 +100,9 @@ export const CLASSIC_RECIPE_IDS = [
     'bobotie-cap',
     'ful-medames',
     'couscous-berbere-7-legumes',
+    'man-tindjan',
+    'kpete',
+    'fetri-fevi',
 ];
 
 export const CATEGORIES: CategoryDef[] = [

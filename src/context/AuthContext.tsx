@@ -16,6 +16,10 @@ export interface UserPreferences {
 export interface User {
     id: string;
     name: string;
+    firstName?: string;
+    lastName?: string;
+    age?: number;
+    country?: string;
     email: string;
     avatar: string;
     bio?: string;
@@ -26,6 +30,7 @@ export interface User {
     cookedRecipes: CookedRecipeRecord[];
     preferences: UserPreferences;
     isModerator?: boolean;
+    createdAt?: string;
 }
 
 export interface RegisteredUserRecord extends User {
@@ -60,7 +65,11 @@ const DEFAULT_PREFERENCES: UserPreferences = {
 
 const INITIAL_DEMO_USER: RegisteredUserRecord = {
     id: '1',
-    name: 'Chef Awa',
+    name: 'Chef Awa Diop',
+    firstName: 'Awa',
+    lastName: 'Diop',
+    age: 34,
+    country: 'Sénégal',
     email: 'chef.awa@saveurs-afrique.com',
     password: 'password123',
     avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=AwaChef&eyebrows=default&mouth=smile',
@@ -79,6 +88,7 @@ const INITIAL_DEMO_USER: RegisteredUserRecord = {
         favoriteRegion: 'Afrique de l’Ouest',
     },
     isModerator: true,
+    createdAt: '2025-01-01T00:00:00.000Z',
 };
 
 function getUsersDb(): RegisteredUserRecord[] {
@@ -217,8 +227,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (!cleanEmail) {
             return { success: false, error: 'Veuillez renseigner une adresse email.' };
         }
-        if (!data.name || data.name.trim().length === 0) {
-            return { success: false, error: 'Veuillez renseigner votre nom de Chef.' };
+        const firstName = (data.firstName || '').trim();
+        const lastName = (data.lastName || '').trim();
+        const computedName = (data.name || `${firstName} ${lastName}`).trim();
+
+        if (!computedName) {
+            return { success: false, error: 'Veuillez renseigner votre prénom et votre nom.' };
+        }
+        if (data.age !== undefined && (Number.isNaN(Number(data.age)) || Number(data.age) < 10 || Number(data.age) > 110)) {
+            return { success: false, error: 'Veuillez saisir un âge valide (entre 10 et 110 ans).' };
+        }
+        if (!data.country || data.country.trim().length === 0) {
+            return { success: false, error: 'Veuillez indiquer votre pays.' };
         }
         if (data.password && data.password.length < 4) {
             return { success: false, error: 'Le mot de passe doit comporter au moins 4 caractères.' };
@@ -236,10 +256,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         // Merge guest progress into new account
         const mergedFavorites = Array.from(new Set(guestFavorites));
         const mergedCooked = [...guestCooked];
+        const nowIso = new Date().toISOString();
 
         const newUser: RegisteredUserRecord = {
             id: 'chef_' + Math.random().toString(36).substring(2, 9),
-            name: data.name.trim(),
+            name: computedName,
+            firstName: firstName || computedName.split(' ')[0],
+            lastName: lastName || computedName.split(' ').slice(1).join(' '),
+            age: data.age ? Number(data.age) : undefined,
+            country: data.country.trim(),
             email: cleanEmail,
             password: data.password || '123456',
             avatar: data.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${cleanEmail}`,
@@ -257,10 +282,29 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 ...DEFAULT_PREFERENCES,
                 diets: data.diets || DEFAULT_PREFERENCES.diets,
             },
+            createdAt: nowIso,
         };
 
         const updatedDb = [...users, newUser];
         saveUsersDb(updatedDb);
+
+        // Save lightweight analytics record locally
+        try {
+            const analyticsKey = 'saveurs_afrique_analytics_users';
+            const existingAnalytics = JSON.parse(localStorage.getItem(analyticsKey) || '[]');
+            existingAnalytics.push({
+                userId: newUser.id,
+                firstName: newUser.firstName,
+                lastName: newUser.lastName,
+                age: newUser.age,
+                country: newUser.country,
+                diets: newUser.diets,
+                registeredAt: nowIso,
+            });
+            localStorage.setItem(analyticsKey, JSON.stringify(existingAnalytics));
+        } catch {
+            // ignore storage errors
+        }
 
         setUser(newUser);
         localStorage.setItem('chef_user', JSON.stringify(newUser));

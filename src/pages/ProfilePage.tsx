@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { recipes } from '../data/recipes';
 import {
@@ -19,11 +19,14 @@ import {
     LogIn,
     Share2,
     BookOpen,
+    MapPin,
+    Upload,
 } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { useAuth } from '../context/AuthContext';
 import { Link } from 'react-router-dom';
 import { PRESET_AVATARS } from '../data/avatars';
+import { POPULAR_COUNTRIES, compressAvatarFile } from '../lib/imageUtils';
 import { ALL_BADGES, computeChefLevel, type Badge } from '../data/badges';
 import { RecipeCard } from '../components/ui/RecipeCard';
 import { useTranslation } from 'react-i18next';
@@ -45,10 +48,16 @@ export function ProfilePage() {
     const [selectedBadge, setSelectedBadge] = useState<Badge | null>(null);
     const [activeTab, setActiveTab] = useState<'cooked' | 'favorites'>('cooked');
     const [copiedLink, setCopiedLink] = useState(false);
+    const [photoError, setPhotoError] = useState<string | null>(null);
+    const fileInputRef = useRef<HTMLInputElement>(null);
 
     // Edit form state
     const [editData, setEditData] = useState({
         name: user?.name || 'Chef Savoureux',
+        firstName: user?.firstName || user?.name?.split(' ')[0] || '',
+        lastName: user?.lastName || user?.name?.split(' ').slice(1).join(' ') || '',
+        age: user?.age ? String(user.age) : '',
+        country: user?.country || 'Bénin',
         bio: user?.bio || 'Passionné des trésors culinaires africains.',
         avatar: user?.avatar || PRESET_AVATARS[0].url,
         cookingLevel: user?.cookingLevel || 'Intermediate',
@@ -57,9 +66,45 @@ export function ProfilePage() {
         diets: user?.preferences?.diets || ['Halal', 'Fait Maison'],
     });
 
+    useEffect(() => {
+        if (user) {
+            setEditData({
+                name: user.name,
+                firstName: user.firstName || user.name.split(' ')[0] || '',
+                lastName: user.lastName || user.name.split(' ').slice(1).join(' ') || '',
+                age: user.age ? String(user.age) : '',
+                country: user.country || 'Bénin',
+                bio: user.bio || 'Passionné des trésors culinaires africains.',
+                avatar: user.avatar || PRESET_AVATARS[0].url,
+                cookingLevel: user.cookingLevel || 'Intermediate',
+                spiceLevel: user.preferences?.spiceLevel || 'hot',
+                favoriteRegion: user.preferences?.favoriteRegion || 'Afrique de l’Ouest',
+                diets: user.preferences?.diets || ['Halal', 'Fait Maison'],
+            });
+        }
+    }, [user]);
+
+    const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        setPhotoError(null);
+        try {
+            const compressed = await compressAvatarFile(file, 256, 0.82);
+            setEditData((prev) => ({ ...prev, avatar: compressed }));
+        } catch (err: any) {
+            setPhotoError(err?.message || "Erreur lors du chargement de la photo.");
+        }
+    };
+
     const handleSave = () => {
+        const fullName = `${editData.firstName.trim()} ${editData.lastName.trim()}`.trim() || editData.name;
+        const parsedAge = editData.age ? Number(editData.age) : undefined;
         updateUser({
-            name: editData.name,
+            name: fullName,
+            firstName: editData.firstName.trim(),
+            lastName: editData.lastName.trim(),
+            age: parsedAge && !Number.isNaN(parsedAge) ? parsedAge : undefined,
+            country: editData.country.trim(),
             bio: editData.bio,
             avatar: editData.avatar,
             cookingLevel: editData.cookingLevel as any,
@@ -240,10 +285,16 @@ export function ProfilePage() {
                             <h1 className="text-2xl font-serif font-black text-gray-900 leading-tight">
                                 {user ? user.name : 'Chef Explorateur'}
                             </h1>
-                            <div className="flex items-center gap-2 mt-1">
+                            <div className="flex flex-wrap items-center gap-2 mt-1">
                                 <span className="text-[10px] bg-primary/10 text-primary font-bold px-2 py-0.5 rounded-lg uppercase tracking-wider">
                                     {chefLevelInfo.title}
                                 </span>
+                                {(user?.country || user?.age) && (
+                                    <span className="inline-flex items-center gap-1 text-[10px] text-gray-500 font-semibold">
+                                        <MapPin className="w-3 h-3 text-primary" />
+                                        {[user?.country, user?.age ? `${user.age} ans` : null].filter(Boolean).join(' • ')}
+                                    </span>
+                                )}
                             </div>
                         </div>
                     </div>
@@ -697,29 +748,56 @@ export function ProfilePage() {
                         </div>
 
                         <div className="space-y-8">
-                            {/* Avatar Picker */}
+                            {/* Avatar Picker + Custom Upload */}
                             <div className="flex flex-col items-center gap-4">
-                                <div className="relative group">
+                                <button
+                                    type="button"
+                                    onClick={() => fileInputRef.current?.click()}
+                                    className="relative group cursor-pointer"
+                                    title="Importer votre photo personnelle"
+                                >
                                     <div className="w-24 h-24 rounded-[2rem] p-1 bg-gradient-to-br from-primary to-orange-400 overflow-hidden">
                                         <div className="w-full h-full rounded-[1.8rem] bg-white overflow-hidden">
                                             <img src={editData.avatar} alt="Current" className="w-full h-full object-cover" />
                                         </div>
                                     </div>
-                                    <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
-                                        <div className="bg-black/20 backdrop-blur-sm rounded-[1.8rem] w-full h-full flex items-center justify-center">
+                                    <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                                        <div className="bg-black/30 backdrop-blur-sm rounded-[1.8rem] w-full h-full flex items-center justify-center">
                                             <Camera className="w-8 h-8 text-white" />
                                         </div>
                                     </div>
-                                </div>
+                                </button>
+
+                                <input
+                                    ref={fileInputRef}
+                                    type="file"
+                                    accept="image/*"
+                                    onChange={handlePhotoUpload}
+                                    className="hidden"
+                                />
+
+                                <button
+                                    type="button"
+                                    onClick={() => fileInputRef.current?.click()}
+                                    className="inline-flex items-center gap-2 px-4 py-2 bg-orange-50 hover:bg-orange-100 text-primary border border-orange-200/80 rounded-xl text-xs font-bold transition-all active:scale-95"
+                                >
+                                    <Upload className="w-3.5 h-3.5" />
+                                    Importer ma propre photo
+                                </button>
+
+                                {photoError && (
+                                    <p className="text-xs text-red-600 font-semibold">{photoError}</p>
+                                )}
 
                                 <div className="w-full">
-                                    <p className="text-[10px] font-bold uppercase tracking-widest text-gray-400 mb-4 text-center">
-                                        Changer d'Avatar Persona
+                                    <p className="text-[10px] font-bold uppercase tracking-widest text-gray-400 mb-3 text-center">
+                                        Ou choisir un Avatar Chef
                                     </p>
                                     <div className="grid grid-cols-4 gap-3 bg-gray-50 p-4 rounded-3xl border border-gray-100">
                                         {PRESET_AVATARS.map((av) => (
                                             <button
                                                 key={av.id}
+                                                type="button"
                                                 onClick={() => setEditData({ ...editData, avatar: av.url })}
                                                 className={cn(
                                                     'relative aspect-square rounded-2xl overflow-hidden transition-all',
@@ -736,16 +814,64 @@ export function ProfilePage() {
                             </div>
 
                             {/* Form Fields */}
-                            <div className="space-y-6">
-                                <div className="space-y-2">
-                                    <label className="text-[10px] font-bold uppercase tracking-widest text-gray-400 ml-2">
-                                        Nom de Chef
-                                    </label>
-                                    <input
-                                        value={editData.name}
-                                        onChange={(e) => setEditData({ ...editData, name: e.target.value })}
-                                        className="w-full bg-gray-50 border border-transparent focus:bg-white focus:border-primary/20 px-6 py-4 rounded-2xl outline-none transition-all font-bold"
-                                    />
+                            <div className="space-y-5">
+                                <div className="grid grid-cols-2 gap-3">
+                                    <div className="space-y-1.5">
+                                        <label className="text-[10px] font-bold uppercase tracking-widest text-gray-400 ml-2">
+                                            Prénom
+                                        </label>
+                                        <input
+                                            value={editData.firstName}
+                                            onChange={(e) => setEditData({ ...editData, firstName: e.target.value })}
+                                            className="w-full bg-gray-50 border border-transparent focus:bg-white focus:border-primary/20 px-4 py-3.5 rounded-2xl outline-none transition-all font-bold text-sm"
+                                        />
+                                    </div>
+
+                                    <div className="space-y-1.5">
+                                        <label className="text-[10px] font-bold uppercase tracking-widest text-gray-400 ml-2">
+                                            Nom
+                                        </label>
+                                        <input
+                                            value={editData.lastName}
+                                            onChange={(e) => setEditData({ ...editData, lastName: e.target.value })}
+                                            className="w-full bg-gray-50 border border-transparent focus:bg-white focus:border-primary/20 px-4 py-3.5 rounded-2xl outline-none transition-all font-bold text-sm"
+                                        />
+                                    </div>
+                                </div>
+
+                                <div className="grid grid-cols-2 gap-3">
+                                    <div className="space-y-1.5">
+                                        <label className="text-[10px] font-bold uppercase tracking-widest text-gray-400 ml-2">
+                                            Âge
+                                        </label>
+                                        <input
+                                            type="number"
+                                            min={10}
+                                            max={110}
+                                            value={editData.age}
+                                            onChange={(e) => setEditData({ ...editData, age: e.target.value })}
+                                            placeholder="ex: 28"
+                                            className="w-full bg-gray-50 border border-transparent focus:bg-white focus:border-primary/20 px-4 py-3.5 rounded-2xl outline-none transition-all font-bold text-sm"
+                                        />
+                                    </div>
+
+                                    <div className="space-y-1.5">
+                                        <label className="text-[10px] font-bold uppercase tracking-widest text-gray-400 ml-2">
+                                            Pays
+                                        </label>
+                                        <select
+                                            value={editData.country}
+                                            onChange={(e) => setEditData({ ...editData, country: e.target.value })}
+                                            className="w-full bg-gray-50 border border-transparent focus:bg-white focus:border-primary/20 px-4 py-3.5 rounded-2xl outline-none transition-all font-bold text-sm"
+                                        >
+                                            {!POPULAR_COUNTRIES.includes(editData.country) && editData.country && (
+                                                <option value={editData.country}>{editData.country}</option>
+                                            )}
+                                            {POPULAR_COUNTRIES.map((c) => (
+                                                <option key={c} value={c}>{c}</option>
+                                            ))}
+                                        </select>
+                                    </div>
                                 </div>
 
                                 <div className="space-y-2">
