@@ -3,7 +3,8 @@ import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { FixedBottomNavigation } from './FixedBottomNavigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Download, X, WifiOff, Sparkles, Play, PauseCircle } from 'lucide-react';
-import { recipes } from '../data/recipes';
+import { useTranslation } from 'react-i18next';
+import { useLocalizedRecipes } from '../lib/localizedData';
 import {
     getPausedCookingSession,
     clearPausedCookingSession,
@@ -11,6 +12,8 @@ import {
 } from '../lib/cookingSession';
 
 export function AppLayout() {
+    const { t } = useTranslation();
+    const localizedRecipes = useLocalizedRecipes();
     const location = useLocation();
     const navigate = useNavigate();
     const [installPrompt, setInstallPrompt] = useState<any>(null);
@@ -82,6 +85,9 @@ export function AppLayout() {
     };
 
     const isOnPausedRecipePage = pausedSession && location.pathname === `/recipe/${pausedSession.recipeId}`;
+    const pausedLocalizedTitle = pausedSession
+        ? localizedRecipes.find((r) => r.id === pausedSession.recipeId)?.title || pausedSession.recipeTitle
+        : '';
     const showResumeBanner =
         pausedSession &&
         !resumePromptDismissed &&
@@ -94,7 +100,7 @@ export function AppLayout() {
             {isOffline && (
                 <div className="bg-amber-600 text-white text-xs font-bold py-2 px-4 text-center sticky top-0 z-50 flex items-center justify-center gap-2 shadow-sm">
                     <WifiOff className="w-3.5 h-3.5 shrink-0" />
-                    <span>Mode Hors-Ligne activé — Vos {recipes.length} recettes restent disponibles sans connexion.</span>
+                    <span>{t('common.offline_banner', { count: localizedRecipes.length })}</span>
                 </div>
             )}
 
@@ -113,7 +119,7 @@ export function AppLayout() {
                                     <Sparkles className="w-4 h-4 text-white" />
                                 </div>
                                 <span className="font-medium truncate">
-                                    Installez l'App sur votre téléphone
+                                    {t('common.install_banner')}
                                 </span>
                             </div>
 
@@ -123,12 +129,12 @@ export function AppLayout() {
                                     className="px-3 py-1 bg-primary hover:bg-orange-600 text-white font-bold rounded-lg transition-all active:scale-95 flex items-center gap-1 shadow-sm"
                                 >
                                     <Download className="w-3 h-3" />
-                                    Installer
+                                    {t('common.install_btn')}
                                 </button>
                                 <button
                                     onClick={handleDismissInstall}
                                     className="p-1 text-gray-400 hover:text-white rounded-md transition-colors"
-                                    aria-label="Fermer"
+                                    aria-label={t('common.close')}
                                 >
                                     <X className="w-4 h-4" />
                                 </button>
@@ -151,7 +157,7 @@ export function AppLayout() {
                             <div className="relative w-12 h-12 rounded-2xl overflow-hidden shrink-0 border border-white/15">
                                 <img
                                     src={pausedSession.recipeImage}
-                                    alt={pausedSession.recipeTitle}
+                                    alt={pausedLocalizedTitle}
                                     className="w-full h-full object-cover"
                                 />
                                 <div className="absolute inset-0 bg-black/30 flex items-center justify-center">
@@ -161,10 +167,10 @@ export function AppLayout() {
 
                             <div className="flex-1 min-w-0">
                                 <p className="text-[10px] font-bold uppercase tracking-widest text-amber-400">
-                                    Recette en pause • Étape {pausedSession.currentStepIndex + 1}/{pausedSession.totalSteps}
+                                    {t('common.paused_banner_step', { current: pausedSession.currentStepIndex + 1, total: pausedSession.totalSteps })}
                                 </p>
                                 <p className="text-xs font-bold text-white truncate">
-                                    Reprendre {pausedSession.recipeTitle} ?
+                                    {t('common.paused_banner_ask', { title: pausedLocalizedTitle })}
                                 </p>
                             </div>
 
@@ -175,14 +181,14 @@ export function AppLayout() {
                                     className="px-3 py-2 bg-primary hover:bg-orange-600 text-white text-xs font-bold rounded-xl flex items-center gap-1 shadow-md active:scale-95 transition-all"
                                 >
                                     <Play className="w-3.5 h-3.5 fill-white" />
-                                    Reprendre
+                                    {t('common.resume_btn')}
                                 </button>
                                 <button
                                     type="button"
                                     onClick={handleDiscardPaused}
                                     className="p-2 text-gray-400 hover:text-white rounded-xl transition-colors"
-                                    title="Supprimer la pause"
-                                    aria-label="Supprimer la pause"
+                                    title={t('common.discard_pause')}
+                                    aria-label={t('common.discard_pause')}
                                 >
                                     <X className="w-4 h-4" />
                                 </button>

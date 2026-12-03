@@ -9,8 +9,11 @@ import {
 import { cn } from '../lib/utils';
 import { PRESET_AVATARS } from '../data/avatars';
 import { POPULAR_COUNTRIES, compressAvatarFile } from '../lib/imageUtils';
+import { useTranslation } from 'react-i18next';
+import { LanguageSwitcher } from '../components/ui/LanguageSwitcher';
 
 export function RegisterPage() {
+    const { t } = useTranslation();
     const [firstName, setFirstName] = useState('');
     const [lastName, setLastName] = useState('');
     const [age, setAge] = useState('');
@@ -47,7 +50,7 @@ export function RegisterPage() {
             setSelectedAvatar(compressedDataUrl);
             setIsCustomPhoto(true);
         } catch (err: any) {
-            setError(err?.message || "Erreur lors du chargement de votre photo.");
+            setError(err?.message || t('auth.err_create'));
         } finally {
             setIsUploadingPhoto(false);
         }
@@ -60,28 +63,28 @@ export function RegisterPage() {
         const finalCountry = country === 'Autre' ? customCountry.trim() : country;
 
         if (!firstName.trim() || !lastName.trim()) {
-            setError('Veuillez saisir votre prénom et votre nom.');
+            setError(t('auth.err_name'));
             return;
         }
 
         const parsedAge = Number(age);
         if (!age || Number.isNaN(parsedAge) || parsedAge < 10 || parsedAge > 110) {
-            setError('Veuillez saisir un âge valide (entre 10 et 110 ans).');
+            setError(t('auth.err_age'));
             return;
         }
 
         if (!finalCountry) {
-            setError('Veuillez préciser votre pays de résidence.');
+            setError(t('auth.err_country'));
             return;
         }
 
         if (password.length < 4) {
-            setError('Le mot de passe doit comporter au moins 4 caractères.');
+            setError(t('auth.err_password_short'));
             return;
         }
 
         if (password !== confirmPassword) {
-            setError('Les deux mots de passe ne correspondent pas.');
+            setError(t('auth.err_password_mismatch'));
             return;
         }
 
@@ -98,7 +101,7 @@ export function RegisterPage() {
         });
 
         if (!res.success) {
-            setError(res.error || "Erreur lors de la création du compte.");
+            setError(res.error || t('auth.err_create'));
             return;
         }
 
@@ -106,12 +109,16 @@ export function RegisterPage() {
     };
 
     const handleSocialClick = (provider: string) => {
-        setSocialNotice(`L'inscription rapide via ${provider} sera disponible sur les stores d'applications. Veuillez renseigner le formulaire ci-dessous.`);
+        setSocialNotice(t('auth.social_register_notice', { provider }));
         setTimeout(() => setSocialNotice(null), 5000);
     };
 
     return (
-        <div className="min-h-screen bg-gray-50/50 flex flex-col p-6 sm:p-8 pb-24">
+        <div className="min-h-screen bg-gray-50/50 flex flex-col p-6 sm:p-8 pb-24 relative">
+            <div className="flex justify-end mb-2">
+                <LanguageSwitcher compact />
+            </div>
+
             <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -121,9 +128,9 @@ export function RegisterPage() {
                     <div className="w-16 h-16 bg-primary/10 rounded-2xl flex items-center justify-center mx-auto mb-3 shadow-inner">
                         <Sparkles className="w-8 h-8 text-primary" />
                     </div>
-                    <h1 className="text-3xl font-serif font-black text-gray-900 mb-1">Devenir Chef</h1>
+                    <h1 className="text-3xl font-serif font-black text-gray-900 mb-1">{t('auth.become_chef')}</h1>
                     <p className="text-gray-500 font-medium text-xs">
-                        100% gratuit — Créez votre profil pour sauvegarder vos recettes et personnaliser l'application.
+                        {t('auth.register_sub')}
                     </p>
                 </div>
 
@@ -153,7 +160,7 @@ export function RegisterPage() {
                     {/* Prénom & Nom */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div className="space-y-1.5">
-                            <label className="text-[10px] font-bold uppercase tracking-widest text-gray-400 ml-2">Prénom</label>
+                            <label className="text-[10px] font-bold uppercase tracking-widest text-gray-400 ml-2">{t('auth.first_name')}</label>
                             <div className="relative group">
                                 <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 group-focus-within:text-primary transition-colors" />
                                 <input
@@ -164,14 +171,14 @@ export function RegisterPage() {
                                         setFirstName(e.target.value);
                                         if (error) setError(null);
                                     }}
-                                    placeholder="ex: Aminata"
+                                    placeholder="Aminata"
                                     className="w-full bg-white border border-gray-200 focus:border-primary/40 focus:ring-4 focus:ring-primary/5 pl-10 pr-3 py-3 rounded-2xl outline-none transition-all font-medium text-gray-900 text-sm"
                                 />
                             </div>
                         </div>
 
                         <div className="space-y-1.5">
-                            <label className="text-[10px] font-bold uppercase tracking-widest text-gray-400 ml-2">Nom</label>
+                            <label className="text-[10px] font-bold uppercase tracking-widest text-gray-400 ml-2">{t('auth.last_name')}</label>
                             <div className="relative group">
                                 <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 group-focus-within:text-primary transition-colors" />
                                 <input
@@ -182,7 +189,7 @@ export function RegisterPage() {
                                         setLastName(e.target.value);
                                         if (error) setError(null);
                                     }}
-                                    placeholder="ex: Diallo"
+                                    placeholder="Diallo"
                                     className="w-full bg-white border border-gray-200 focus:border-primary/40 focus:ring-4 focus:ring-primary/5 pl-10 pr-3 py-3 rounded-2xl outline-none transition-all font-medium text-gray-900 text-sm"
                                 />
                             </div>
@@ -192,7 +199,7 @@ export function RegisterPage() {
                     {/* Âge & Pays */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div className="space-y-1.5">
-                            <label className="text-[10px] font-bold uppercase tracking-widest text-gray-400 ml-2">Âge</label>
+                            <label className="text-[10px] font-bold uppercase tracking-widest text-gray-400 ml-2">{t('auth.age')}</label>
                             <div className="relative group">
                                 <Calendar className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 group-focus-within:text-primary transition-colors" />
                                 <input
@@ -205,14 +212,14 @@ export function RegisterPage() {
                                         setAge(e.target.value);
                                         if (error) setError(null);
                                     }}
-                                    placeholder="ex: 28"
+                                    placeholder="28"
                                     className="w-full bg-white border border-gray-200 focus:border-primary/40 focus:ring-4 focus:ring-primary/5 pl-10 pr-3 py-3 rounded-2xl outline-none transition-all font-medium text-gray-900 text-sm"
                                 />
                             </div>
                         </div>
 
                         <div className="space-y-1.5">
-                            <label className="text-[10px] font-bold uppercase tracking-widest text-gray-400 ml-2">Pays</label>
+                            <label className="text-[10px] font-bold uppercase tracking-widest text-gray-400 ml-2">{t('auth.country')}</label>
                             <div className="relative group">
                                 <Globe className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 group-focus-within:text-primary transition-colors pointer-events-none" />
                                 <select
@@ -233,13 +240,13 @@ export function RegisterPage() {
 
                     {country === 'Autre' && (
                         <div className="space-y-1.5">
-                            <label className="text-[10px] font-bold uppercase tracking-widest text-gray-400 ml-2">Précisez votre pays</label>
+                            <label className="text-[10px] font-bold uppercase tracking-widest text-gray-400 ml-2">{t('auth.specify_country')}</label>
                             <input
                                 type="text"
                                 required
                                 value={customCountry}
                                 onChange={(e) => setCustomCountry(e.target.value)}
-                                placeholder="ex: Sénégal, Gabon, Allemagne..."
+                                placeholder="Sénégal, Gabon, Brazil..."
                                 className="w-full bg-white border border-gray-200 focus:border-primary/40 focus:ring-4 focus:ring-primary/5 px-4 py-3 rounded-2xl outline-none transition-all font-medium text-gray-900 text-sm"
                             />
                         </div>
@@ -247,7 +254,7 @@ export function RegisterPage() {
 
                     {/* Email */}
                     <div className="space-y-1.5">
-                        <label className="text-[10px] font-bold uppercase tracking-widest text-gray-400 ml-2">Email</label>
+                        <label className="text-[10px] font-bold uppercase tracking-widest text-gray-400 ml-2">{t('auth.email')}</label>
                         <div className="relative group">
                             <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 group-focus-within:text-primary transition-colors" />
                             <input
@@ -267,7 +274,7 @@ export function RegisterPage() {
                     {/* Password & Confirm */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div className="space-y-1.5">
-                            <label className="text-[10px] font-bold uppercase tracking-widest text-gray-400 ml-2">Mot de passe</label>
+                            <label className="text-[10px] font-bold uppercase tracking-widest text-gray-400 ml-2">{t('auth.password')}</label>
                             <div className="relative group">
                                 <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 group-focus-within:text-primary transition-colors" />
                                 <input
@@ -278,14 +285,14 @@ export function RegisterPage() {
                                         setPassword(e.target.value);
                                         if (error) setError(null);
                                     }}
-                                    placeholder="Min. 4 car."
+                                    placeholder="Min. 4"
                                     className="w-full bg-white border border-gray-200 focus:border-primary/40 focus:ring-4 focus:ring-primary/5 px-11 py-3 rounded-2xl outline-none transition-all font-medium text-gray-900 text-sm"
                                 />
                             </div>
                         </div>
 
                         <div className="space-y-1.5">
-                            <label className="text-[10px] font-bold uppercase tracking-widest text-gray-400 ml-2">Confirmation</label>
+                            <label className="text-[10px] font-bold uppercase tracking-widest text-gray-400 ml-2">{t('auth.confirm_password')}</label>
                             <div className="relative group">
                                 <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 group-focus-within:text-primary transition-colors" />
                                 <input
@@ -296,7 +303,7 @@ export function RegisterPage() {
                                         setConfirmPassword(e.target.value);
                                         if (error) setError(null);
                                     }}
-                                    placeholder="Répétez"
+                                    placeholder="••••••••"
                                     className="w-full bg-white border border-gray-200 focus:border-primary/40 focus:ring-4 focus:ring-primary/5 px-11 py-3 rounded-2xl outline-none transition-all font-medium text-gray-900 text-sm"
                                 />
                             </div>
@@ -307,7 +314,7 @@ export function RegisterPage() {
                     <div className="space-y-2.5 pt-1">
                         <div className="flex items-center justify-between px-1">
                             <label className="text-[10px] font-bold uppercase tracking-widest text-gray-400">
-                                Photo de Profil ou Avatar Chef
+                                {t('auth.photo_or_avatar')}
                             </label>
                             <button
                                 type="button"
@@ -316,7 +323,7 @@ export function RegisterPage() {
                                 className="inline-flex items-center gap-1.5 text-[11px] font-bold text-primary hover:underline"
                             >
                                 <Upload className="w-3.5 h-3.5" />
-                                {isUploadingPhoto ? 'Chargement...' : 'Importer ma photo'}
+                                {isUploadingPhoto ? t('auth.uploading') : t('auth.upload_photo')}
                             </button>
                             <input
                                 ref={fileInputRef}
@@ -328,10 +335,9 @@ export function RegisterPage() {
                         </div>
 
                         <div className="bg-white p-3.5 rounded-2xl border border-gray-100 shadow-sm space-y-3">
-                            {/* Aperçu actuel + bouton import photo */}
                             <div className="flex items-center gap-3 pb-3 border-b border-gray-100">
                                 <div className="relative w-14 h-14 rounded-2xl overflow-hidden bg-orange-50 border-2 border-primary/20 shrink-0">
-                                    <img src={selectedAvatar} alt="Aperçu profil" className="w-full h-full object-cover" />
+                                    <img src={selectedAvatar} alt="Preview" className="w-full h-full object-cover" />
                                     {isCustomPhoto && (
                                         <div className="absolute bottom-0.5 right-0.5 bg-emerald-500 text-white rounded-full p-0.5 shadow">
                                             <Check className="w-2.5 h-2.5" />
@@ -340,23 +346,22 @@ export function RegisterPage() {
                                 </div>
                                 <div className="flex-1 min-w-0">
                                     <p className="text-xs font-bold text-gray-900">
-                                        {isCustomPhoto ? 'Votre photo personnelle' : 'Avatar Chef sélectionné'}
+                                        {isCustomPhoto ? t('auth.custom_photo_ready') : t('auth.preset_avatar_selected')}
                                     </p>
                                     <p className="text-[10px] text-gray-500">
-                                        Choisissez un avatar ci-dessous ou importez votre propre photo.
+                                        {t('auth.photo_hint')}
                                     </p>
                                 </div>
                                 <button
                                     type="button"
                                     onClick={() => fileInputRef.current?.click()}
                                     className="p-2.5 bg-orange-50 hover:bg-orange-100 text-primary rounded-xl transition-colors shrink-0"
-                                    title="Importer votre propre photo"
+                                    title={t('auth.upload_photo')}
                                 >
                                     <Camera className="w-4 h-4" />
                                 </button>
                             </div>
 
-                            {/* Grille d'avatars prédéfinis */}
                             <div className="grid grid-cols-4 gap-2.5">
                                 {PRESET_AVATARS.map((avatar) => (
                                     <button
@@ -388,7 +393,7 @@ export function RegisterPage() {
                     </div>
 
                     <div className="space-y-2 pt-1">
-                        <label className="text-[10px] font-bold uppercase tracking-widest text-gray-400 ml-2">Préférences Culinaires</label>
+                        <label className="text-[10px] font-bold uppercase tracking-widest text-gray-400 ml-2">{t('auth.diet_prefs')}</label>
                         <div className="flex flex-wrap gap-1.5">
                             {diets.map((diet) => (
                                 <button
@@ -402,7 +407,7 @@ export function RegisterPage() {
                                             : "bg-white border-gray-200 text-gray-600 hover:border-primary/40"
                                     )}
                                 >
-                                    {diet}
+                                    {t(`diets.${diet}`, diet)}
                                 </button>
                             ))}
                         </div>
@@ -412,19 +417,19 @@ export function RegisterPage() {
                         type="submit"
                         className="w-full bg-gray-900 hover:bg-gray-800 text-white py-4 rounded-2xl font-bold shadow-xl shadow-gray-900/10 hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center justify-center gap-2 text-sm mt-3"
                     >
-                        Créer mon profil
+                        {t('auth.create_profile_btn')}
                         <ArrowRight className="w-4 h-4" />
                     </button>
 
                     <p className="text-[10px] text-center text-gray-400 px-4 leading-relaxed">
-                        Ces informations nous permettent de garder l'application gratuite et adaptée à chaque pays de notre communauté.
+                        {t('auth.analytics_notice')}
                     </p>
                 </form>
 
                 <div className="mt-6 flex flex-col gap-3">
                     <div className="flex items-center gap-4 my-1">
                         <div className="h-[1px] flex-1 bg-gray-200" />
-                        <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">ou s'inscrire avec</span>
+                        <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">{t('auth.or_register_with')}</span>
                         <div className="h-[1px] flex-1 bg-gray-200" />
                     </div>
 
@@ -455,8 +460,8 @@ export function RegisterPage() {
 
                 <div className="mt-6 text-center">
                     <p className="text-xs text-gray-500">
-                        Déjà inscrit ?{' '}
-                        <Link to="/login" className="text-primary font-bold hover:underline">Se connecter</Link>
+                        {t('auth.already_registered')}{' '}
+                        <Link to="/login" className="text-primary font-bold hover:underline">{t('auth.login_btn')}</Link>
                     </p>
                 </div>
             </motion.div>

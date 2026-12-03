@@ -1,0 +1,489 @@
+[
+  {
+    "name": "Attiéké",
+    "displayName": "Attiéké",
+    "description": "Fermented cassava couscous, a staple food in Côte d'Ivoire. Granular texture similar to couscous.",
+    "alternativeNames": [
+      "Cassava couscous",
+      "Garri (Nigeria)",
+      "Gari",
+      "Attieke",
+      "Atcheke"
+    ],
+    "commonIn": [
+      "West Africa"
+    ]
+  },
+  {
+    "name": "Okra (Gombo)",
+    "displayName": "Okra",
+    "description": "Pod-shaped green vegetable used to thicken sauces. Slightly mucilaginous texture.",
+    "alternativeNames": [
+      "Gombo",
+      "Okra",
+      "Lady's fingers",
+      "Okro",
+      "Bamia",
+      "Bamya",
+      "Quiabo",
+      "Gumbo (vegetable)"
+    ],
+    "commonIn": [
+      "Africa",
+      "North America",
+      "Caribbean"
+    ]
+  },
+  {
+    "name": "Feuilles de Ndolé",
+    "displayName": "Ndolé Leaves (Bitter Leaf)",
+    "description": "Bitter leaves from Cameroon, rich in nutrients. Must be washed several times to reduce bitterness.",
+    "alternativeNames": [
+      "Vernonia",
+      "Ndole",
+      "Bitter leaf",
+      "Bitter greens",
+      "Onugbu (Igbo)"
+    ],
+    "commonIn": [
+      "Central Africa"
+    ]
+  },
+  {
+    "name": "Pâte d'arachide",
+    "displayName": "Peanut Paste",
+    "description": "Ground peanuts used to create rich and creamy sauces. The base of Mafé.",
+    "alternativeNames": [
+      "Natural peanut butter",
+      "Peanut butter",
+      "Tigadèguèna",
+      "Peanut paste",
+      "Groundnut paste"
+    ],
+    "commonIn": [
+      "West Africa"
+    ]
+  },
+  {
+    "name": "Huile de palme",
+    "displayName": "Palm Oil",
+    "description": "Red oil extracted from the oil palm fruit. Gives a signature color and flavor to African dishes.",
+    "alternativeNames": [
+      "Red palm oil",
+      "Red oil",
+      "Zomi (Benin)",
+      "Dendê (Brazil)",
+      "Palm oil",
+      "Moambe oil"
+    ],
+    "commonIn": [
+      "Africa",
+      "South America"
+    ]
+  },
+  {
+    "name": "Feuilles de manioc",
+    "displayName": "Cassava Leaves",
+    "description": "Young cassava leaves, pounded and slow-cooked. Rich in protein and vitamins.",
+    "alternativeNames": [
+      "Pondu",
+      "Saka-saka",
+      "Cassava leaves",
+      "Matembele",
+      "Kpwem",
+      "Manioc leaves"
+    ],
+    "commonIn": [
+      "Central Africa"
+    ]
+  },
+  {
+    "name": "Banane plantain",
+    "displayName": "Plantain",
+    "description": "Cooking banana variety, larger and less sweet than dessert bananas. Eaten fried, boiled, or grilled.",
+    "alternativeNames": [
+      "Plantain",
+      "Aloco (when fried)",
+      "Dodo (Nigeria)",
+      "Plátano",
+      "Kelewele (Ghana, spicy)",
+      "Makemba"
+    ],
+    "commonIn": [
+      "Africa",
+      "Caribbean",
+      "South America"
+    ]
+  },
+  {
+    "name": "Egusi",
+    "displayName": "Egusi",
+    "description": "Ground melon seeds used to thicken and enrich Nigerian soups.",
+    "alternativeNames": [
+      "Melon seeds",
+      "Squash seeds",
+      "Agushi",
+      "Egushi",
+      "Pumpkin seeds"
+    ],
+    "commonIn": [
+      "West Africa"
+    ]
+  },
+  {
+    "name": "Yét",
+    "displayName": "Yét",
+    "description": "Dried fermented fish used in Senegal to flavor Thieboudienne.",
+    "alternativeNames": [
+      "Fermented fish",
+      "Yet",
+      "Tambadiang",
+      "Keccax",
+      "Guedj (fish)"
+    ],
+    "commonIn": [
+      "West Africa"
+    ]
+  },
+  {
+    "name": "Guedj",
+    "displayName": "Guedj",
+    "description": "Dried shellfish used in Senegalese cuisine to add depth to dishes.",
+    "alternativeNames": [
+      "Yet",
+      "Dried shellfish",
+      "Yeet",
+      "Cymbium",
+      "Touffa"
+    ],
+    "commonIn": [
+      "West Africa"
+    ]
+  },
+  {
+    "name": "Thiof",
+    "displayName": "Thiof (White Grouper)",
+    "description": "Prized white fish in Senegal, considered the best for Thieboudienne.",
+    "alternativeNames": [
+      "White grouper",
+      "Grouper",
+      "Thiof fish"
+    ],
+    "commonIn": [
+      "West Africa"
+    ]
+  },
+  {
+    "name": "Moambe",
+    "displayName": "Moambe",
+    "description": "Palm nut sauce, a central ingredient in Congolese cuisine.",
+    "alternativeNames": [
+      "Palm nut sauce",
+      "Palm butter",
+      "Nyembwe",
+      "Mwambe",
+      "Palm cream",
+      "Banga"
+    ],
+    "commonIn": [
+      "Central Africa"
+    ]
+  },
+  {
+    "name": "Yaji",
+    "displayName": "Yaji",
+    "description": "Nigerian spice blend for Suya: roasted peanuts, ginger, chili pepper, and garlic.",
+    "alternativeNames": [
+      "Suya spice",
+      "Suya pepper",
+      "Yaji pepper",
+      "Kankan rogo"
+    ],
+    "commonIn": [
+      "West Africa"
+    ]
+  },
+  {
+    "name": "Iru",
+    "displayName": "Iru (Fermented Locust Beans)",
+    "description": "Fermented African locust beans, a Nigerian condiment with a pronounced umami flavor. Essential for okra sauces.",
+    "alternativeNames": [
+      "Locust beans",
+      "Dawadawa",
+      "Afiti (Benin)",
+      "Nététou (Senegal)",
+      "Soumbala (Mali)",
+      "Afiyo",
+      "Ogiri",
+      "Dawa dawa"
+    ],
+    "commonIn": [
+      "West Africa"
+    ]
+  },
+  {
+    "name": "Fufu",
+    "displayName": "Fufu",
+    "description": "Thick dough made from pounded yam, cassava, or plantain. Eaten with the fingers, dipped into sauce.",
+    "alternativeNames": [
+      "Foufou",
+      "Foutou",
+      "Ugali (East Africa)",
+      "Sadza",
+      "Pap",
+      "Eba (Nigeria)",
+      "Luku",
+      "Sakora"
+    ],
+    "commonIn": [
+      "West and Central Africa"
+    ]
+  },
+  {
+    "name": "Saucisse Andouille",
+    "displayName": "Andouille Sausage",
+    "description": "Smoked Cajun/Creole pork sausage, essential to Louisiana Gumbo.",
+    "alternativeNames": [
+      "Andouille sausage",
+      "Smoked andouille",
+      "Cajun sausage"
+    ],
+    "commonIn": [
+      "North America"
+    ]
+  },
+  {
+    "name": "Roux",
+    "displayName": "Roux",
+    "description": "Mixture of flour and oil cooked until chocolate-colored, the base of Gumbo. Adds thickness and flavor.",
+    "alternativeNames": [
+      "Brown roux",
+      "Dark roux",
+      "Cajun roux"
+    ],
+    "commonIn": [
+      "North America"
+    ]
+  },
+  {
+    "name": "Haricots noirs",
+    "displayName": "Black Beans",
+    "description": "Black legumes used in Brazilian Feijoada. Rich in protein.",
+    "alternativeNames": [
+      "Black beans",
+      "Feijão preto",
+      "Frijoles negros",
+      "Turtle beans"
+    ],
+    "commonIn": [
+      "South America"
+    ]
+  },
+  {
+    "name": "Farofa",
+    "displayName": "Farofa",
+    "description": "Toasted cassava flour, a traditional Brazilian side dish. Crunchy texture.",
+    "alternativeNames": [
+      "Toasted cassava",
+      "Farinha torrada",
+      "Toasted cassava flour",
+      "Toasted gari"
+    ],
+    "commonIn": [
+      "South America"
+    ]
+  },
+  {
+    "name": "Morue salée",
+    "displayName": "Salt Cod",
+    "description": "Cod preserved in salt; must be desalted before use. The base of Caribbean Accras.",
+    "alternativeNames": [
+      "Bacalhau",
+      "Salt cod",
+      "Bacalao",
+      "Stockfish",
+      "Dried cod",
+      "Cod fish"
+    ],
+    "commonIn": [
+      "Caribbean",
+      "South America"
+    ]
+  },
+  {
+    "name": "Piment antillais",
+    "displayName": "Scotch Bonnet Chili",
+    "description": "Very hot Caribbean chili pepper, also called seasoning pepper or Scotch Bonnet.",
+    "alternativeNames": [
+      "Scotch Bonnet",
+      "Habanero",
+      "Seasoning pepper",
+      "Bonnet pepper",
+      "Caribbean red pepper",
+      "Goat pepper"
+    ],
+    "commonIn": [
+      "Caribbean"
+    ]
+  },
+  {
+    "name": "Manioc",
+    "displayName": "Cassava",
+    "description": "Tropical tuber, a staple food in Africa and South America. Eaten boiled, fried, or processed.",
+    "alternativeNames": [
+      "Cassava",
+      "Yuca",
+      "Mandioca",
+      "Tapioca (root)",
+      "Aipim",
+      "Macaxeira"
+    ],
+    "commonIn": [
+      "Africa",
+      "South America",
+      "Caribbean"
+    ]
+  },
+  {
+    "name": "Igname",
+    "displayName": "Yam",
+    "description": "White- or yellow-fleshed tuber, more nutritious than potato. The base of Fufu.",
+    "alternativeNames": [
+      "Yam",
+      "White yam",
+      "Ñame",
+      "Ji (Igbo)",
+      "Dioscorea"
+    ],
+    "commonIn": [
+      "Africa",
+      "Caribbean"
+    ]
+  },
+  {
+    "name": "Feuilles de bananier",
+    "displayName": "Banana Leaves",
+    "description": "Large leaves used to wrap and cook food (en papillote). Impart a subtle aroma.",
+    "alternativeNames": [
+      "Banana leaves",
+      "Plantain leaves",
+      "Hojas de plátano"
+    ],
+    "commonIn": [
+      "Africa",
+      "South America",
+      "Caribbean"
+    ]
+  },
+  {
+    "name": "Piment de Cayenne",
+    "displayName": "Cayenne Pepper",
+    "description": "Dried and ground red chili pepper, bringing heat and color to dishes. Essential in Creole cuisine.",
+    "alternativeNames": [
+      "Cayenne pepper",
+      "Cayenne",
+      "Red pepper",
+      "Ground red chili"
+    ],
+    "commonIn": [
+      "North America",
+      "Caribbean",
+      "Africa"
+    ]
+  },
+  {
+    "name": "Céleri",
+    "displayName": "Celery",
+    "description": "Aromatic vegetable that is part of the Creole \"Holy Trinity\" along with onion and bell pepper.",
+    "alternativeNames": [
+      "Celery",
+      "Stalk celery",
+      "Apio"
+    ],
+    "commonIn": [
+      "North America",
+      "Caribbean"
+    ]
+  },
+  {
+    "name": "Tomate concentrée",
+    "displayName": "Tomato Paste",
+    "description": "Thick tomato paste used to enrich African sauces and stews.",
+    "alternativeNames": [
+      "Tomato concentrate",
+      "Tomato paste",
+      "Concentrated tomato",
+      "Tomato purée"
+    ],
+    "commonIn": [
+      "Africa",
+      "Global"
+    ]
+  },
+  {
+    "name": "Bouillon cube",
+    "displayName": "Bouillon Cube",
+    "description": "Concentrated seasoning cube. Maggi, Jumbo, and Knorr are popular across Africa.",
+    "alternativeNames": [
+      "Maggi",
+      "Jumbo",
+      "Knorr",
+      "Maggi cube",
+      "Jumbo bouillon",
+      "Stock cube"
+    ],
+    "commonIn": [
+      "Africa",
+      "Global"
+    ]
+  },
+  {
+    "name": "Piment frais",
+    "displayName": "Fresh Chili Pepper",
+    "description": "Fresh chilies used throughout Afro cuisine to add heat.",
+    "alternativeNames": [
+      "Atarodo (Yoruba)",
+      "Ata rodo",
+      "Pili pili",
+      "Bird's eye pepper",
+      "Bird's eye chili",
+      "Hot chili"
+    ],
+    "commonIn": [
+      "Africa",
+      "Caribbean"
+    ]
+  },
+  {
+    "name": "Crevettes séchées",
+    "displayName": "Dried Shrimp",
+    "description": "Small dried shrimp used to flavor soups and sauces. Intense umami taste.",
+    "alternativeNames": [
+      "Dried shrimp",
+      "Smoked shrimp",
+      "Oporo (Yoruba)",
+      "Kpanla",
+      "Camarão seco"
+    ],
+    "commonIn": [
+      "Africa",
+      "South America",
+      "Caribbean"
+    ]
+  },
+  {
+    "name": "Poisson fumé",
+    "displayName": "Smoked Fish",
+    "description": "Dried and smoked fish used to give depth to dishes. Very aromatic.",
+    "alternativeNames": [
+      "Smoked fish",
+      "Grilled fish",
+      "Koobi (Ghana)",
+      "Kako",
+      "Adjuevan"
+    ],
+    "commonIn": [
+      "Africa"
+    ]
+  }
+]

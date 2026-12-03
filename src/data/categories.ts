@@ -153,3 +153,9 @@ export function getRecipesByCategory(categoryId: string | null): Recipe[] {
     if (!category) return recipes;
     return recipes.filter(category.filter);
 }
+
+export function getRecipesByCategoryFrom(sourceRecipes: Recipe[], categoryId: string | null): Recipe[] {
+    const category = getCategoryById(categoryId);
+    if (!category) return sourceRecipes;
+    return sourceRecipes.filter(category.filter);
+}

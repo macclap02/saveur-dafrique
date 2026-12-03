@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useAuth } from '../../context/AuthContext';
 import { cn } from '../../lib/utils';
+import { useTranslation } from 'react-i18next';
 
 interface RecipeCardProps {
     recipe: Recipe;
@@ -11,6 +12,7 @@ interface RecipeCardProps {
 }
 
 export function RecipeCard({ recipe, reasonBadge }: RecipeCardProps) {
+    const { t } = useTranslation();
     const { toggleFavorite, effectiveFavorites } = useAuth();
     const isFavorite = effectiveFavorites?.includes(recipe.id);
 
@@ -58,7 +60,7 @@ export function RecipeCard({ recipe, reasonBadge }: RecipeCardProps) {
 
                         {recipe.aliases && recipe.aliases.length > 0 && (
                             <p className="text-xs text-orange-900/70 font-medium line-clamp-1 mb-2">
-                                <span className="font-semibold text-primary">Aussi :</span> {recipe.aliases.slice(0, 3).join(', ')}
+                                <span className="font-semibold text-primary">{t('recipe.also_known')}</span> {recipe.aliases.slice(0, 3).join(', ')}
                             </p>
                         )}
 
@@ -73,7 +75,7 @@ export function RecipeCard({ recipe, reasonBadge }: RecipeCardProps) {
                             </div>
                             <div className="flex items-center gap-1.5 grayscale group-hover:grayscale-0 transition-all">
                                 <ChefHat className="w-3.5 h-3.5" />
-                                <span>{recipe.difficulty}</span>
+                                <span>{t(`difficulty.${recipe.difficulty}`, recipe.difficulty)}</span>
                             </div>
                         </div>
                     </div>

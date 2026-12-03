@@ -1,17 +1,22 @@
 import { useState } from 'react';
-import { ingredientsGlossary } from '../data/ingredients';
-import { recipes } from '../data/recipes';
 import { Search, MapPin, UtensilsCrossed, ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import { useLocalizedIngredients, useLocalizedRecipes } from '../lib/localizedData';
 
 export function IngredientsGlossary() {
+    const { t } = useTranslation();
+    const localizedIngredients = useLocalizedIngredients();
+    const localizedRecipes = useLocalizedRecipes();
     const [searchQuery, setSearchQuery] = useState('');
 
     // Filter ingredients based on search query
-    const filteredIngredients = ingredientsGlossary.filter(ingredient => {
+    const filteredIngredients = localizedIngredients.filter(ingredient => {
         const query = searchQuery.toLowerCase().trim();
         if (!query) return true;
+        const label = ingredient.displayName || ingredient.name;
         return (
+            label.toLowerCase().includes(query) ||
             ingredient.name.toLowerCase().includes(query) ||
             ingredient.description.toLowerCase().includes(query) ||
             ingredient.alternativeNames?.some(alt => alt.toLowerCase().includes(query)) ||
@@ -19,20 +24,27 @@ export function IngredientsGlossary() {
         );
     });
 
-    // Helper to find recipes that use this ingredient
-    const getRecipesForIngredient = (ingredientName: string) => {
+    // Helper to find recipes that use this ingredient (matching on both displayed and base name)
+    const getRecipesForIngredient = (ingredientName: string, displayName?: string) => {
         const lowerName = ingredientName.toLowerCase().trim();
-        return recipes.filter(r =>
+        const lowerDisplay = (displayName || ingredientName).toLowerCase().trim();
+        return localizedRecipes.filter(r =>
             r.ingredients.some(ing => {
                 const ingLower = ing.name.toLowerCase();
-                return ingLower.includes(lowerName) || lowerName.includes(ingLower);
+                return (
+                    ingLower.includes(lowerName) ||
+                    lowerName.includes(ingLower) ||
+                    ingLower.includes(lowerDisplay) ||
+                    lowerDisplay.includes(ingLower)
+                );
             })
         ).slice(0, 4);
     };
 
-    // Group ingredients alphabetically
+    // Group ingredients alphabetically by displayed name
     const groupedIngredients = filteredIngredients.reduce((acc, ingredient) => {
-        const firstLetter = ingredient.name[0].toUpperCase();
+        const label = ingredient.displayName || ingredient.name;
+        const firstLetter = label[0].toUpperCase();
         if (!acc[firstLetter]) acc[firstLetter] = [];
         acc[firstLetter].push(ingredient);
         return acc;
@@ -41,14 +53,14 @@ export function IngredientsGlossary() {
     const sortedLetters = Object.keys(groupedIngredients).sort();
 
     return (
-        <div className="p-4 max-w-lg mx-auto pb-32">
+        <div className="p-4 max-w-md mx-auto pb-32">
             <header className="mb-6 mt-2">
                 <div className="flex items-center justify-between">
                     <div>
                         <h1 className="text-3xl font-serif font-black text-gray-900 mb-1">
-                            Glossaire des Ingrédients
+                            {t('glossary.title')}
                         </h1>
-                        <p className="text-gray-500 text-xs sm:text-sm">Découvrez les trésors aromatiques de la cuisine afro-créole</p>
+                        <p className="text-gray-500 text-xs sm:text-sm">{t('glossary.subtitle')}</p>
                     </div>
                 </div>
             </header>
@@ -58,7 +70,7 @@ export function IngredientsGlossary() {
                 <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
                 <input
                     type="text"
-                    placeholder="Rechercher manioc, soumbala, gombo, akpi..."
+                    placeholder={t('glossary.placeholder')}
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     className="w-full pl-10 pr-4 py-3 bg-white border border-gray-200 rounded-2xl focus:outline-none focus:ring-4 focus:ring-primary/10 focus:border-primary transition-all text-sm font-medium placeholder:text-gray-400"
@@ -69,7 +81,7 @@ export function IngredientsGlossary() {
             <div className="flex items-center justify-between mb-4">
                 <p className="text-xs text-gray-500 font-semibold uppercase tracking-wider">
                     <span className="text-primary font-bold">{filteredIngredients.length}</span>{' '}
-                    {filteredIngredients.length <= 1 ? 'ingrédient répertorié' : 'ingrédients répertoriés'}
+                    {t(filteredIngredients.length <= 1 ? 'glossary.count_one' : 'glossary.count_other')}
                 </p>
             </div>
 
@@ -86,14 +98,15 @@ export function IngredientsGlossary() {
                             {/* Ingredients in this letter group */}
                             <div className="space-y-4">
                                 {groupedIngredients[letter].map((ingredient) => {
-                                    const matchingRecipes = getRecipesForIngredient(ingredient.name);
+                                    const matchingRecipes = getRecipesForIngredient(ingredient.name, ingredient.displayName);
+                                    const label = ingredient.displayName || ingredient.name;
                                     return (
                                         <div
                                             key={ingredient.name}
                                             className="bg-white p-5 rounded-2xl border border-gray-100 hover:border-orange-200 hover:shadow-md transition-all shadow-2xs"
                                         >
                                             <h3 className="text-lg font-serif font-bold text-gray-900 mb-1.5 flex items-center justify-between">
-                                                <span>{ingredient.name}</span>
+                                                <span>{label}</span>
                                             </h3>
 
                                             <p className="text-gray-600 text-xs sm:text-sm leading-relaxed mb-3">
@@ -103,7 +116,7 @@ export function IngredientsGlossary() {
                                             {ingredient.alternativeNames && ingredient.alternativeNames.length > 0 && (
                                                 <div className="mb-3">
                                                     <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1">
-                                                        Aussi appelé :
+                                                        {t('glossary.also_called')}
                                                     </p>
                                                     <div className="flex flex-wrap gap-1">
                                                         {ingredient.alternativeNames.map((alt) => (
@@ -122,7 +135,7 @@ export function IngredientsGlossary() {
                                                 <div className="flex items-center gap-1.5 text-xs text-gray-500 mb-3">
                                                     <MapPin className="w-3.5 h-3.5 text-primary shrink-0" />
                                                     <span>
-                                                        Origine : <strong className="text-gray-700">{ingredient.commonIn.join(', ')}</strong>
+                                                        {t('glossary.origin_label')} <strong className="text-gray-700">{ingredient.commonIn.join(', ')}</strong>
                                                     </span>
                                                 </div>
                                             )}
@@ -132,7 +145,7 @@ export function IngredientsGlossary() {
                                                 <div className="pt-3 border-t border-gray-100">
                                                     <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-2 flex items-center gap-1">
                                                         <UtensilsCrossed className="w-3 h-3 text-primary" />
-                                                        À cuisiner dans nos recettes :
+                                                        {t('glossary.cook_in')}
                                                     </p>
                                                     <div className="flex flex-wrap gap-1.5">
                                                         {matchingRecipes.map(r => (
@@ -160,15 +173,15 @@ export function IngredientsGlossary() {
                     <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
                         <Search className="w-8 h-8 text-gray-400" />
                     </div>
-                    <h3 className="text-base font-bold text-gray-900 mb-1">Aucun ingrédient trouvé</h3>
+                    <h3 className="text-base font-bold text-gray-900 mb-1">{t('glossary.empty_title')}</h3>
                     <p className="text-gray-500 text-xs mb-4">
-                        Essayez un autre mot-clé ou parcourez nos recettes directement.
+                        {t('glossary.empty_sub')}
                     </p>
                     <button
                         onClick={() => setSearchQuery('')}
                         className="px-4 py-2 bg-gray-900 text-white rounded-xl text-xs font-bold hover:scale-105 transition-all"
                     >
-                        Réinitialiser la recherche
+                        {t('glossary.reset_btn')}
                     </button>
                 </div>
             )}

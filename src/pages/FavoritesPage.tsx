@@ -5,10 +5,11 @@ import {
     Circle, Share2, Copy, Check, X, ChefHat
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { recipes } from '../data/recipes';
 import { RecipeCard } from '../components/ui/RecipeCard';
 import { motion, AnimatePresence } from 'framer-motion';
 import { cn } from '../lib/utils';
+import { useTranslation } from 'react-i18next';
+import { useLocalizedRecipes } from '../lib/localizedData';
 import {
     getShoppingList, toggleShoppingItem, removeShoppingItem,
     clearCheckedShoppingItems, clearAllShoppingItems, formatShoppingListForShare,
@@ -20,6 +21,8 @@ import {
 } from '../lib/collections';
 
 export function FavoritesPage() {
+    const { t } = useTranslation();
+    const localizedRecipes = useLocalizedRecipes();
     const { isAuthenticated, effectiveFavorites } = useAuth();
     const [activeTab, setActiveTab] = useState<'favorites' | 'shopping' | 'collections'>('favorites');
 
@@ -35,7 +38,7 @@ export function FavoritesPage() {
     const [newColDesc, setNewColDesc] = useState('');
     const [newColEmoji, setNewColEmoji] = useState('🥘');
 
-    const favoriteRecipes = recipes.filter(r => effectiveFavorites?.includes(r.id));
+    const favoriteRecipes = localizedRecipes.filter(r => effectiveFavorites?.includes(r.id));
 
     // Reload shopping list & collections
     useEffect(() => {
@@ -68,7 +71,7 @@ export function FavoritesPage() {
     };
 
     const handleClearAll = () => {
-        if (confirm('Voulez-vous vraiment vider toute votre liste de courses ?')) {
+        if (confirm(t('favorites.confirm_clear_all'))) {
             clearAllShoppingItems();
             setShoppingItems([]);
         }
@@ -105,7 +108,7 @@ export function FavoritesPage() {
     };
 
     const handleDeleteCollection = (id: string) => {
-        if (confirm('Supprimer ce carnet ?')) {
+        if (confirm(t('favorites.confirm_delete_collection'))) {
             deleteCollection(id);
             setCollections(getUserCollections());
             if (selectedCollectionId === id) setSelectedCollectionId(null);
@@ -114,7 +117,7 @@ export function FavoritesPage() {
 
     // Group shopping items by recipeTitle
     const groupedShopping = shoppingItems.reduce((acc, item) => {
-        const key = item.recipeTitle || 'Ingrédients divers';
+        const key = item.recipeTitle || t('favorites.other_ingredients');
         if (!acc[key]) acc[key] = [];
         acc[key].push(item);
         return acc;
@@ -125,7 +128,7 @@ export function FavoritesPage() {
     // Active collection details
     const activeCollection = collections.find(c => c.id === selectedCollectionId);
     const activeCollectionRecipes = activeCollection
-        ? recipes.filter(r => activeCollection.recipeIds.includes(r.id))
+        ? localizedRecipes.filter(r => activeCollection.recipeIds.includes(r.id))
         : [];
 
     return (
@@ -135,9 +138,9 @@ export function FavoritesPage() {
                 <div className="flex items-center justify-between mb-4">
                     <div>
                         <h1 className="text-2xl font-serif font-black text-gray-900 flex items-center gap-2">
-                            <span>Carnet & Outils</span>
+                            <span>{t('favorites.header_title')}</span>
                         </h1>
-                        <p className="text-xs text-gray-400 font-medium">Vos recettes favorites, courses et collections privées</p>
+                        <p className="text-xs text-gray-400 font-medium">{t('favorites.header_sub')}</p>
                     </div>
 
                     {!isAuthenticated && (
@@ -145,7 +148,7 @@ export function FavoritesPage() {
                             to="/login"
                             className="px-3 py-1.5 bg-orange-50 text-primary text-xs font-bold rounded-xl border border-orange-200/60 hover:bg-orange-100 transition-all"
                         >
-                            Connexion
+                            {t('favorites.login_btn')}
                         </Link>
                     )}
                 </div>
@@ -163,7 +166,7 @@ export function FavoritesPage() {
                         )}
                     >
                         <Heart className={cn("w-3.5 h-3.5", activeTab === 'favorites' && "text-rose-500 fill-rose-500")} />
-                        <span>Favoris</span>
+                        <span>{t('favorites.tab_favorites')}</span>
                         <span className="text-[10px] px-1.5 py-0.2 bg-gray-100 rounded-full text-gray-500">
                             {favoriteRecipes.length}
                         </span>
@@ -180,7 +183,7 @@ export function FavoritesPage() {
                         )}
                     >
                         <ShoppingBag className={cn("w-3.5 h-3.5", activeTab === 'shopping' && "text-primary")} />
-                        <span>Courses</span>
+                        <span>{t('favorites.tab_shopping')}</span>
                         {shoppingItems.length > 0 && (
                             <span className="text-[10px] px-1.5 py-0.2 bg-primary/10 text-primary font-bold rounded-full">
                                 {shoppingItems.length}
@@ -199,7 +202,7 @@ export function FavoritesPage() {
                         )}
                     >
                         <FolderHeart className={cn("w-3.5 h-3.5", activeTab === 'collections' && "text-amber-500")} />
-                        <span>Carnets</span>
+                        <span>{t('favorites.tab_collections')}</span>
                         <span className="text-[10px] px-1.5 py-0.2 bg-gray-100 rounded-full text-gray-500">
                             {collections.length}
                         </span>
@@ -225,12 +228,12 @@ export function FavoritesPage() {
                             <div className="w-16 h-16 bg-rose-50 rounded-full flex items-center justify-center mb-4">
                                 <Heart className="w-7 h-7 text-rose-400" />
                             </div>
-                            <h2 className="text-xl font-serif font-bold text-gray-900 mb-2">Aucun favori enregistré</h2>
+                            <h2 className="text-xl font-serif font-bold text-gray-900 mb-2">{t('favorites.empty_title')}</h2>
                             <p className="text-xs text-gray-500 mb-6 max-w-xs leading-relaxed">
-                                Cliquez sur le cœur sur n'importe quelle recette pour la retrouver ici en un clin d'œil.
+                                {t('favorites.empty_desc')}
                             </p>
                             <Link to="/recipes" className="bg-gray-900 hover:bg-gray-800 text-white px-6 py-3 rounded-xl font-bold text-xs hover:scale-105 active:scale-95 transition-all shadow-md">
-                                Explorer nos {recipes.length} recettes
+                                {t('favorites.explore_btn', { count: localizedRecipes.length })}
                             </Link>
                         </div>
                     )}
@@ -245,7 +248,7 @@ export function FavoritesPage() {
                             {/* Action Toolbar */}
                             <div className="bg-white p-4 rounded-3xl border border-gray-100 mb-6 shadow-2xs flex flex-wrap items-center justify-between gap-3">
                                 <div className="text-xs text-gray-500 font-semibold">
-                                    <strong className="text-gray-900">{checkedShoppingCount}</strong> sur <strong>{shoppingItems.length}</strong> cochés
+                                    {t('favorites.shopping_checked', { checked: checkedShoppingCount, total: shoppingItems.length })}
                                 </div>
 
                                 <div className="flex items-center gap-2">
@@ -253,20 +256,18 @@ export function FavoritesPage() {
                                         type="button"
                                         onClick={handleShareWhatsApp}
                                         className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold rounded-xl shadow-xs transition-all active:scale-95"
-                                        title="Partager sur WhatsApp"
                                     >
                                         <Share2 className="w-3.5 h-3.5" />
-                                        WhatsApp
+                                        {t('favorites.whatsapp_btn')}
                                     </button>
 
                                     <button
                                         type="button"
                                         onClick={handleCopyList}
                                         className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-800 text-xs font-bold rounded-xl transition-all active:scale-95"
-                                        title="Copier la liste de courses"
                                     >
                                         {copiedShare ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
-                                        {copiedShare ? 'Copié !' : 'Copier'}
+                                        {copiedShare ? t('common.copied') : t('common.copy')}
                                     </button>
 
                                     {checkedShoppingCount > 0 && (
@@ -274,9 +275,8 @@ export function FavoritesPage() {
                                             type="button"
                                             onClick={handleClearChecked}
                                             className="px-2.5 py-1.5 text-xs text-rose-500 hover:bg-rose-50 rounded-xl font-bold transition-all"
-                                            title="Effacer les éléments cochés"
                                         >
-                                            Effacer cochés
+                                            {t('favorites.clear_checked')}
                                         </button>
                                     )}
 
@@ -284,7 +284,7 @@ export function FavoritesPage() {
                                         type="button"
                                         onClick={handleClearAll}
                                         className="p-1.5 text-gray-400 hover:text-rose-500 rounded-xl transition-colors"
-                                        title="Tout supprimer"
+                                        aria-label={t('common.delete')}
                                     >
                                         <Trash2 className="w-4 h-4" />
                                     </button>
@@ -301,7 +301,7 @@ export function FavoritesPage() {
                                                 <span>{recipeTitle}</span>
                                             </h3>
                                             <span className="text-[10px] font-bold text-gray-400 uppercase">
-                                                {items.length} ingrédient{items.length > 1 ? 's' : ''}
+                                                {t(items.length === 1 ? 'favorites.ingredient_one' : 'favorites.ingredient_other', { count: items.length })}
                                             </span>
                                         </div>
 
@@ -353,12 +353,12 @@ export function FavoritesPage() {
                             <div className="w-16 h-16 bg-orange-50 rounded-full flex items-center justify-center mb-4">
                                 <ShoppingBag className="w-7 h-7 text-primary" />
                             </div>
-                            <h2 className="text-xl font-serif font-bold text-gray-900 mb-2">Votre liste de courses est vide</h2>
+                            <h2 className="text-xl font-serif font-bold text-gray-900 mb-2">{t('favorites.shopping_empty_title')}</h2>
                             <p className="text-xs text-gray-500 mb-6 max-w-xs leading-relaxed">
-                                Ouvrez une recette et cliquez sur <em>"Ajouter à ma liste de courses"</em> pour générer votre panier automatique avec export WhatsApp !
+                                {t('favorites.shopping_empty_desc')}
                             </p>
                             <Link to="/recipes" className="bg-gray-900 hover:bg-gray-800 text-white px-6 py-3 rounded-xl font-bold text-xs hover:scale-105 active:scale-95 transition-all shadow-md">
-                                Parcourir les recettes
+                                {t('favorites.browse_recipes')}
                             </Link>
                         </div>
                     )}
@@ -368,7 +368,6 @@ export function FavoritesPage() {
             {/* TAB 3: COLLECTIONS */}
             {activeTab === 'collections' && (
                 <div className="p-6 max-w-4xl mx-auto">
-                    {/* If a collection is selected, show its recipes */}
                     {selectedCollectionId && activeCollection ? (
                         <div>
                             <div className="flex items-center justify-between mb-6">
@@ -376,13 +375,13 @@ export function FavoritesPage() {
                                     onClick={() => setSelectedCollectionId(null)}
                                     className="text-xs font-bold text-gray-500 hover:text-gray-900 flex items-center gap-1.5"
                                 >
-                                    ← Tous mes carnets
+                                    {t('favorites.back_collections')}
                                 </button>
                                 <button
                                     onClick={() => handleDeleteCollection(activeCollection.id)}
                                     className="text-xs text-rose-500 hover:underline flex items-center gap-1 font-semibold"
                                 >
-                                    <Trash2 className="w-3.5 h-3.5" /> Supprimer ce carnet
+                                    <Trash2 className="w-3.5 h-3.5" /> {t('favorites.delete_collection')}
                                 </button>
                             </div>
 
@@ -393,7 +392,7 @@ export function FavoritesPage() {
                                     <p className="text-xs text-gray-500 mb-2">{activeCollection.description}</p>
                                 )}
                                 <span className="text-[10px] font-bold uppercase tracking-wider text-primary">
-                                    {activeCollectionRecipes.length} recette{activeCollectionRecipes.length > 1 ? 's' : ''}
+                                    {t(activeCollectionRecipes.length <= 1 ? 'recipe.collection_recipe_one' : 'recipe.collection_recipe_other', { count: activeCollectionRecipes.length })}
                                 </span>
                             </div>
 
@@ -405,9 +404,9 @@ export function FavoritesPage() {
                                 </div>
                             ) : (
                                 <div className="text-center py-12 bg-white rounded-3xl border border-gray-100 p-6">
-                                    <p className="text-xs text-gray-500 mb-4">Ce carnet ne contient pas encore de recettes.</p>
+                                    <p className="text-xs text-gray-500 mb-4">{t('favorites.collection_empty')}</p>
                                     <Link to="/recipes" className="inline-block bg-primary text-white text-xs font-bold px-4 py-2 rounded-xl">
-                                        Ajouter des recettes
+                                        {t('favorites.add_recipes_btn')}
                                     </Link>
                                 </div>
                             )}
@@ -416,8 +415,8 @@ export function FavoritesPage() {
                         <div>
                             <div className="flex items-center justify-between mb-6">
                                 <div>
-                                    <h2 className="text-lg font-serif font-bold text-gray-900">Mes Carnets Thématiques</h2>
-                                    <p className="text-xs text-gray-400">Organisez vos recettes selon vos envies et moments.</p>
+                                    <h2 className="text-lg font-serif font-bold text-gray-900">{t('favorites.collections_title')}</h2>
+                                    <p className="text-xs text-gray-400">{t('favorites.collections_sub')}</p>
                                 </div>
 
                                 <button
@@ -426,7 +425,7 @@ export function FavoritesPage() {
                                     className="inline-flex items-center gap-1.5 px-4 py-2 bg-primary hover:bg-orange-600 text-white rounded-xl text-xs font-bold transition-all shadow-sm active:scale-95"
                                 >
                                     <Plus className="w-4 h-4" />
-                                    Nouveau Carnet
+                                    {t('favorites.new_collection_btn')}
                                 </button>
                             </div>
 
@@ -447,8 +446,8 @@ export function FavoritesPage() {
                                             </p>
                                         )}
                                         <div className="flex items-center justify-between pt-2 border-t border-gray-50 text-[11px] font-bold text-gray-400">
-                                            <span>{col.recipeIds.length} recette{col.recipeIds.length > 1 ? 's' : ''}</span>
-                                            <span className="text-primary group-hover:translate-x-1 transition-transform">Explorer →</span>
+                                            <span>{t(col.recipeIds.length <= 1 ? 'recipe.collection_recipe_one' : 'recipe.collection_recipe_other', { count: col.recipeIds.length })}</span>
+                                            <span className="text-primary group-hover:translate-x-1 transition-transform">{t('common.explore')} →</span>
                                         </div>
                                     </div>
                                 ))}
@@ -476,7 +475,7 @@ export function FavoritesPage() {
                             className="bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl"
                         >
                             <div className="flex items-center justify-between mb-4">
-                                <h3 className="font-serif font-bold text-lg text-gray-900">Nouveau Carnet</h3>
+                                <h3 className="font-serif font-bold text-lg text-gray-900">{t('favorites.new_collection_title')}</h3>
                                 <button onClick={() => setShowCreateColModal(false)} className="p-1 text-gray-400 hover:text-gray-600">
                                     <X className="w-5 h-5" />
                                 </button>
@@ -485,7 +484,7 @@ export function FavoritesPage() {
                             <form onSubmit={handleCreateCollection} className="space-y-4">
                                 <div>
                                     <label className="text-[10px] font-bold uppercase tracking-wider text-gray-400 block mb-1">
-                                        Icône Emoji
+                                        {t('favorites.emoji_label')}
                                     </label>
                                     <div className="flex gap-2">
                                         {['🥘', '🌴', '🍢', '🌶️', '🍲', '✨', '🎉'].map(emoji => (
@@ -506,12 +505,12 @@ export function FavoritesPage() {
 
                                 <div>
                                     <label className="text-[10px] font-bold uppercase tracking-wider text-gray-400 block mb-1">
-                                        Titre du carnet
+                                        {t('favorites.title_label')}
                                     </label>
                                     <input
                                         type="text"
                                         required
-                                        placeholder="ex: Recettes pour impressionner"
+                                        placeholder={t('favorites.title_placeholder')}
                                         value={newColTitle}
                                         onChange={(e) => setNewColTitle(e.target.value)}
                                         className="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs sm:text-sm font-medium outline-none focus:border-primary"
@@ -520,11 +519,11 @@ export function FavoritesPage() {
 
                                 <div>
                                     <label className="text-[10px] font-bold uppercase tracking-wider text-gray-400 block mb-1">
-                                        Description (optionnelle)
+                                        {t('favorites.desc_label')}
                                     </label>
                                     <input
                                         type="text"
-                                        placeholder="ex: Sélection pour les dîners du samedi"
+                                        placeholder={t('favorites.desc_placeholder')}
                                         value={newColDesc}
                                         onChange={(e) => setNewColDesc(e.target.value)}
                                         className="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs sm:text-sm font-medium outline-none focus:border-primary"
@@ -535,7 +534,7 @@ export function FavoritesPage() {
                                     type="submit"
                                     className="w-full py-3 bg-gray-900 hover:bg-gray-800 text-white rounded-xl text-xs font-bold transition-all mt-2 active:scale-95 shadow-md"
                                 >
-                                    Créer le carnet
+                                    {t('favorites.create_btn')}
                                 </button>
                             </form>
                         </motion.div>

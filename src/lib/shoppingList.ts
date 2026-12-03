@@ -1,3 +1,5 @@
+import i18n from '../i18n';
+
 export interface ShoppingItem {
     id: string;
     recipeId?: string;
@@ -83,15 +85,24 @@ export function clearAllShoppingItems(): void {
 export function formatShoppingListForShare(items: ShoppingItem[]): string {
     if (items.length === 0) return '';
 
+    const lang = (i18n.language || 'fr').slice(0, 2);
+    const miscLabel = lang === 'en' ? 'Misc' : lang === 'pt' ? 'Diversos' : 'Divers';
+    const header =
+        lang === 'en'
+            ? "🛒 *My Shopping List - Saveurs d'Afrique*\n\n"
+            : lang === 'pt'
+            ? "🛒 *Minha Lista de Compras - Saveurs d'Afrique*\n\n"
+            : "🛒 *Ma Liste de Courses - Saveurs d'Afrique*\n\n";
+
     // Group by recipe
     const groups: Record<string, ShoppingItem[]> = {};
     for (const item of items) {
-        const key = item.recipeTitle || 'Divers';
+        const key = item.recipeTitle || miscLabel;
         if (!groups[key]) groups[key] = [];
         groups[key].push(item);
     }
 
-    let text = `🛒 *Ma Liste de Courses - Saveurs d'Afrique*\n\n`;
+    let text = header;
     for (const [recipe, ingList] of Object.entries(groups)) {
         text += `📍 *${recipe}* :\n`;
         for (const ing of ingList) {

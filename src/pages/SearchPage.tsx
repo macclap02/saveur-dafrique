@@ -1,5 +1,5 @@
-import { useState, useMemo } from 'react';
-import { recipes } from '../data/recipes';
+import { useState, useMemo, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { RecipeCard } from '../components/ui/RecipeCard';
 import {
     Search,
@@ -15,6 +15,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'framer-motion';
 import { cn } from '../lib/utils';
+import { useLocalizedRecipes } from '../lib/localizedData';
 import {
     type CompositionFilter,
     type DurationFilter,
@@ -27,27 +28,34 @@ import {
 
 export function SearchPage() {
     const { t } = useTranslation();
+    const [searchParams] = useSearchParams();
+    const localizedRecipes = useLocalizedRecipes();
 
-    const [searchQuery, setSearchQuery] = useState('');
+    const [searchQuery, setSearchQuery] = useState(() => searchParams.get('q') || '');
     const [selectedRegion, setSelectedRegion] = useState<string | null>(null);
     const [selectedDifficulty, setSelectedDifficulty] = useState<DifficultyFilter>('all');
     const [selectedComposition, setSelectedComposition] = useState<CompositionFilter>('all');
     const [selectedDuration, setSelectedDuration] = useState<DurationFilter>('all');
     const [isFiltersOpen, setIsFiltersOpen] = useState(true);
 
+    useEffect(() => {
+        const q = searchParams.get('q');
+        if (q) setSearchQuery(q);
+    }, [searchParams]);
+
     const regions = [
-        { id: 'Afrique', label: 'Afrique', icon: '🌍' },
-        { id: 'Amérique du Nord', label: 'Amérique du Nord', icon: '🌎' },
-        { id: 'Amérique du Sud', label: 'Amérique du Sud', icon: '🌎' },
-        { id: 'Caraïbes et Antilles', label: 'Caraïbes & Antilles', icon: '🏝️' },
-        { id: 'Océan Indien', label: 'Océan Indien', icon: '🌊' }
+        { id: 'Afrique', label: t('regions.Afrique'), icon: '🌍' },
+        { id: 'Amérique du Nord', label: t('regions.Amérique du Nord'), icon: '🌎' },
+        { id: 'Amérique du Sud', label: t('regions.Amérique du Sud'), icon: '🌎' },
+        { id: 'Caraïbes et Antilles', label: t('regions.Caraïbes et Antilles'), icon: '🏝️' },
+        { id: 'Océan Indien', label: t('regions.Océan Indien'), icon: '🌊' }
     ];
 
     const difficulties: { id: DifficultyFilter; label: string; icon: string }[] = [
         { id: 'all', label: t('search.filter_all', 'Tous'), icon: '✨' },
-        { id: 'Facile', label: 'Facile', icon: '🟢' },
-        { id: 'Moyen', label: 'Moyen', icon: '🟡' },
-        { id: 'Difficile', label: 'Difficile', icon: '🔴' }
+        { id: 'Facile', label: t('difficulty.Facile'), icon: '🟢' },
+        { id: 'Moyen', label: t('difficulty.Moyen'), icon: '🟡' },
+        { id: 'Difficile', label: t('difficulty.Difficile'), icon: '🔴' }
     ];
 
     const compositions: { id: CompositionFilter; label: string; icon: string }[] = [
@@ -69,7 +77,7 @@ export function SearchPage() {
 
     // Filter recipes
     const filteredRecipes = useMemo(() => {
-        return recipes.filter((recipe) => {
+        return localizedRecipes.filter((recipe) => {
             const matchesText = matchesQuery(recipe, searchQuery);
             const matchesReg = !selectedRegion || recipe.region === selectedRegion;
             const matchesDiff = matchesDifficulty(recipe, selectedDifficulty);
@@ -78,7 +86,7 @@ export function SearchPage() {
 
             return matchesText && matchesReg && matchesDiff && matchesComp && matchesDur;
         });
-    }, [searchQuery, selectedRegion, selectedDifficulty, selectedComposition, selectedDuration]);
+    }, [localizedRecipes, searchQuery, selectedRegion, selectedDifficulty, selectedComposition, selectedDuration]);
 
     const activeFilterCount =
         (selectedRegion ? 1 : 0) +
@@ -307,7 +315,7 @@ export function SearchPage() {
                             onClick={() => setSelectedRegion(null)}
                             className="inline-flex items-center gap-1 px-2.5 py-1 bg-white border border-orange-200 rounded-lg text-xs font-semibold text-gray-700 shadow-2xs hover:bg-orange-100 transition-colors"
                         >
-                            <span>{selectedRegion}</span>
+                            <span>{t(`regions.${selectedRegion}`, selectedRegion)}</span>
                             <X className="w-3 h-3 text-gray-400 hover:text-gray-700" />
                         </button>
                     )}
@@ -374,7 +382,6 @@ export function SearchPage() {
             {/* Results Count Summary */}
             <div className="flex items-center justify-between mb-4 px-1">
                 <p className="text-xs font-medium text-gray-500">
-                    <span className="font-bold text-gray-900 text-sm">{filteredRecipes.length}</span>{' '}
                     {filteredRecipes.length <= 1
                         ? t('search.results_count_one', { count: filteredRecipes.length })
                         : t('search.results_count_other', { count: filteredRecipes.length })}

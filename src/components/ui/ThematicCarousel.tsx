@@ -4,6 +4,7 @@ import { RecipeCard } from './RecipeCard';
 import { ChevronRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
+import { useTranslation } from 'react-i18next';
 
 interface ThematicCarouselProps {
     title: string;
@@ -14,8 +15,10 @@ interface ThematicCarouselProps {
     reasonsMap?: Record<string, string>;
 }
 
-export function ThematicCarousel({ title, subtitle, recipes, viewAllLink, viewAllLabel = 'Tout voir', reasonsMap }: ThematicCarouselProps) {
+export function ThematicCarousel({ title, subtitle, recipes, viewAllLink, viewAllLabel, reasonsMap }: ThematicCarouselProps) {
+    const { t } = useTranslation();
     const scrollRef = useRef<HTMLDivElement>(null);
+    const resolvedViewAllLabel = viewAllLabel || t('common.view_all');
 
     return (
         <section className="mb-10 last:mb-4">
@@ -35,7 +38,7 @@ export function ThematicCarousel({ title, subtitle, recipes, viewAllLink, viewAl
                         to={viewAllLink}
                         className="text-primary text-sm font-semibold flex items-center gap-0.5 hover:underline shrink-0"
                     >
-                        {viewAllLabel} <ChevronRight className="w-4 h-4" />
+                        {resolvedViewAllLabel} <ChevronRight className="w-4 h-4" />
                     </Link>
                 )}
             </div>

@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { ChefHat, Sparkles, CheckCircle2, Clock, Users, Share2, X, Utensils } from 'lucide-react';
 import type { Recipe } from '../../types';
 import { Confetti } from './Confetti';
+import { useTranslation } from 'react-i18next';
 
 interface RecipeCelebrationModalProps {
     recipe: Recipe;
@@ -38,6 +39,7 @@ function playCelebrationChime() {
 }
 
 export function RecipeCelebrationModal({ recipe, onClose }: RecipeCelebrationModalProps) {
+    const { t } = useTranslation();
     const [copied, setCopied] = useState(false);
 
     useEffect(() => {
@@ -46,8 +48,8 @@ export function RecipeCelebrationModal({ recipe, onClose }: RecipeCelebrationMod
 
     const handleShare = async () => {
         const shareData = {
-            title: `J'ai cuisiné : ${recipe.title} !`,
-            text: `Je viens de réussir la recette de ${recipe.title} sur Saveurs d'Afrique ! Un délice authentique 🍲✨`,
+            title: t('celebration.share_title', { title: recipe.title }),
+            text: t('celebration.share_text', { title: recipe.title }),
             url: window.location.href,
         };
 
@@ -60,7 +62,7 @@ export function RecipeCelebrationModal({ recipe, onClose }: RecipeCelebrationMod
         } else {
             try {
                 await navigator.clipboard.writeText(
-                    `Je viens de cuisiner "${recipe.title}" sur Saveurs d'Afrique ! ${window.location.href}`
+                    `${t('celebration.share_text', { title: recipe.title })} ${window.location.href}`
                 );
                 setCopied(true);
                 setTimeout(() => setCopied(false), 2500);
@@ -91,7 +93,7 @@ export function RecipeCelebrationModal({ recipe, onClose }: RecipeCelebrationMod
                 <button
                     onClick={onClose}
                     className="absolute top-5 right-5 p-2 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-500 transition-colors z-20"
-                    aria-label="Fermer"
+                    aria-label={t('common.close')}
                 >
                     <X className="w-5 h-5" />
                 </button>
@@ -137,16 +139,15 @@ export function RecipeCelebrationModal({ recipe, onClose }: RecipeCelebrationMod
                     transition={{ delay: 0.2 }}
                 >
                     <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-orange-100/80 text-primary text-[11px] font-bold uppercase tracking-widest rounded-full mb-2">
-                        <Sparkles className="w-3.5 h-3.5" /> Recette Terminée !
+                        <Sparkles className="w-3.5 h-3.5" /> {t('celebration.badge')}
                     </div>
 
                     <h2 className="text-2xl sm:text-3xl font-serif font-black text-gray-900 leading-tight mb-2">
-                        Félicitations, Chef ! 🎉
+                        {t('celebration.title')}
                     </h2>
 
                     <p className="text-gray-600 text-sm leading-relaxed mb-6 font-medium">
-                        Vous avez suivi et complété toutes les étapes de la recette{' '}
-                        <span className="font-bold text-gray-900">{recipe.title}</span>.
+                        {t('celebration.subtitle', { title: recipe.title })}
                     </p>
                 </motion.div>
 
@@ -176,26 +177,21 @@ export function RecipeCelebrationModal({ recipe, onClose }: RecipeCelebrationMod
                     <div className="grid grid-cols-3 gap-2 text-center">
                         <div className="bg-white/80 rounded-xl p-2 border border-orange-100/50">
                             <Clock className="w-4 h-4 text-primary mx-auto mb-1" />
-                            <div className="text-xs font-bold text-gray-900">{totalTime} min</div>
-                            <div className="text-[9px] text-gray-400 font-bold uppercase">Temps</div>
+                            <div className="text-xs font-bold text-gray-900">{totalTime} {t('common.minutes')}</div>
+                            <div className="text-[9px] text-gray-400 font-bold uppercase">{t('recipe.time')}</div>
                         </div>
                         <div className="bg-white/80 rounded-xl p-2 border border-orange-100/50">
                             <CheckCircle2 className="w-4 h-4 text-emerald-500 mx-auto mb-1" />
                             <div className="text-xs font-bold text-gray-900">{recipe.steps.length}</div>
-                            <div className="text-[9px] text-gray-400 font-bold uppercase">Étapes</div>
+                            <div className="text-[9px] text-gray-400 font-bold uppercase">{t('celebration.steps_count', { count: recipe.steps.length }).replace(/^\d+\s*/, '')}</div>
                         </div>
                         <div className="bg-white/80 rounded-xl p-2 border border-orange-100/50">
                             <Users className="w-4 h-4 text-primary mx-auto mb-1" />
                             <div className="text-xs font-bold text-gray-900">{recipe.servings}</div>
-                            <div className="text-[9px] text-gray-400 font-bold uppercase">Portions</div>
+                            <div className="text-[9px] text-gray-400 font-bold uppercase">{t('recipe.servings')}</div>
                         </div>
                     </div>
                 </motion.div>
-
-                {/* Friendly culinary note */}
-                <p className="text-xs text-gray-500 italic mb-6">
-                    « Le secret de la bonne cuisine africaine réside dans l’amour et la patience du partage. Bon appétit ! »
-                </p>
 
                 {/* Actions */}
                 <motion.div
@@ -208,7 +204,7 @@ export function RecipeCelebrationModal({ recipe, onClose }: RecipeCelebrationMod
                         onClick={onClose}
                         className="w-full bg-primary hover:bg-primary/95 text-white py-4 rounded-2xl font-bold shadow-lg shadow-primary/25 hover:scale-[1.02] active:scale-95 transition-all text-sm flex items-center justify-center gap-2"
                     >
-                        <Utensils className="w-4 h-4" /> Déguster mon plat
+                        <Utensils className="w-4 h-4" /> {t('celebration.button_done')}
                     </button>
 
                     <button
@@ -216,7 +212,7 @@ export function RecipeCelebrationModal({ recipe, onClose }: RecipeCelebrationMod
                         className="w-full bg-gray-100 hover:bg-gray-200 text-gray-700 py-3 rounded-2xl font-bold text-xs flex items-center justify-center gap-2 transition-all active:scale-95"
                     >
                         <Share2 className="w-3.5 h-3.5" />
-                        {copied ? 'Lien copié dans le presse-papier !' : 'Partager ma réussite'}
+                        {copied ? t('celebration.copied_btn') : t('celebration.share_btn')}
                     </button>
                 </motion.div>
             </motion.div>

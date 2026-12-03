@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useParams, Link, useSearchParams } from 'react-router-dom';
-import { recipes } from '../data/recipes';
+import { useTranslation } from 'react-i18next';
+import { useLocalizedRecipe } from '../lib/localizedData';
 import {
     ArrowLeft, Clock, Users, ChefHat, CheckCircle2, Circle, Play, Pause, RotateCcw, X,
     ChevronRight, ChevronLeft, Sparkles, Globe, Heart, Share2, Send, Trash2, Check,
@@ -36,9 +37,10 @@ interface RecipeComment {
 }
 
 export function RecipeDetail() {
+    const { t, i18n } = useTranslation();
     const { id } = useParams<{ id: string }>();
     const [searchParams, setSearchParams] = useSearchParams();
-    const recipe = recipes.find(r => r.id === id);
+    const recipe = useLocalizedRecipe(id);
     const { user, isAuthenticated, effectiveFavorites, toggleFavorite, markRecipeAsCooked, isRecipeCooked } = useAuth();
     const [checkedIngredients, setCheckedIngredients] = useState<Set<string>>(new Set());
 
@@ -193,13 +195,14 @@ export function RecipeDetail() {
     }, [id]);
 
     if (!recipe) {
-        return <div className="p-8 text-center uppercase font-serif tracking-widest mt-20 text-gray-400">Recette non trouvée</div>;
+        return <div className="p-8 text-center uppercase font-serif tracking-widest mt-20 text-gray-400">{t('recipe.not_found')}</div>;
     }
 
     const isFavorite = effectiveFavorites.includes(recipe.id);
     const savory = isSavoryRecipe(recipe);
     const naturalRec = getNaturalAntiCubeRecommendation(recipe);
-    const activeCountry = user?.country || 'Diaspora / Europe';
+    const lang = (i18n.language || 'fr').slice(0, 2);
+    const activeCountry = user?.country || (lang === 'pt' ? 'Diáspora / Europa' : 'Diaspora / Europe');
     const { substitutions, isLocalContext } = getSubstitutionsForRecipe(recipe, user?.country);
 
     function showToast(msg: string) {
@@ -208,6 +211,42 @@ export function RecipeDetail() {
     }
 
     function getDefaultComments(title: string): RecipeComment[] {
+        if (lang === 'en') {
+            return [
+                {
+                    id: 'default-1',
+                    userName: 'Amina K.',
+                    userAvatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Amina',
+                    text: `A delight for the whole family! I followed every step for this ${title}, the result was spot-on.`,
+                    date: '2 days ago'
+                },
+                {
+                    id: 'default-2',
+                    userName: 'Moussa B.',
+                    userAvatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Moussa',
+                    text: 'Tip: let it simmer 5 minutes longer over very low heat to concentrate all the aromas.',
+                    date: 'Last week'
+                }
+            ];
+        }
+        if (lang === 'pt') {
+            return [
+                {
+                    id: 'default-1',
+                    userName: 'Amina K.',
+                    userAvatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Amina',
+                    text: `Uma maravilha para toda a família! Segui todos os passos deste ${title}, o resultado ficou perfeito.`,
+                    date: 'Há 2 dias'
+                },
+                {
+                    id: 'default-2',
+                    userName: 'Moussa B.',
+                    userAvatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Moussa',
+                    text: 'Dica: deixe cozinhar em fogo bem baixo por mais 5 minutos para concentrar todos os aromas.',
+                    date: 'Semana passada'
+                }
+            ];
+        }
         return [
             {
                 id: 'default-1',
@@ -228,8 +267,8 @@ export function RecipeDetail() {
 
     const handleShare = async () => {
         const shareData = {
-            title: `${recipe.title} - Saveurs d'Afrique`,
-            text: `Découvre la recette authentique de "${recipe.title}" (${recipe.origin}) sur Saveurs d'Afrique !`,
+            title: t('recipe.share_title', { title: recipe.title }),
+            text: t('recipe.share_text', { title: recipe.title, origin: recipe.origin }),
             url: window.location.href,
         };
 
@@ -244,9 +283,9 @@ export function RecipeDetail() {
 
         try {
             await navigator.clipboard.writeText(window.location.href);
-            showToast('Lien de la recette copié !');
+            showToast(t('recipe.toast_link_copied'));
         } catch {
-            showToast('Partagez : ' + window.location.href);
+            showToast(t('recipe.toast_share_fallback', { url: window.location.href }));
         }
     };
 
@@ -254,7 +293,7 @@ export function RecipeDetail() {
         const adaptedIngredients = recipe.ingredients.map((ing) => {
             if (naturalMode && savory && ingredientUsesIndustrialBouillon(ing.name)) {
                 return {
-                    name: `${naturalRec.baseName} (remplace : ${ing.name})`,
+                    name: `${naturalRec.baseName} (${ing.name})`,
                     quantity: ing.quantity,
                 };
             }
@@ -263,8 +302,8 @@ export function RecipeDetail() {
         const count = addIngredientsToShoppingList(recipe.title, recipe.id, adaptedIngredients);
         showToast(
             naturalMode && savory
-                ? `🌿 ${count} ingrédients (version Sans Cube) ajoutés !`
-                : `🛒 ${count} ingrédients ajoutés à votre liste de courses !`
+                ? t('recipe.toast_added_natural', { count })
+                : t('recipe.toast_added_shopping', { count })
         );
     };
 
@@ -280,10 +319,10 @@ export function RecipeDetail() {
 
         const newComment: RecipeComment = {
             id: Date.now().toString(),
-            userName: user?.name || 'Visiteur Gourmet',
+            userName: user?.name || t('recipe.guest_gourmet'),
             userAvatar: user?.avatar || 'https://api.dicebear.com/7.x/avataaars/svg?seed=' + encodeURIComponent(user?.name || 'Chef'),
             text: trimmed,
-            date: 'À l’instant',
+            date: t('recipe.just_now'),
             isCurrentUser: true,
         };
 
@@ -339,7 +378,7 @@ export function RecipeDetail() {
         setPausedSession(sessionData);
         setIsTimerRunning(false);
         setIsCookingMode(false);
-        showToast(`⏸️ Recette mise en pause (Étape ${currentStepIndex + 1}/${recipe.steps.length})`);
+        showToast(t('recipe.toast_paused', { step: currentStepIndex + 1, total: recipe.steps.length }));
     };
 
     const nextStep = () => {
@@ -388,7 +427,7 @@ export function RecipeDetail() {
                         <button
                             type="button"
                             onClick={() => setShowCollectionModal(true)}
-                            aria-label="Ajouter à un carnet ou une collection"
+                            aria-label={t('recipe.collection_modal_title')}
                             className="p-3 bg-white/90 backdrop-blur-md rounded-2xl text-gray-900 shadow-xl hover:bg-white hover:text-primary transition-all active:scale-95"
                         >
                             <Bookmark className="w-5 h-5" />
@@ -398,7 +437,7 @@ export function RecipeDetail() {
                         <button
                             type="button"
                             onClick={handleShare}
-                            aria-label="Partager la recette"
+                            aria-label={t('celebration.share_btn')}
                             className="p-3 bg-white/90 backdrop-blur-md rounded-2xl text-gray-900 shadow-xl hover:bg-white hover:text-primary transition-all active:scale-95 flex items-center gap-1.5"
                         >
                             <Share2 className="w-5 h-5" />
@@ -408,7 +447,7 @@ export function RecipeDetail() {
                         <button
                             type="button"
                             onClick={() => toggleFavorite(recipe.id)}
-                            aria-label={isFavorite ? "Retirer des favoris" : "Ajouter aux favoris"}
+                            aria-label={t('favorites.tab_favorites')}
                             className={cn(
                                 "p-3 backdrop-blur-md rounded-2xl shadow-xl transition-all active:scale-95 flex items-center justify-center",
                                 isFavorite
@@ -466,7 +505,7 @@ export function RecipeDetail() {
                     >
                         <div className="flex items-center gap-2 mb-2 text-xs font-bold text-orange-950 uppercase tracking-wider">
                             <Globe className="w-3.5 h-3.5 text-primary" />
-                            <span>Variantes & appellations régionales</span>
+                            <span>{t('recipe.aliases_title')}</span>
                         </div>
                         <div className="flex flex-wrap gap-1.5">
                             {recipe.aliases.slice(0, 6).map((alias, i) => (
@@ -487,15 +526,15 @@ export function RecipeDetail() {
                         <div className="w-12 h-12 rounded-2xl bg-orange-50 flex items-center justify-center mb-2">
                             <Clock className="w-6 h-6 text-primary" />
                         </div>
-                        <span className="text-[10px] text-gray-400 font-bold uppercase tracking-widest">Temps</span>
-                        <span className="font-serif font-bold text-gray-900">{recipe.prepTime + recipe.cookTime} min</span>
+                        <span className="text-[10px] text-gray-400 font-bold uppercase tracking-widest">{t('recipe.time')}</span>
+                        <span className="font-serif font-bold text-gray-900">{recipe.prepTime + recipe.cookTime} {t('common.minutes')}</span>
                     </div>
 
                     <div className="flex flex-col items-center">
                         <div className="w-12 h-12 rounded-2xl bg-orange-50 flex items-center justify-center mb-2">
                             <Users className="w-6 h-6 text-primary" />
                         </div>
-                        <span className="text-[10px] text-gray-400 font-bold uppercase tracking-widest">Portions</span>
+                        <span className="text-[10px] text-gray-400 font-bold uppercase tracking-widest">{t('recipe.servings')}</span>
                         <div className="flex items-center gap-1.5 mt-0.5">
                             <button
                                 type="button"
@@ -521,8 +560,8 @@ export function RecipeDetail() {
                         <div className="w-12 h-12 rounded-2xl bg-orange-50 flex items-center justify-center mb-2">
                             <ChefHat className="w-6 h-6 text-primary" />
                         </div>
-                        <span className="text-[10px] text-gray-400 font-bold uppercase tracking-widest">Niveau</span>
-                        <span className="font-serif font-bold text-gray-900">{recipe.difficulty}</span>
+                        <span className="text-[10px] text-gray-400 font-bold uppercase tracking-widest">{t('recipe.level')}</span>
+                        <span className="font-serif font-bold text-gray-900">{t(`difficulty.${recipe.difficulty}`)}</span>
                     </div>
                 </div>
 
@@ -553,10 +592,10 @@ export function RecipeDetail() {
                                         </div>
                                         <div className="min-w-0">
                                             <p className="text-xs font-bold text-gray-900 truncate">
-                                                {showHistory ? "Masquer l'anecdote historique" : "Découvrir l'histoire & l'anecdote"}
+                                                {showHistory ? t('recipe.history_hide') : t('recipe.history_show')}
                                             </p>
                                             <p className="text-[10px] text-gray-500 font-medium truncate">
-                                                Origines, traditions et héritage culturel de ce plat
+                                                {t('recipe.history_sub')}
                                             </p>
                                         </div>
                                     </div>
@@ -594,9 +633,9 @@ export function RecipeDetail() {
                             <PauseCircle className="w-5 h-5" />
                         </div>
                         <div className="flex-1 min-w-0">
-                            <p className="font-bold text-xs sm:text-sm text-gray-900">Préparation en pause</p>
+                            <p className="font-bold text-xs sm:text-sm text-gray-900">{t('recipe.paused_title')}</p>
                             <p className="text-[11px] text-amber-800">
-                                Arrêtée à l'étape {pausedSession.currentStepIndex + 1} sur {pausedSession.totalSteps}
+                                {t('recipe.paused_sub', { step: pausedSession.currentStepIndex + 1, total: pausedSession.totalSteps })}
                             </p>
                         </div>
                         <div className="flex items-center gap-1.5 shrink-0">
@@ -605,7 +644,7 @@ export function RecipeDetail() {
                                 onClick={resumeCooking}
                                 className="px-3.5 py-2 bg-primary hover:bg-orange-600 text-white text-xs font-bold rounded-xl shadow-sm active:scale-95 transition-all"
                             >
-                                Reprendre
+                                {t('common.resume_btn')}
                             </button>
                             <button
                                 type="button"
@@ -614,7 +653,7 @@ export function RecipeDetail() {
                                     setPausedSession(null);
                                 }}
                                 className="p-1.5 text-gray-400 hover:text-gray-700 rounded-lg"
-                                title="Effacer la pause"
+                                title={t('common.discard_pause')}
                             >
                                 <X className="w-4 h-4" />
                             </button>
@@ -633,14 +672,14 @@ export function RecipeDetail() {
                             <CheckCircle2 className="w-6 h-6" />
                         </div>
                         <div className="flex-1 min-w-0">
-                            <p className="font-bold text-sm">Recette réalisée avec succès !</p>
-                            <p className="text-xs text-emerald-700">Toutes les étapes ont été suivies. Bravo Chef !</p>
+                            <p className="font-bold text-sm">{t('recipe.completed_title')}</p>
+                            <p className="text-xs text-emerald-700">{t('recipe.completed_sub')}</p>
                         </div>
                         <button
                             onClick={() => setShowCelebration(true)}
                             className="text-xs font-bold text-emerald-800 bg-white hover:bg-emerald-50 border border-emerald-200 px-3 py-2 rounded-xl transition-all shadow-sm flex-shrink-0"
                         >
-                            🎉 Fêter
+                            {t('recipe.celebrate_btn')}
                         </button>
                     </motion.div>
                 )}
@@ -667,8 +706,8 @@ export function RecipeDetail() {
                             <Play className={cn("w-4 h-4 ml-0.5", pausedSession?.recipeId === recipe.id ? "fill-amber-600 text-amber-600" : "fill-white text-white")} />
                         </div>
                         {pausedSession?.recipeId === recipe.id
-                            ? `Reprendre (Étape ${pausedSession.currentStepIndex + 1}/${pausedSession.totalSteps})`
-                            : hasCompletedRecipe ? "Recuisiner ce plat" : "Lancer la cuisine"}
+                            ? t('recipe.resume_cooking_btn', { step: pausedSession.currentStepIndex + 1, total: pausedSession.totalSteps })
+                            : hasCompletedRecipe ? t('recipe.cook_again') : t('recipe.start_cooking')}
                     </button>
                 </div>
 
@@ -676,7 +715,7 @@ export function RecipeDetail() {
                 <section className="mb-12">
                     <div className="flex items-center justify-between mb-4">
                         <h2 className="text-2xl font-serif font-bold flex items-center gap-2">
-                            Ingrédients
+                            {t('recipe.ingredients')}
                         </h2>
                         <div className="flex items-center gap-2">
                             <div className="h-1.5 w-20 bg-gray-100 rounded-full overflow-hidden">
@@ -694,7 +733,7 @@ export function RecipeDetail() {
 
                     {servings !== initialServings && (
                         <p className="text-xs text-primary font-medium mb-3 italic">
-                            Quantités indicatives calibrées pour {servings} personnes (base recette : {initialServings} portions).
+                            {t('recipe.servings_note', { servings, initial: initialServings })}
                         </p>
                     )}
 
@@ -714,7 +753,7 @@ export function RecipeDetail() {
                                         )}
                                     >
                                         <Leaf className="w-3.5 h-3.5" />
-                                        <span>100% Naturel (Sans Cube)</span>
+                                        <span>{t('recipe.natural_toggle')}</span>
                                     </button>
                                 )}
 
@@ -731,7 +770,7 @@ export function RecipeDetail() {
                                     >
                                         <ArrowLeftRight className="w-3.5 h-3.5 text-primary" />
                                         <span>
-                                            Équivalents ({activeCountry}) • {substitutions.length}
+                                            {t('recipe.equivalents_btn', { country: activeCountry, count: substitutions.length })}
                                         </span>
                                     </button>
                                 )}
@@ -750,7 +789,7 @@ export function RecipeDetail() {
                                             <div className="flex items-center justify-between gap-2">
                                                 <span className="font-bold flex items-center gap-1.5">
                                                     <Leaf className="w-3.5 h-3.5 text-emerald-600" />
-                                                    Assaisonnement recommandé : {naturalRec.baseName}
+                                                    {t('recipe.natural_rec_label', { name: naturalRec.baseName })}
                                                 </span>
                                                 <span className="px-2 py-0.5 bg-emerald-600 text-white text-[10px] font-bold rounded-full shrink-0">
                                                     {naturalRec.sodiumReduction}
@@ -763,7 +802,7 @@ export function RecipeDetail() {
                                                 to={`/recipe/${naturalRec.baseId}`}
                                                 className="inline-block text-[11px] font-bold text-emerald-700 hover:underline pt-0.5"
                                             >
-                                                Voir la recette de cette base naturelle →
+                                                {t('recipe.natural_rec_link')}
                                             </Link>
                                         </div>
                                     </motion.div>
@@ -782,17 +821,17 @@ export function RecipeDetail() {
                                         <div className="p-4 rounded-2xl bg-orange-50/70 border border-orange-200/80 space-y-3">
                                             <div className="flex items-center justify-between gap-2">
                                                 <p className="text-xs font-bold text-gray-900">
-                                                    🌍 Adaptations disponibles ({activeCountry})
+                                                    {t('recipe.adaptations_title', { country: activeCountry })}
                                                 </p>
                                                 {isLocalContext && (
                                                     <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
-                                                        Disponible localement
+                                                        {t('recipe.available_locally')}
                                                     </span>
                                                 )}
                                             </div>
                                             {isLocalContext && (
                                                 <p className="text-[11px] text-gray-600 italic">
-                                                    Dans votre pays ({activeCountry}), ces ingrédients sont disponibles au marché. Voici toutefois leurs équivalents si vous cuisinez à l'étranger :
+                                                    {t('recipe.local_context_note', { country: activeCountry })}
                                                 </p>
                                             )}
                                             <div className="space-y-2.5">
@@ -840,7 +879,7 @@ export function RecipeDetail() {
                                         </span>
                                         {isBouillon && (
                                             <span className="block text-[10px] text-emerald-700 font-medium">
-                                                Remplace « {ing.name} » • 0 additif
+                                                {t('recipe.replaces_bouillon', { name: ing.name })}
                                             </span>
                                         )}
                                     </div>
@@ -860,14 +899,14 @@ export function RecipeDetail() {
                             className="w-full py-3.5 px-4 bg-orange-50 hover:bg-orange-100 border border-orange-200/80 text-primary text-xs font-bold rounded-2xl flex items-center justify-center gap-2 transition-all active:scale-98 shadow-xs"
                         >
                             <ShoppingCart className="w-4 h-4" />
-                            Ajouter ces ingrédients à ma liste de courses
+                            {t('recipe.add_to_shopping')}
                         </button>
                     </div>
                 </section>
 
                 {/* Steps Preview */}
                 <section className="mb-12">
-                    <h2 className="text-2xl font-serif font-bold mb-6">Préparation</h2>
+                    <h2 className="text-2xl font-serif font-bold mb-6">{t('recipe.preparation')}</h2>
                     <div className="space-y-6 relative">
                         <div className="absolute left-4 top-4 bottom-4 w-0.5 bg-gray-100" />
                         {recipe.steps.map((step, idx) => (
@@ -893,7 +932,7 @@ export function RecipeDetail() {
                                 <div className="w-9 h-9 rounded-xl bg-primary text-white flex items-center justify-center shadow-lg shadow-primary/20">
                                     <Sparkles className="w-4 h-4" />
                                 </div>
-                                <h2 className="text-lg font-serif font-bold text-gray-900">Secrets de Chef & Astuces</h2>
+                                <h2 className="text-lg font-serif font-bold text-gray-900">{t('recipe.chef_secrets')}</h2>
                             </div>
 
                             <ul className="space-y-3">
@@ -914,12 +953,12 @@ export function RecipeDetail() {
                 <section className="mb-24 pb-12 border-t border-gray-100 pt-10">
                     <div className="flex items-center justify-between mb-6">
                         <div>
-                            <h2 className="text-2xl font-serif font-bold text-gray-900">Communauté</h2>
-                            <p className="text-xs text-gray-400 mt-0.5 font-bold uppercase tracking-widest">Avis, retours & variantes</p>
+                            <h2 className="text-2xl font-serif font-bold text-gray-900">{t('recipe.community')}</h2>
+                            <p className="text-xs text-gray-400 mt-0.5 font-bold uppercase tracking-widest">{t('recipe.share_exp')}</p>
                         </div>
                         <div className="flex items-center gap-2">
                             <span className="text-xs font-bold text-gray-500 bg-gray-100 px-2.5 py-1 rounded-full">
-                                {comments.length} avis
+                                {t('recipe.reviews_count', { count: comments.length })}
                             </span>
                         </div>
                     </div>
@@ -936,11 +975,11 @@ export function RecipeDetail() {
                             </div>
                             <div className="flex-1 min-w-0">
                                 <p className="text-xs font-bold text-gray-900 truncate">
-                                    {isAuthenticated ? user?.name : 'Participer à la discussion'}
+                                    {isAuthenticated ? user?.name : t('recipe.join_discussion')}
                                 </p>
                                 {!isAuthenticated && (
                                     <p className="text-[10px] text-gray-400">
-                                        <Link to="/login" className="text-primary font-bold hover:underline">Connectez-vous</Link> pour associer votre badge Chef.
+                                        <Link to="/login" className="text-primary font-bold hover:underline">{t('recipe.login_prompt_pre')}</Link> {t('recipe.login_prompt_post')}
                                     </p>
                                 )}
                             </div>
@@ -949,7 +988,7 @@ export function RecipeDetail() {
                         <textarea
                             value={newCommentText}
                             onChange={(e) => setNewCommentText(e.target.value)}
-                            placeholder="Un conseil de cuisson, une variante régionale ou votre avis sur ce plat..."
+                            placeholder={t('recipe.comment_placeholder')}
                             rows={3}
                             className="w-full bg-white border border-gray-200 rounded-2xl p-3.5 text-xs sm:text-sm outline-none focus:border-primary/40 focus:ring-4 focus:ring-primary/5 transition-all resize-none placeholder:text-gray-400 text-gray-800"
                         />
@@ -961,7 +1000,7 @@ export function RecipeDetail() {
                                 className="bg-gray-900 hover:bg-gray-800 disabled:opacity-40 text-white px-5 py-2.5 rounded-xl font-bold text-xs flex items-center gap-2 transition-all active:scale-95 shadow-md shadow-gray-900/10"
                             >
                                 <Send className="w-3.5 h-3.5" />
-                                Publier
+                                {t('recipe.publish')}
                             </button>
                         </div>
                     </form>
@@ -987,7 +1026,7 @@ export function RecipeDetail() {
                                                 onClick={() => handleDeleteComment(comment.id)}
                                                 className="mt-2 text-[10px] text-rose-500 font-bold uppercase tracking-wider flex items-center gap-1 hover:underline"
                                             >
-                                                <Trash2 className="w-3 h-3" /> Supprimer
+                                                <Trash2 className="w-3 h-3" /> {t('common.delete')}
                                             </button>
                                         )}
                                     </div>
@@ -1012,10 +1051,10 @@ export function RecipeDetail() {
                             <button
                                 onClick={pauseCooking}
                                 className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200/80 rounded-xl text-xs font-bold transition-all active:scale-95 shrink-0"
-                                title="Mettre en pause et quitter"
+                                title={t('recipe.pause_btn')}
                             >
                                 <PauseCircle className="w-4 h-4" />
-                                <span>Mettre en pause</span>
+                                <span>{t('recipe.pause_btn')}</span>
                             </button>
                             <div className="flex-1 px-2">
                                 <div className="h-1 bg-gray-100 rounded-full overflow-hidden">
@@ -1042,7 +1081,7 @@ export function RecipeDetail() {
                                         className="w-full text-center"
                                     >
                                         <span className="inline-block px-4 py-1.5 bg-primary/10 rounded-full text-primary font-bold text-xs uppercase tracking-widest mb-5">
-                                            Étape {recipe.steps[currentStepIndex].order} sur {recipe.steps.length}
+                                            {t('recipe.step_progress', { current: recipe.steps[currentStepIndex].order, total: recipe.steps.length })}
                                         </span>
                                         <h3 className="text-xl sm:text-2xl md:text-3xl font-serif font-bold text-gray-900 leading-relaxed mb-6 max-w-lg mx-auto">
                                             {recipe.steps[currentStepIndex].description}
@@ -1052,7 +1091,7 @@ export function RecipeDetail() {
                                         {recipe.steps[currentStepIndex].duration && recipe.steps[currentStepIndex].duration > 0 && (
                                             <div className="my-6 p-6 bg-gradient-to-br from-orange-50 to-amber-50 rounded-3xl border border-orange-200/70 max-w-xs mx-auto shadow-sm">
                                                 <div className="text-[10px] font-bold uppercase tracking-widest text-primary mb-1 flex items-center justify-center gap-1.5">
-                                                    <Clock className="w-3.5 h-3.5" /> Minuteur d'étape
+                                                    <Clock className="w-3.5 h-3.5" /> {t('recipe.timer_label')}
                                                 </div>
 
                                                 <div className="font-mono text-4xl sm:text-5xl font-black text-gray-900 my-2 tracking-tight">
@@ -1066,7 +1105,7 @@ export function RecipeDetail() {
                                                         className="mb-3 px-3 py-1 bg-emerald-500 text-white rounded-full text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm"
                                                     >
                                                         <Bell className="w-3.5 h-3.5 animate-bounce" />
-                                                        <span>Temps écoulé ! Étape terminée.</span>
+                                                        <span>{t('recipe.timer_done')}</span>
                                                     </motion.div>
                                                 )}
 
@@ -1080,7 +1119,7 @@ export function RecipeDetail() {
                                                         )}
                                                     >
                                                         {isTimerRunning ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5 fill-white" />}
-                                                        <span>{isTimerRunning ? 'Pause' : 'Démarrer'}</span>
+                                                        <span>{isTimerRunning ? t('recipe.timer_pause') : t('recipe.timer_start')}</span>
                                                     </button>
 
                                                     <button
@@ -1091,7 +1130,7 @@ export function RecipeDetail() {
                                                             setTimerSecondsLeft((recipe.steps[currentStepIndex].duration || 0) * 60);
                                                         }}
                                                         className="p-2.5 bg-white border border-gray-200 hover:bg-gray-100 rounded-xl text-gray-700 transition-all active:scale-95"
-                                                        title="Réinitialiser"
+                                                        title={t('recipe.timer_reset')}
                                                     >
                                                         <RotateCcw className="w-3.5 h-3.5" />
                                                     </button>
@@ -1113,7 +1152,7 @@ export function RecipeDetail() {
                                     currentStepIndex === 0 ? "text-gray-300 pointer-events-none" : "bg-white text-gray-500 shadow-sm"
                                 )}
                             >
-                                <ChevronLeft className="w-5 h-5" /> Précédent
+                                <ChevronLeft className="w-5 h-5" /> {t('recipe.prev')}
                             </button>
 
                             {currentStepIndex === recipe.steps.length - 1 ? (
@@ -1127,14 +1166,14 @@ export function RecipeDetail() {
                                     }}
                                     className="flex items-center justify-center gap-2 bg-gradient-to-r from-primary to-orange-500 text-white py-5 rounded-3xl font-black text-sm uppercase tracking-widest shadow-xl shadow-primary/30 hover:scale-[1.02] active:scale-95 transition-all"
                                 >
-                                    Terminé <CheckCircle2 className="w-5 h-5" />
+                                    {t('recipe.done')} <CheckCircle2 className="w-5 h-5" />
                                 </button>
                             ) : (
                                 <button
                                     onClick={nextStep}
                                     className="flex items-center justify-center gap-2 bg-primary text-white py-5 rounded-3xl font-black text-sm uppercase tracking-widest shadow-lg shadow-primary/20 hover:scale-[1.02] active:scale-95 transition-all"
                                 >
-                                    Suivant <ChevronRight className="w-5 h-5" />
+                                    {t('recipe.next')} <ChevronRight className="w-5 h-5" />
                                 </button>
                             )}
                         </div>
@@ -1162,7 +1201,7 @@ export function RecipeDetail() {
                             <div className="flex items-center justify-between mb-4">
                                 <div className="flex items-center gap-2">
                                     <FolderPlus className="w-5 h-5 text-primary" />
-                                    <h3 className="text-base font-serif font-bold text-gray-900">Enregistrer dans un carnet</h3>
+                                    <h3 className="text-base font-serif font-bold text-gray-900">{t('recipe.collection_modal_title')}</h3>
                                 </div>
                                 <button
                                     onClick={() => setShowCollectionModal(false)}
@@ -1173,7 +1212,7 @@ export function RecipeDetail() {
                             </div>
 
                             <p className="text-xs text-gray-500 mb-4">
-                                Classez <strong>{recipe.title}</strong> dans vos dossiers thématiques :
+                                {t('recipe.collection_modal_desc', { title: recipe.title })}
                             </p>
 
                             <div className="space-y-2 mb-6">
@@ -1196,7 +1235,7 @@ export function RecipeDetail() {
                                                 <div>
                                                     <p className="text-xs font-bold leading-tight">{col.title}</p>
                                                     <p className="text-[10px] text-gray-400 font-medium">
-                                                        {col.recipeIds.length} recette{col.recipeIds.length > 1 ? 's' : ''}
+                                                        {t(col.recipeIds.length <= 1 ? 'recipe.collection_recipe_one' : 'recipe.collection_recipe_other', { count: col.recipeIds.length })}
                                                     </p>
                                                 </div>
                                             </div>
@@ -1216,7 +1255,7 @@ export function RecipeDetail() {
                                 onClick={() => setShowCollectionModal(false)}
                                 className="block text-center text-xs text-primary font-bold hover:underline"
                             >
-                                Gérer mes carnets et listes de courses →
+                                {t('recipe.manage_collections')}
                             </Link>
                         </motion.div>
                     </motion.div>

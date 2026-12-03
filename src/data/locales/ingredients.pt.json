@@ -1,0 +1,492 @@
+[
+  {
+    "name": "Attiéké",
+    "displayName": "Attiéké",
+    "description": "Sêmola de mandioca fermentada, alimento básico na Costa do Marfim. Textura granulada semelhante ao cuscuz.",
+    "alternativeNames": [
+      "Cuscuz de mandioca",
+      "Garri (Nigéria)",
+      "Gari",
+      "Attieke",
+      "Atcheke"
+    ],
+    "commonIn": [
+      "África Ocidental"
+    ]
+  },
+  {
+    "name": "Okra (Gombo)",
+    "displayName": "Quiabo (Gombo)",
+    "description": "Legume verde em forma de cápsula, usado para engrossar molhos. Textura ligeiramente viscosa.",
+    "alternativeNames": [
+      "Gombo",
+      "Okra",
+      "Lady fingers",
+      "Okro",
+      "Bamia",
+      "Bamya",
+      "Quiabo",
+      "Gumbo (legume)"
+    ],
+    "commonIn": [
+      "África",
+      "América do Norte",
+      "Caribe"
+    ]
+  },
+  {
+    "name": "Feuilles de Ndolé",
+    "displayName": "Folhas de Ndolé",
+    "description": "Folhas amargas dos Camarões, ricas em nutrientes. Devem ser lavadas várias vezes para reduzir o amargor.",
+    "alternativeNames": [
+      "Vernonia",
+      "Ndole",
+      "Bitter leaf",
+      "Folhas amargas",
+      "Onugbu (Igbo)"
+    ],
+    "commonIn": [
+      "África Central"
+    ]
+  },
+  {
+    "name": "Pâte d'arachide",
+    "displayName": "Pasta de amendoim",
+    "description": "Amendoins moídos usados para criar molhos ricos e cremosos. Base do Mafé.",
+    "alternativeNames": [
+      "Manteiga de amendoim natural",
+      "Peanut butter",
+      "Tigadèguèna",
+      "Pasta de amendoim",
+      "Groundnut paste"
+    ],
+    "commonIn": [
+      "África Ocidental"
+    ]
+  },
+  {
+    "name": "Huile de palme",
+    "displayName": "Óleo de palma (Azeite de dendê)",
+    "description": "Óleo vermelho extraído do fruto da palmeira. Dá uma cor e um sabor característicos aos pratos africanos.",
+    "alternativeNames": [
+      "Óleo de palma vermelho",
+      "Óleo vermelho",
+      "Zomi (Benim)",
+      "Dendê (Brasil)",
+      "Azeite de dendê",
+      "Óleo de moamba"
+    ],
+    "commonIn": [
+      "África",
+      "América do Sul"
+    ]
+  },
+  {
+    "name": "Feuilles de manioc",
+    "displayName": "Folhas de mandioca",
+    "description": "Folhas jovens de mandioca, piladas e cozidas longamente. Ricas em proteínas e vitaminas.",
+    "alternativeNames": [
+      "Pondu",
+      "Saka-saka",
+      "Cassava leaves",
+      "Matembele",
+      "Kpwem",
+      "Folhas de mandioqueira"
+    ],
+    "commonIn": [
+      "África Central"
+    ]
+  },
+  {
+    "name": "Banane plantain",
+    "displayName": "Banana-da-terra (Banana-pão)",
+    "description": "Variedade de banana para cozinhar, maior e menos doce que a banana comum. Consome-se frita, cozida ou grelhada.",
+    "alternativeNames": [
+      "Plantain",
+      "Aloco (quando frita)",
+      "Dodo (Nigéria)",
+      "Plátano",
+      "Kelewele (Gana, picante)",
+      "Makemba"
+    ],
+    "commonIn": [
+      "África",
+      "Caribe",
+      "América do Sul"
+    ]
+  },
+  {
+    "name": "Egusi",
+    "displayName": "Egusi",
+    "description": "Sementes de melão moídas, usadas para engrossar e enriquecer sopas nigerianas.",
+    "alternativeNames": [
+      "Sementes de melão",
+      "Sementes de abóbora",
+      "Agushi",
+      "Egushi",
+      "Melon seeds"
+    ],
+    "commonIn": [
+      "África Ocidental"
+    ]
+  },
+  {
+    "name": "Yét",
+    "displayName": "Yét",
+    "description": "Peixe fermentado seco usado no Senegal para aromatizar o Thieboudienne.",
+    "alternativeNames": [
+      "Peixe fermentado",
+      "Yet",
+      "Tambadiang",
+      "Keccax",
+      "Guedj (peixe)"
+    ],
+    "commonIn": [
+      "África Ocidental"
+    ]
+  },
+  {
+    "name": "Guedj",
+    "displayName": "Guedj",
+    "description": "Mariscos secos usados na culinária senegalesa para dar profundidade aos pratos.",
+    "alternativeNames": [
+      "Yet",
+      "Mariscos secos",
+      "Yeet",
+      "Cymbium",
+      "Touffa"
+    ],
+    "commonIn": [
+      "África Ocidental"
+    ]
+  },
+  {
+    "name": "Thiof",
+    "displayName": "Thiof (Garoupa-branca)",
+    "description": "Peixe branco apreciado no Senegal, considerado o melhor para o Thieboudienne.",
+    "alternativeNames": [
+      "Garoupa-branca",
+      "Garoupa",
+      "Peixe thiof",
+      "White grouper"
+    ],
+    "commonIn": [
+      "África Ocidental"
+    ]
+  },
+  {
+    "name": "Moambe",
+    "displayName": "Moamba",
+    "description": "Molho à base de dendê (noz de palma), ingrediente central da culinária congolesa.",
+    "alternativeNames": [
+      "Molho de dendê",
+      "Palm butter",
+      "Nyembwe",
+      "Mwambe",
+      "Creme de palma",
+      "Banga"
+    ],
+    "commonIn": [
+      "África Central"
+    ]
+  },
+  {
+    "name": "Yaji",
+    "displayName": "Yaji",
+    "description": "Mistura de especiarias nigeriana para o Suya: amendoim torrado, gengibre, pimenta e alho.",
+    "alternativeNames": [
+      "Tempero Suya",
+      "Pimenta Suya",
+      "Pimenta Yaji",
+      "Kankan rogo"
+    ],
+    "commonIn": [
+      "África Ocidental"
+    ]
+  },
+  {
+    "name": "Iru",
+    "displayName": "Iru (Alfarroba-africana fermentada)",
+    "description": "Sementes de alfarroba-africana fermentadas, condimento nigeriano com sabor umami pronunciado. Indispensável nos molhos de quiabo.",
+    "alternativeNames": [
+      "Locust beans",
+      "Dawadawa",
+      "Afiti (Benim)",
+      "Nététou (Senegal)",
+      "Soumbala (Mali)",
+      "Afiyo",
+      "Ogiri",
+      "Dawa dawa"
+    ],
+    "commonIn": [
+      "África Ocidental"
+    ]
+  },
+  {
+    "name": "Fufu",
+    "displayName": "Fufu",
+    "description": "Massa espessa feita de inhame, mandioca ou banana-da-terra pilada. Come-se com as mãos, mergulhada no molho.",
+    "alternativeNames": [
+      "Foufou",
+      "Foutou",
+      "Ugali (África Oriental)",
+      "Sadza",
+      "Pap",
+      "Eba (Nigéria)",
+      "Luku",
+      "Sakora"
+    ],
+    "commonIn": [
+      "África Ocidental e Central"
+    ]
+  },
+  {
+    "name": "Saucisse Andouille",
+    "displayName": "Linguiça Andouille",
+    "description": "Linguiça defumada cajun/crioula à base de carne de porco, essencial para o Gumbo da Louisiana.",
+    "alternativeNames": [
+      "Andouille sausage",
+      "Andouille defumada",
+      "Linguiça cajun"
+    ],
+    "commonIn": [
+      "América do Norte"
+    ]
+  },
+  {
+    "name": "Roux",
+    "displayName": "Roux",
+    "description": "Mistura de farinha e óleo cozida até atingir cor de chocolate, base do Gumbo. Dá espessura e sabor.",
+    "alternativeNames": [
+      "Roux escuro",
+      "Roux marrom",
+      "Dark roux",
+      "Roux cajun"
+    ],
+    "commonIn": [
+      "América do Norte"
+    ]
+  },
+  {
+    "name": "Haricots noirs",
+    "displayName": "Feijão preto",
+    "description": "Leguminosas pretas usadas na Feijoada brasileira. Ricas em proteínas.",
+    "alternativeNames": [
+      "Black beans",
+      "Feijão preto",
+      "Frijoles negros",
+      "Feijão-preto"
+    ],
+    "commonIn": [
+      "América do Sul"
+    ]
+  },
+  {
+    "name": "Farofa",
+    "displayName": "Farofa",
+    "description": "Farinha de mandioca torrada, acompanhamento tradicional brasileiro. Textura crocante.",
+    "alternativeNames": [
+      "Mandioca torrada",
+      "Farinha torrada",
+      "Farinha de mandioca torrada",
+      "Gari torrado"
+    ],
+    "commonIn": [
+      "América do Sul"
+    ]
+  },
+  {
+    "name": "Morue salée",
+    "displayName": "Bacalhau salgado",
+    "description": "Bacalhau conservado no sal; deve ser dessalgado antes do uso. Base dos accras antilhanos.",
+    "alternativeNames": [
+      "Bacalhau",
+      "Salt cod",
+      "Bacalao",
+      "Stockfish",
+      "Bacalhau seco",
+      "Cod fish"
+    ],
+    "commonIn": [
+      "Caribe",
+      "América do Sul"
+    ]
+  },
+  {
+    "name": "Piment antillais",
+    "displayName": "Pimenta Scotch Bonnet (Pimenta antilhana)",
+    "description": "Pimenta muito picante do Caribe, também chamada de pimenta-de-cheiro ou Scotch Bonnet.",
+    "alternativeNames": [
+      "Scotch Bonnet",
+      "Habanero",
+      "Pimenta-de-cheiro",
+      "Bonnet pepper",
+      "Caribbean red pepper",
+      "Pimenta-bode"
+    ],
+    "commonIn": [
+      "Caribe"
+    ]
+  },
+  {
+    "name": "Manioc",
+    "displayName": "Mandioca",
+    "description": "Tubérculo tropical, alimento básico na África e na América do Sul. Consome-se cozida, frita ou processada.",
+    "alternativeNames": [
+      "Cassava",
+      "Yuca",
+      "Mandioca",
+      "Tapioca (raiz)",
+      "Aipim",
+      "Macaxeira"
+    ],
+    "commonIn": [
+      "África",
+      "América do Sul",
+      "Caribe"
+    ]
+  },
+  {
+    "name": "Igname",
+    "displayName": "Inhame",
+    "description": "Tubérculo de polpa branca ou amarela, mais nutritivo que a batata. Base do Fufu.",
+    "alternativeNames": [
+      "Yam",
+      "Inhame branco",
+      "Ñame",
+      "Ji (Igbo)",
+      "Dioscorea"
+    ],
+    "commonIn": [
+      "África",
+      "Caribe"
+    ]
+  },
+  {
+    "name": "Feuilles de bananier",
+    "displayName": "Folhas de bananeira",
+    "description": "Grandes folhas usadas para embrulhar e cozinhar alimentos (em papelote). Conferem um aroma sutil.",
+    "alternativeNames": [
+      "Banana leaves",
+      "Folhas de banana",
+      "Hojas de plátano"
+    ],
+    "commonIn": [
+      "África",
+      "América do Sul",
+      "Caribe"
+    ]
+  },
+  {
+    "name": "Piment de Cayenne",
+    "displayName": "Pimenta-caiena",
+    "description": "Pimenta vermelha seca e moída, que traz calor e cor aos pratos. Essencial na culinária crioula.",
+    "alternativeNames": [
+      "Cayenne pepper",
+      "Pimenta de Caiena",
+      "Red pepper",
+      "Pimenta vermelha moída"
+    ],
+    "commonIn": [
+      "América do Norte",
+      "Caribe",
+      "África"
+    ]
+  },
+  {
+    "name": "Céleri",
+    "displayName": "Aipo (Salsão)",
+    "description": "Legume aromático que faz parte da \"Santíssima Trindade\" crioula junto com cebola e pimentão.",
+    "alternativeNames": [
+      "Celery",
+      "Aipo em talo",
+      "Apio",
+      "Salsão"
+    ],
+    "commonIn": [
+      "América do Norte",
+      "Caribe"
+    ]
+  },
+  {
+    "name": "Tomate concentrée",
+    "displayName": "Extrato de tomate",
+    "description": "Pasta espessa de tomate usada para enriquecer molhos e ensopados africanos.",
+    "alternativeNames": [
+      "Pasta de tomate",
+      "Tomato paste",
+      "Concentrado de tomate",
+      "Polpa de tomate concentrada"
+    ],
+    "commonIn": [
+      "África",
+      "Global"
+    ]
+  },
+  {
+    "name": "Bouillon cube",
+    "displayName": "Cubo de caldo",
+    "description": "Cubo de caldo concentrado para temperar. Maggi, Jumbo e Knorr são populares em África.",
+    "alternativeNames": [
+      "Maggi",
+      "Jumbo",
+      "Knorr",
+      "Cubo Maggi",
+      "Caldo Jumbo",
+      "Stock cube"
+    ],
+    "commonIn": [
+      "África",
+      "Global"
+    ]
+  },
+  {
+    "name": "Piment frais",
+    "displayName": "Pimenta fresca",
+    "description": "Pimentas frescas usadas em toda a culinária afro para adicionar picância.",
+    "alternativeNames": [
+      "Atarodo (Iorubá)",
+      "Ata rodo",
+      "Pili pili",
+      "Pimenta-malagueta",
+      "Bird's eye chili",
+      "Pimenta forte"
+    ],
+    "commonIn": [
+      "África",
+      "Caribe"
+    ]
+  },
+  {
+    "name": "Crevettes séchées",
+    "displayName": "Camarão seco",
+    "description": "Pequenos camarões secos usados para aromatizar sopas e molhos. Sabor umami intenso.",
+    "alternativeNames": [
+      "Dried shrimp",
+      "Camarão defumado",
+      "Oporo (Iorubá)",
+      "Kpanla",
+      "Camarão seco"
+    ],
+    "commonIn": [
+      "África",
+      "América do Sul",
+      "Caribe"
+    ]
+  },
+  {
+    "name": "Poisson fumé",
+    "displayName": "Peixe defumado",
+    "description": "Peixe seco e defumado, usado para dar profundidade aos pratos. Muito aromático.",
+    "alternativeNames": [
+      "Smoked fish",
+      "Peixe grelhado",
+      "Koobi (Gana)",
+      "Kako",
+      "Adjuevan"
+    ],
+    "commonIn": [
+      "África"
+    ]
+  }
+]

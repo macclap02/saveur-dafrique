@@ -3,8 +3,11 @@ import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { motion } from 'framer-motion';
 import { Mail, Lock, ArrowRight, Sparkles, ChefHat, Facebook, AlertCircle, Info } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { LanguageSwitcher } from '../components/ui/LanguageSwitcher';
 
 export function LoginPage() {
+    const { t } = useTranslation();
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [error, setError] = useState<string | null>(null);
@@ -17,7 +20,7 @@ export function LoginPage() {
         setError(null);
         const res = login(email, password);
         if (!res.success) {
-            setError(res.error || 'Identifiants invalides');
+            setError(res.error || t('auth.err_invalid_creds'));
             return;
         }
         navigate('/profile');
@@ -29,12 +32,17 @@ export function LoginPage() {
     };
 
     const handleSocialClick = (provider: string) => {
-        setSocialNotice(`La connexion via ${provider} sera disponible sur les stores d'applications. Utilisez la connexion par email ou le compte Démo Chef Awa.`);
+        setSocialNotice(t('auth.social_login_notice', { provider }));
         setTimeout(() => setSocialNotice(null), 5000);
     };
 
     return (
         <div className="min-h-screen bg-white flex flex-col items-center justify-center p-8 relative overflow-hidden">
+            {/* Language Switcher Top Right */}
+            <div className="absolute top-5 right-5 z-20">
+                <LanguageSwitcher compact />
+            </div>
+
             {/* Background decorative elements */}
             <div className="absolute top-0 left-0 w-full h-full pointer-events-none overflow-hidden">
                 <div className="absolute -top-20 -left-20 w-64 h-64 bg-primary/10 rounded-full blur-3xl" />
@@ -50,15 +58,15 @@ export function LoginPage() {
                     <div className="w-20 h-20 bg-primary/10 rounded-3xl flex items-center justify-center mx-auto mb-5 shadow-inner">
                         <Sparkles className="w-10 h-10 text-primary" />
                     </div>
-                    <h1 className="text-3xl font-serif font-black text-gray-900 mb-2">Bon retour !</h1>
-                    <p className="text-gray-500 font-medium text-sm mb-4">Connectez-vous pour retrouver vos recettes et collections.</p>
+                    <h1 className="text-3xl font-serif font-black text-gray-900 mb-2">{t('auth.welcome_back')}</h1>
+                    <p className="text-gray-500 font-medium text-sm mb-4">{t('auth.login_sub')}</p>
                     <button
                         type="button"
                         onClick={handleDemoClick}
                         className="inline-flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-orange-100 to-amber-100 border border-orange-200 text-primary text-xs font-bold rounded-xl hover:scale-105 active:scale-95 transition-all shadow-sm"
                     >
                         <ChefHat className="w-4 h-4" />
-                        Tester en 1-clic (Compte Démo Chef Awa)
+                        {t('auth.demo_btn')}
                     </button>
                 </div>
 
@@ -86,7 +94,7 @@ export function LoginPage() {
 
                 <form onSubmit={handleSubmit} className="space-y-5">
                     <div className="space-y-1.5">
-                        <label className="text-[11px] font-bold uppercase tracking-widest text-gray-400 ml-2">Email</label>
+                        <label className="text-[11px] font-bold uppercase tracking-widest text-gray-400 ml-2">{t('auth.email')}</label>
                         <div className="relative group">
                             <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400 group-focus-within:text-primary transition-colors" />
                             <input
@@ -104,7 +112,7 @@ export function LoginPage() {
                     </div>
 
                     <div className="space-y-1.5">
-                        <label className="text-[11px] font-bold uppercase tracking-widest text-gray-400 ml-2">Mot de passe</label>
+                        <label className="text-[11px] font-bold uppercase tracking-widest text-gray-400 ml-2">{t('auth.password')}</label>
                         <div className="relative group">
                             <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400 group-focus-within:text-primary transition-colors" />
                             <input
@@ -125,7 +133,7 @@ export function LoginPage() {
                         type="submit"
                         className="w-full bg-gray-900 hover:bg-gray-800 text-white py-4 rounded-2xl font-bold shadow-xl shadow-gray-900/10 hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center justify-center gap-2 text-sm mt-2"
                     >
-                        Se connecter
+                        {t('auth.login_btn')}
                         <ArrowRight className="w-4 h-4" />
                     </button>
                 </form>
@@ -133,7 +141,7 @@ export function LoginPage() {
                 <div className="mt-7 flex flex-col gap-3">
                     <div className="flex items-center gap-4 my-1">
                         <div className="h-[1px] flex-1 bg-gray-100" />
-                        <span className="text-[10px] font-bold text-gray-300 uppercase tracking-widest">ou continuer avec</span>
+                        <span className="text-[10px] font-bold text-gray-300 uppercase tracking-widest">{t('auth.or_continue')}</span>
                         <div className="h-[1px] flex-1 bg-gray-100" />
                     </div>
 
@@ -164,13 +172,13 @@ export function LoginPage() {
 
                 <div className="mt-8 text-center space-y-3">
                     <p className="text-sm border-t border-gray-100 pt-6">
-                        <span className="text-gray-400">Pas encore de compte ?</span>{' '}
-                        <Link to="/register" className="text-primary font-bold hover:underline">S'inscrire</Link>
+                        <span className="text-gray-400">{t('auth.no_account')}</span>{' '}
+                        <Link to="/register" className="text-primary font-bold hover:underline">{t('auth.register_link')}</Link>
                     </p>
 
                     <div className="flex items-center justify-center gap-2 text-[10px] text-gray-300 font-bold uppercase tracking-widest">
                         <ChefHat className="w-3 h-3" />
-                        Saveurs d'Afrique
+                        {t('home.title')}
                     </div>
                 </div>
             </motion.div>

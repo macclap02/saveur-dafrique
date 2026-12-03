@@ -1,38 +1,40 @@
 import { useState, useRef, useEffect, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { recipes } from '../data/recipes';
-import { getRecipesByCategory } from '../data/categories';
+import { getRecipesByCategoryFrom } from '../data/categories';
 import { Users, Search, Sparkles, UtensilsCrossed, Globe2, BookOpen, X, ArrowRight, Clock } from 'lucide-react';
 import { ThematicCarousel } from '../components/ui/ThematicCarousel';
+import { LanguageSwitcher } from '../components/ui/LanguageSwitcher';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { cn } from '../lib/utils';
 import { useAuth } from '../context/AuthContext';
 import { getPersonalizedRecommendations } from '../lib/recommendationEngine';
+import { useLocalizedRecipes } from '../lib/localizedData';
 
 export function HomePage() {
     const { t } = useTranslation();
     const navigate = useNavigate();
+    const localizedRecipes = useLocalizedRecipes();
     const { user, effectiveFavorites, effectiveCooked } = useAuth();
     const [searchQuery, setSearchQuery] = useState('');
     const [isFocused, setIsFocused] = useState(false);
     const inputRef = useRef<HTMLInputElement>(null);
 
     const personalized = useMemo(
-        () => getPersonalizedRecommendations(recipes, user, effectiveFavorites, effectiveCooked, 10),
-        [user, effectiveFavorites, effectiveCooked]
+        () => getPersonalizedRecommendations(localizedRecipes, user, effectiveFavorites, effectiveCooked, 10),
+        [localizedRecipes, user, effectiveFavorites, effectiveCooked]
     );
 
     // Featured collections
-    const classics = getRecipesByCategory('classics');
-    const streetFood = getRecipesByCategory('street');
-    const desserts = getRecipesByCategory('desserts');
-    const diaspora = getRecipesByCategory('diaspora');
-    const grillades = getRecipesByCategory('grillades');
+    const classics = useMemo(() => getRecipesByCategoryFrom(localizedRecipes, 'classics'), [localizedRecipes]);
+    const streetFood = useMemo(() => getRecipesByCategoryFrom(localizedRecipes, 'street'), [localizedRecipes]);
+    const desserts = useMemo(() => getRecipesByCategoryFrom(localizedRecipes, 'desserts'), [localizedRecipes]);
+    const diaspora = useMemo(() => getRecipesByCategoryFrom(localizedRecipes, 'diaspora'), [localizedRecipes]);
+    const grillades = useMemo(() => getRecipesByCategoryFrom(localizedRecipes, 'grillades'), [localizedRecipes]);
 
     // Live search results
     const searchResults = searchQuery.trim().length >= 2
-        ? recipes.filter(r => {
+        ? localizedRecipes.filter(r => {
             const q = searchQuery.toLowerCase().trim();
             return (
                 r.title.toLowerCase().includes(q) ||
@@ -79,25 +81,29 @@ export function HomePage() {
                 "px-6 pt-6 pb-4 bg-white sticky top-0 z-40 shadow-sm border-b border-gray-100 transition-all duration-300",
                 isSearchActive && "shadow-md"
             )}>
-                <div className="flex items-center justify-between mb-4">
-                    <h1 className="text-2xl font-serif font-bold text-gray-900 flex items-center gap-2">
-                        <Sparkles className="w-5 h-5 text-primary fill-primary" />
-                        {t('home.title')}
+                <div className="flex items-center justify-between gap-2 mb-4">
+                    <h1 className="text-xl sm:text-2xl font-serif font-bold text-gray-900 flex items-center gap-2 min-w-0 truncate">
+                        <Sparkles className="w-5 h-5 text-primary fill-primary shrink-0" />
+                        <span className="truncate">{t('home.title')}</span>
                     </h1>
-                    <Link
-                        to="/profile"
-                        aria-label="Mon profil Chef"
-                        className="w-10 h-10 rounded-full bg-orange-100 flex items-center justify-center border border-orange-200 overflow-hidden hover:scale-105 transition-transform"
-                    >
-                        {user?.avatar ? (
-                            <img src={user.avatar} alt={user.name} className="w-full h-full object-cover" />
-                        ) : (
-                            <Users className="w-5 h-5 text-primary" />
-                        )}
-                    </Link>
+
+                    <div className="flex items-center gap-2 shrink-0">
+                        <LanguageSwitcher compact />
+                        <Link
+                            to="/profile"
+                            aria-label={t('home.profile_aria')}
+                            className="w-9 h-9 rounded-full bg-orange-100 flex items-center justify-center border border-orange-200 overflow-hidden hover:scale-105 transition-transform"
+                        >
+                            {user?.avatar ? (
+                                <img src={user.avatar} alt={user.name} className="w-full h-full object-cover" />
+                            ) : (
+                                <Users className="w-4 h-4 text-primary" />
+                            )}
+                        </Link>
+                    </div>
                 </div>
 
-                {/* Inline Search Bar (replaces Link) */}
+                {/* Inline Search Bar */}
                 <form onSubmit={handleSearchSubmit} className="relative">
                     <div className={cn(
                         "flex items-center gap-3 bg-gray-100 px-4 py-3 rounded-2xl transition-all duration-200",
@@ -111,7 +117,7 @@ export function HomePage() {
                             onChange={e => setSearchQuery(e.target.value)}
                             onFocus={() => setIsFocused(true)}
                             onBlur={() => setTimeout(() => setIsFocused(false), 150)}
-                            placeholder="Rechercher : thiébou, moqueca, gombo, Brésil..."
+                            placeholder={t('home.search_placeholder')}
                             className="flex-1 bg-transparent outline-none text-sm font-medium text-gray-900 placeholder:text-gray-400 placeholder:font-normal"
                         />
                         <AnimatePresence>
@@ -144,13 +150,13 @@ export function HomePage() {
                                     <>
                                         <div className="px-4 py-2.5 border-b border-gray-50 flex items-center justify-between">
                                             <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
-                                                {searchResults.length} résultat{searchResults.length > 1 ? 's' : ''}
+                                                {t(searchResults.length === 1 ? 'home.search_results_one' : 'home.search_results_other', { count: searchResults.length })}
                                             </span>
                                             <button
                                                 type="submit"
                                                 className="text-[10px] text-primary font-bold hover:underline flex items-center gap-1"
                                             >
-                                                Voir tout <ArrowRight className="w-3 h-3" />
+                                                {t('home.search_see_all')} <ArrowRight className="w-3 h-3" />
                                             </button>
                                         </div>
 
@@ -179,34 +185,33 @@ export function HomePage() {
                                                         <span className="text-[10px] text-gray-300">•</span>
                                                         <span className="inline-flex items-center gap-0.5 text-[10px] text-gray-400">
                                                             <Clock className="w-2.5 h-2.5" />
-                                                            {recipe.prepTime + recipe.cookTime} min
+                                                            {recipe.prepTime + recipe.cookTime} {t('common.minutes')}
                                                         </span>
                                                     </div>
                                                 </div>
                                                 <span className="text-[10px] px-2 py-0.5 bg-primary/10 text-primary font-bold rounded-full shrink-0">
-                                                    {recipe.difficulty}
+                                                    {t(`difficulty.${recipe.difficulty}`, recipe.difficulty)}
                                                 </span>
                                             </Link>
                                         ))}
                                     </>
                                 ) : (
                                     <div className="px-4 py-6 text-center">
-                                        <p className="text-sm font-bold text-gray-900 mb-1">Aucune recette trouvée</p>
+                                        <p className="text-sm font-bold text-gray-900 mb-1">{t('home.search_none_title')}</p>
                                         <p className="text-xs text-gray-500 mb-3">
-                                            Essayez "thiébou", "moqueca", "gombo", une région ou un ingrédient.
+                                            {t('home.search_none_hint')}
                                         </p>
                                         <button
                                             type="submit"
                                             className="inline-block px-4 py-2 bg-primary text-white text-xs font-bold rounded-xl hover:bg-orange-600 transition-all"
                                         >
-                                            Recherche avancée
+                                            {t('home.search_advanced')}
                                         </button>
                                     </div>
                                 )}
                             </motion.div>
                         )}
 
-                        {/* Hint when focused but no input yet */}
                         {isSearchActive && searchQuery.trim().length === 1 && (
                             <motion.div
                                 initial={{ opacity: 0 }}
@@ -214,11 +219,10 @@ export function HomePage() {
                                 exit={{ opacity: 0 }}
                                 className="absolute left-0 right-0 top-full mt-2 bg-white rounded-2xl shadow-xl border border-gray-100 p-4 z-50"
                             >
-                                <p className="text-xs text-gray-400 text-center">Continuez à taper pour voir les résultats…</p>
+                                <p className="text-xs text-gray-400 text-center">{t('home.search_keep_typing')}</p>
                             </motion.div>
                         )}
 
-                        {/* Suggestions when focused + empty */}
                         {isFocused && !searchQuery && (
                             <motion.div
                                 initial={{ opacity: 0, y: -6 }}
@@ -226,7 +230,7 @@ export function HomePage() {
                                 exit={{ opacity: 0, y: -6 }}
                                 className="absolute left-0 right-0 top-full mt-2 bg-white rounded-2xl shadow-xl border border-gray-100 p-4 z-50"
                             >
-                                <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-3">Suggestions populaires</p>
+                                <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-3">{t('home.search_suggestions')}</p>
                                 <div className="flex flex-wrap gap-2">
                                     {['Moqueca', 'Jollof', 'Yassa', 'Griot', 'Vatapá', 'Mafé', 'Alloco', 'Thiébou'].map(term => (
                                         <button
@@ -249,15 +253,15 @@ export function HomePage() {
                     <div className="flex gap-2 overflow-x-auto scrollbar-hide pt-3">
                         <Link to="/recipes" className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-orange-100/70 border border-orange-200/60 rounded-xl text-xs font-bold text-orange-950 whitespace-nowrap hover:bg-orange-100 transition-colors">
                             <UtensilsCrossed className="w-3.5 h-3.5 text-primary" />
-                            <span>Toutes les recettes ({recipes.length})</span>
+                            <span>{t('home.pill_all_recipes', { count: localizedRecipes.length })}</span>
                         </Link>
                         <Link to="/ingredients" className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-50 border border-amber-200/60 rounded-xl text-xs font-bold text-amber-950 whitespace-nowrap hover:bg-amber-100 transition-colors">
                             <BookOpen className="w-3.5 h-3.5 text-amber-600" />
-                            <span>Glossaire des Ingrédients</span>
+                            <span>{t('home.pill_glossary')}</span>
                         </Link>
                         <Link to="/healthy-seasoning" className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-50 border border-emerald-200/60 rounded-xl text-xs font-bold text-emerald-950 whitespace-nowrap hover:bg-emerald-100 transition-colors">
                             <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
-                            <span>Anti-Cubes 100% Naturel</span>
+                            <span>{t('home.pill_natural')}</span>
                         </Link>
                     </div>
                 )}
@@ -282,15 +286,15 @@ export function HomePage() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.5 }}
             >
-                {/* Personalized Recommendations Carousel (First thing on arrival) */}
+                {/* Personalized Recommendations Carousel */}
                 <div className="pt-5">
                     <ThematicCarousel
-                        title="✨ Sélectionné pour vous"
+                        title={t('home.recommended_title')}
                         subtitle={personalized.subtitle}
                         recipes={personalized.recipes}
                         reasonsMap={personalized.reasons}
                         viewAllLink="/profile"
-                        viewAllLabel="Affiner"
+                        viewAllLabel={t('home.recommended_refine')}
                     />
                 </div>
 
@@ -313,7 +317,7 @@ export function HomePage() {
                         <div className="absolute inset-0 opacity-30 group-hover:opacity-40 transition-opacity">
                             <img
                                 src="https://images.unsplash.com/photo-1506484334402-40f2dd6bd7f4?auto=format&fit=crop&q=80&w=800"
-                                alt="Ingrédients Naturels"
+                                alt={t('home.health_badge')}
                                 className="w-full h-full object-cover"
                             />
                         </div>
@@ -360,15 +364,15 @@ export function HomePage() {
                 />
 
                 <ThematicCarousel
-                    title={t('home.collections.grillades', '🔥 Grillades & Barbecues')}
-                    subtitle={t('home.collections.grillades_sub', 'Braai, Jerk, Churrasco, Suya : les maîtres du feu')}
+                    title={t('home.collections.grillades')}
+                    subtitle={t('home.collections.grillades_sub')}
                     recipes={grillades}
                     viewAllLink="/recipes?category=grillades"
                 />
 
                 <ThematicCarousel
-                    title="🍮 Douceurs & Desserts"
-                    subtitle="De la cocada brésilienne au malva pudding sud-africain"
+                    title={t('home.collections.desserts')}
+                    subtitle={t('home.collections.desserts_sub')}
                     recipes={desserts}
                     viewAllLink="/recipes?category=desserts"
                 />
@@ -379,7 +383,7 @@ export function HomePage() {
                         <div className="relative z-10">
                             <h3 className="text-xl font-serif font-bold mb-2">{t('home.footer.title')}</h3>
                             <p className="text-white/60 text-sm mb-6 max-w-[200px]">
-                                {t('home.footer.subtitle', { count: recipes.length })}
+                                {t('home.footer.subtitle', { count: localizedRecipes.length })}
                             </p>
 
                             <div className="grid grid-cols-2 gap-3">
@@ -390,13 +394,12 @@ export function HomePage() {
                                 </div>
                                 <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-4 border border-white/10">
                                     <UtensilsCrossed className="w-5 h-5 text-primary mb-2" />
-                                    <div className="text-xl font-bold">{recipes.length}</div>
+                                    <div className="text-xl font-bold">{localizedRecipes.length}</div>
                                     <div className="text-[10px] text-white/60 uppercase font-bold tracking-widest mt-1">{t('home.footer.recipes')}</div>
                                 </div>
                             </div>
                         </div>
 
-                        {/* Abstract backgrounds */}
                         <div className="absolute top-0 right-0 w-32 h-32 bg-primary rounded-full blur-[80px] opacity-20 -mr-10 -mt-10" />
                         <div className="absolute bottom-0 left-0 w-24 h-24 bg-orange-400 rounded-full blur-[60px] opacity-10 -ml-5 -mb-5" />
                     </div>

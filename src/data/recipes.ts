@@ -2158,7 +2158,7 @@ export const recipes: Recipe[] = [
     },
         {
         id: 'hoppin-john',
-        title: "Hoppin\\",
+        title: "Hoppin' John",
         origin: "Sud des États-Unis (Gullah Geechee)",
         region: "Amérique du Nord",
         image: "/images/hoppin john.webp",

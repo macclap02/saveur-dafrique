@@ -1,6 +1,7 @@
 import type { Recipe } from '../types';
 import type { User, CookedRecipeRecord } from '../context/AuthContext';
 import { matchesComposition } from '../utils/recipeClassification';
+import i18n from '../i18n';
 
 export interface RecommendationResult {
     recipes: Recipe[];
@@ -129,9 +130,56 @@ export function getPersonalizedRecommendations(
     const countryKeywords = COUNTRY_ORIGIN_MATCHES[userCountry] || (userCountry ? [userCountry.toLowerCase()] : []);
     const regionKeywords = REGION_PREF_MAP[favRegion] || [];
 
+    const lang = (i18n.language || 'fr').slice(0, 2).toLowerCase();
+    const L = {
+        fr: {
+            defaultReason: 'Découverte du jour',
+            veg: '100% Végétarien',
+            country: (c: string) => `Terroir ${c}`,
+            mild: 'Doux & parfumé',
+            spicy: 'Relevé pour votre palais 🌶️',
+            natural: '100% Naturel • Sans Cube 🌿',
+            quick: (m: number) => `Prêt en ${m} min ⚡`,
+            fav: 'Proche de vos favoris ❤️',
+            snack: 'Idéal pour une pause gourmande',
+        },
+        en: {
+            defaultReason: 'Pick of the day',
+            veg: '100% Vegetarian',
+            country: (c: string) => `${c} Heritage`,
+            mild: 'Mild & aromatic',
+            spicy: 'Bold for your palate 🌶️',
+            natural: '100% Natural • Cube-Free 🌿',
+            quick: (m: number) => `Ready in ${m} min ⚡`,
+            fav: 'Similar to your favorites ❤️',
+            snack: 'Great for a tasty break',
+        },
+        pt: {
+            defaultReason: 'Descoberta do dia',
+            veg: '100% Vegetariano',
+            country: (c: string) => `Raízes de ${c}`,
+            mild: 'Suave & aromático',
+            spicy: 'Picante para seu paladar 🌶️',
+            natural: '100% Natural • Sem Caldos 🌿',
+            quick: (m: number) => `Pronto em ${m} min ⚡`,
+            fav: 'Perto dos seus favoritos ❤️',
+            snack: 'Ideal para uma pausa saborosa',
+        },
+    }[lang as 'fr' | 'en' | 'pt'] || {
+        defaultReason: 'Découverte du jour',
+        veg: '100% Végétarien',
+        country: (c: string) => `Terroir ${c}`,
+        mild: 'Doux & parfumé',
+        spicy: 'Relevé pour votre palais 🌶️',
+        natural: '100% Naturel • Sans Cube 🌿',
+        quick: (m: number) => `Prêt en ${m} min ⚡`,
+        fav: 'Proche de vos favoris ❤️',
+        snack: 'Idéal pour une pause gourmande',
+    };
+
     const scored = allRecipes.map((recipe) => {
         let score = 0;
-        let reason = 'Découverte du jour';
+        let reason = L.defaultReason;
         let bestReasonPriority = 0;
 
         const setReason = (text: string, priority: number) => {
@@ -146,7 +194,7 @@ export function getPersonalizedRecommendations(
             score -= 100;
         } else if (isVegetarian && matchesComposition(recipe, 'vegetarien')) {
             score += 25;
-            setReason('100% Végétarien', 3);
+            setReason(L.veg, 3);
         }
 
         if (isHalal && hasPorkOrAlcohol(recipe)) {
@@ -158,7 +206,7 @@ export function getPersonalizedRecommendations(
         const regionLower = recipe.region.toLowerCase();
         if (countryKeywords.length > 0 && countryKeywords.some((kw) => originLower.includes(kw))) {
             score += 32;
-            setReason(`Terroir ${userCountry}`, 5);
+            setReason(L.country(userCountry), 5);
         }
 
         // Favorite region preference
@@ -177,12 +225,12 @@ export function getPersonalizedRecommendations(
                 score -= 22;
             } else {
                 score += 14;
-                setReason('Doux & parfumé', 2);
+                setReason(L.mild, 2);
             }
         } else if (spiceLevel === 'volcano' || spiceLevel === 'hot') {
             if (spicy) {
                 score += 16;
-                setReason('Relevé pour votre palais 🌶️', 3);
+                setReason(L.spicy, 3);
             }
         }
 
@@ -191,7 +239,7 @@ export function getPersonalizedRecommendations(
             const txt = getRecipeText(recipe);
             if (recipe.id.startsWith('base-naturel') || txt.includes('afintin') || txt.includes('soumbala') || txt.includes('lanhouin')) {
                 score += 24;
-                setReason('100% Naturel • Sans Cube 🌿', 4);
+                setReason(L.natural, 4);
             }
         }
 
@@ -199,13 +247,13 @@ export function getPersonalizedRecommendations(
         const totalTime = recipe.prepTime + recipe.cookTime;
         if (isQuickPref && totalTime <= 35) {
             score += 20;
-            setReason(`Prêt en ${totalTime} min ⚡`, 3);
+            setReason(L.quick(totalTime), 3);
         }
 
         // History: boost cousin recipes of favorites, gently lower already cooked
         if (favRelatedIds.has(recipe.id) && !favIds.has(recipe.id)) {
             score += 26;
-            setReason('Proche de vos favoris ❤️', 4);
+            setReason(L.fav, 4);
         }
 
         if (cookedIds.has(recipe.id)) {
@@ -215,7 +263,7 @@ export function getPersonalizedRecommendations(
         // Contextual time-of-day nudge for drinks/snacks
         if (isSnackOrMorningTime && (recipe.tags?.includes('sucre') || totalTime <= 25)) {
             score += 8;
-            setReason('Idéal pour une pause gourmande', 1);
+            setReason(L.snack, 1);
         }
 
         // Highlight recent diaspora & Benin/Togo additions slightly when scores tie
@@ -242,18 +290,24 @@ export function getPersonalizedRecommendations(
     }
 
     // Dynamic subtitle reflecting active personalization signals
-    let subtitle = 'Accordé à vos envies et découvertes du moment';
+    let subtitle = i18n.t('home.recommended_default_sub');
     if (user) {
         const parts: string[] = [];
         if (user.country) parts.push(user.country);
-        if (user.preferences?.spiceLevel === 'mild') parts.push('Doux');
-        if (user.preferences?.spiceLevel === 'hot' || user.preferences?.spiceLevel === 'volcano') parts.push('Pimenté 🌶️');
-        if (userDiets.length > 0) parts.push(user.preferences?.diets?.[0] || user.diets[0]);
+        if (user.preferences?.spiceLevel === 'mild') parts.push(i18n.t('profile.spice.mild'));
+        if (user.preferences?.spiceLevel === 'hot' || user.preferences?.spiceLevel === 'volcano') parts.push(`${i18n.t('profile.spice.hot')} 🌶️`);
+        if (userDiets.length > 0) {
+            const firstDiet = user.preferences?.diets?.[0] || user.diets[0];
+            parts.push(i18n.t(`diets.${firstDiet}`, firstDiet));
+        }
         if (parts.length > 0) {
-            subtitle = `Calibré pour ${user.firstName || user.name} (${parts.slice(0, 3).join(' • ')})`;
+            subtitle = i18n.t('home.recommended_for_user', {
+                name: user.firstName || user.name,
+                signals: parts.slice(0, 3).join(' • '),
+            });
         }
     } else if (favorites.length > 0 || cooked.length > 0) {
-        subtitle = 'Inspiré de vos favoris et essais culinaires';
+        subtitle = i18n.t('home.recommended_from_history');
     }
 
     return {

@@ -1,6 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { recipes } from '../data/recipes';
 import {
     ChefHat,
     Heart,
@@ -27,9 +26,11 @@ import { useAuth } from '../context/AuthContext';
 import { Link } from 'react-router-dom';
 import { PRESET_AVATARS } from '../data/avatars';
 import { POPULAR_COUNTRIES, compressAvatarFile } from '../lib/imageUtils';
-import { ALL_BADGES, computeChefLevel, type Badge } from '../data/badges';
+import { getLocalizedBadges, computeChefLevel, type Badge } from '../data/badges';
 import { RecipeCard } from '../components/ui/RecipeCard';
 import { useTranslation } from 'react-i18next';
+import { useLocalizedRecipes } from '../lib/localizedData';
+import type { Recipe } from '../types';
 
 export function ProfilePage() {
     const {
@@ -42,7 +43,9 @@ export function ProfilePage() {
         logout,
         loginDemo,
     } = useAuth();
-    const { i18n } = useTranslation();
+    const { t, i18n } = useTranslation();
+    const lang = (i18n.language || 'fr').slice(0, 2).toLowerCase();
+    const localizedRecipes = useLocalizedRecipes();
 
     const [isEditing, setIsEditing] = useState(false);
     const [selectedBadge, setSelectedBadge] = useState<Badge | null>(null);
@@ -50,6 +53,8 @@ export function ProfilePage() {
     const [copiedLink, setCopiedLink] = useState(false);
     const [photoError, setPhotoError] = useState<string | null>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
+
+    const localizedBadges = getLocalizedBadges(lang);
 
     // Edit form state
     const [editData, setEditData] = useState({
@@ -92,7 +97,7 @@ export function ProfilePage() {
             const compressed = await compressAvatarFile(file, 256, 0.82);
             setEditData((prev) => ({ ...prev, avatar: compressed }));
         } catch (err: any) {
-            setPhotoError(err?.message || "Erreur lors du chargement de la photo.");
+            setPhotoError(err?.message || t('auth.err_create'));
         }
     };
 
@@ -118,18 +123,18 @@ export function ProfilePage() {
     };
 
     // Calculate chef level & progression
-    const chefLevelInfo = computeChefLevel(effectiveCooked.length);
+    const chefLevelInfo = computeChefLevel(effectiveCooked.length, lang);
 
     // Recipes cooked
     const cookedRecipeObjects = effectiveCooked
         .map((entry) => {
-            const recipe = recipes.find((r) => r.id === entry.recipeId);
+            const recipe = localizedRecipes.find((r) => r.id === entry.recipeId);
             return recipe ? { ...recipe, completedAt: entry.completedAt } : null;
         })
-        .filter(Boolean) as (typeof recipes[0] & { completedAt: string })[];
+        .filter(Boolean) as (Recipe & { completedAt: string })[];
 
     // Recipes favorited
-    const favoriteRecipeObjects = recipes.filter((r) => effectiveFavorites.includes(r.id));
+    const favoriteRecipeObjects = localizedRecipes.filter((r) => effectiveFavorites.includes(r.id));
 
     // Total cooked time
     const totalCookedMinutes = cookedRecipeObjects.reduce(
@@ -139,44 +144,44 @@ export function ProfilePage() {
     const formattedCookedHours =
         totalCookedMinutes > 60
             ? `${Math.floor(totalCookedMinutes / 60)}h${totalCookedMinutes % 60 > 0 ? (totalCookedMinutes % 60) + 'm' : ''}`
-            : `${totalCookedMinutes} min`;
+            : `${totalCookedMinutes} ${t('common.minutes')}`;
 
     const stats = [
         {
-            label: 'Cuisinés',
+            label: t('profile.stat_cooked'),
             value: effectiveCooked.length.toString(),
             icon: Utensils,
             color: 'text-orange-500',
             bg: 'bg-orange-50',
         },
         {
-            label: 'Favoris',
+            label: t('profile.stat_favorites'),
             value: effectiveFavorites.length.toString(),
             icon: Heart,
             color: 'text-rose-500',
             bg: 'bg-rose-50',
         },
         {
-            label: 'Temps',
-            value: totalCookedMinutes > 0 ? formattedCookedHours : '0 min',
+            label: t('profile.stat_time'),
+            value: totalCookedMinutes > 0 ? formattedCookedHours : `0 ${t('common.minutes')}`,
             icon: Clock,
             color: 'text-blue-500',
             bg: 'bg-blue-50',
         },
         {
-            label: 'Badges',
-            value: `${effectiveBadges.length}/${ALL_BADGES.length}`,
+            label: t('profile.stat_badges'),
+            value: `${effectiveBadges.length}/${localizedBadges.length}`,
             icon: Award,
             color: 'text-purple-500',
             bg: 'bg-purple-50',
         },
     ];
 
-    const spiceLabels: Record<string, { label: string; desc: string; icon: string }> = {
-        mild: { label: 'Doux', desc: 'Parfumé sans piquant', icon: '🟢' },
-        medium: { label: 'Relevé', desc: 'Gingembre & poivre doux', icon: '🟡' },
-        hot: { label: 'Pimenté', desc: 'Habanero & piment oiseau', icon: '🔴' },
-        volcano: { label: 'Palais de Feu', desc: 'Piment fatal & kan-kan', icon: '🔥' },
+    const spiceLabels: Record<string, { label: string; icon: string }> = {
+        mild: { label: t('profile.spice.mild'), icon: '🟢' },
+        medium: { label: t('profile.spice.medium'), icon: '🟡' },
+        hot: { label: t('profile.spice.hot'), icon: '🔴' },
+        volcano: { label: t('profile.spice.volcano'), icon: '🔥' },
     };
 
     const currentSpiceLevel = user?.preferences?.spiceLevel || editData.spiceLevel || 'hot';
@@ -211,8 +216,8 @@ export function ProfilePage() {
 
     const handleShareProfile = async () => {
         const shareData = {
-            title: `Profil de Chef - Saveurs d'Afrique`,
-            text: `Rejoignez-moi sur Saveurs d'Afrique ! J'ai déjà cuisiné ${effectiveCooked.length} plats africains et débloqué ${effectiveBadges.length} badges 🍲✨`,
+            title: t('home.title'),
+            text: `${t('home.title')} — ${effectiveCooked.length} ${t('profile.stat_cooked')}, ${effectiveBadges.length} ${t('profile.stat_badges')} 🍲✨`,
             url: window.location.href,
         };
         if (navigator.share) {
@@ -228,9 +233,11 @@ export function ProfilePage() {
         }
     };
 
-    const toggleLanguage = (lang: string) => {
-        i18n.changeLanguage(lang);
+    const toggleLanguage = (newLang: string) => {
+        i18n.changeLanguage(newLang);
     };
+
+    const dateLocale = lang === 'en' ? 'en-US' : lang === 'pt' ? 'pt-BR' : 'fr-FR';
 
     return (
         <div className="min-h-screen bg-gray-50/50 pb-36">
@@ -240,20 +247,20 @@ export function ProfilePage() {
                 {!isAuthenticated && (
                     <div className="mb-6 p-4 rounded-2xl bg-gradient-to-r from-orange-500 to-amber-500 text-white flex items-center justify-between shadow-lg shadow-orange-500/20">
                         <div>
-                            <p className="font-bold text-sm">Mode Invité Activé</p>
-                            <p className="text-xs text-white/90">Vos progrès et favoris sont enregistrés localement.</p>
+                            <p className="font-bold text-sm">{t('profile.guest_mode')}</p>
+                            <p className="text-xs text-white/90">{t('profile.guest_sub')}</p>
                         </div>
                         <div className="flex items-center gap-2">
                             <button
                                 onClick={loginDemo}
                                 className="px-3 py-1.5 bg-white text-primary text-xs font-bold rounded-xl shadow-sm hover:scale-105 active:scale-95 transition-all whitespace-nowrap"
                             >
-                                Compte Démo
+                                {t('profile.demo_btn')}
                             </button>
                             <Link
                                 to="/login"
                                 className="p-2 bg-white/20 hover:bg-white/30 rounded-xl transition-colors text-white"
-                                title="Se connecter"
+                                title={t('auth.login_btn')}
                             >
                                 <LogIn className="w-4 h-4" />
                             </Link>
@@ -283,7 +290,7 @@ export function ProfilePage() {
                         </div>
                         <div>
                             <h1 className="text-2xl font-serif font-black text-gray-900 leading-tight">
-                                {user ? user.name : 'Chef Explorateur'}
+                                {user ? user.name : t('profile.chef_explorer')}
                             </h1>
                             <div className="flex flex-wrap items-center gap-2 mt-1">
                                 <span className="text-[10px] bg-primary/10 text-primary font-bold px-2 py-0.5 rounded-lg uppercase tracking-wider">
@@ -292,7 +299,7 @@ export function ProfilePage() {
                                 {(user?.country || user?.age) && (
                                     <span className="inline-flex items-center gap-1 text-[10px] text-gray-500 font-semibold">
                                         <MapPin className="w-3 h-3 text-primary" />
-                                        {[user?.country, user?.age ? `${user.age} ans` : null].filter(Boolean).join(' • ')}
+                                        {[user?.country, user?.age ? t('profile.years_old', { age: user.age }) : null].filter(Boolean).join(' • ')}
                                     </span>
                                 )}
                             </div>
@@ -304,7 +311,7 @@ export function ProfilePage() {
                             <button
                                 onClick={() => setIsEditing(true)}
                                 className="p-2.5 bg-gray-50 rounded-xl text-gray-400 hover:text-gray-900 hover:bg-gray-100 transition-colors"
-                                title="Paramètres du profil"
+                                title={t('profile.edit_title')}
                             >
                                 <Settings className="w-5 h-5" />
                             </button>
@@ -312,7 +319,6 @@ export function ProfilePage() {
                         <button
                             onClick={handleShareProfile}
                             className="p-2.5 bg-gray-50 rounded-xl text-gray-400 hover:text-gray-900 hover:bg-gray-100 transition-colors"
-                            title="Partager mon profil"
                         >
                             <Share2 className="w-5 h-5" />
                         </button>
@@ -320,7 +326,6 @@ export function ProfilePage() {
                             <button
                                 onClick={logout}
                                 className="p-2.5 bg-rose-50 rounded-xl text-rose-400 hover:text-rose-600 hover:bg-rose-100 transition-colors"
-                                title="Déconnexion"
                             >
                                 <LogOut className="w-5 h-5" />
                             </button>
@@ -334,13 +339,13 @@ export function ProfilePage() {
                         animate={{ opacity: 1, y: 0 }}
                         className="mb-4 text-xs font-bold text-center text-primary bg-primary/10 py-1.5 rounded-xl"
                     >
-                        Lien du profil copié dans le presse-papier !
+                        {t('profile.link_copied')}
                     </motion.div>
                 )}
 
                 {/* Bio Section */}
                 <p className="text-gray-600 text-xs italic mb-6 px-3 py-2 bg-orange-50/50 rounded-xl border border-orange-100/40">
-                    « {user?.bio || editData.bio || 'À la découverte des authentiques recettes du berceau de l’humanité.'} »
+                    « {user?.bio || editData.bio} »
                 </p>
 
                 {/* Progression Bar */}
@@ -348,10 +353,10 @@ export function ProfilePage() {
                     <div className="flex justify-between items-end mb-2">
                         <div>
                             <p className="text-[9px] text-gray-400 font-bold uppercase tracking-widest">
-                                Évolution de Chef
+                                {t('profile.progression_label')}
                             </p>
                             <p className="text-xs font-bold text-gray-800">
-                                Objectif : {chefLevelInfo.nextLevel}
+                                {t('profile.objective', { level: chefLevelInfo.nextLevel })}
                             </p>
                         </div>
                         <p className="text-xs font-black text-primary">{chefLevelInfo.progress}%</p>
@@ -365,7 +370,10 @@ export function ProfilePage() {
                         />
                     </div>
                     <p className="text-[10px] text-gray-400 mt-2 text-right">
-                        {effectiveCooked.length} plat{effectiveCooked.length > 1 ? 's' : ''} cuisiné{effectiveCooked.length > 1 ? 's' : ''} • Plus que {Math.max(1, chefLevelInfo.targetCount - effectiveCooked.length)} pour le rang suivant
+                        {t(effectiveCooked.length > 1 ? 'profile.cooked_progress_plural' : 'profile.cooked_progress', {
+                            count: effectiveCooked.length,
+                            remaining: Math.max(1, chefLevelInfo.targetCount - effectiveCooked.length),
+                        })}
                     </p>
                 </div>
 
@@ -394,15 +402,15 @@ export function ProfilePage() {
                 <div className="flex items-center justify-between mb-4">
                     <div className="flex items-center gap-2">
                         <Award className="w-5 h-5 text-primary" />
-                        <h2 className="text-xl font-serif font-bold text-gray-900">Galerie de Badges</h2>
+                        <h2 className="text-xl font-serif font-bold text-gray-900">{t('profile.badges_title')}</h2>
                     </div>
                     <span className="text-xs font-bold text-primary bg-primary/10 px-2.5 py-1 rounded-lg">
-                        {effectiveBadges.length} / {ALL_BADGES.length} débloqués
+                        {t('profile.badges_unlocked', { unlocked: effectiveBadges.length, total: localizedBadges.length })}
                     </span>
                 </div>
 
                 <div className="grid grid-cols-4 gap-3 bg-white p-5 rounded-[2rem] border border-gray-100 shadow-sm">
-                    {ALL_BADGES.map((badge) => {
+                    {localizedBadges.map((badge) => {
                         const isUnlocked = effectiveBadges.includes(badge.id);
                         return (
                             <button
@@ -445,15 +453,15 @@ export function ProfilePage() {
                     <div className="flex items-center justify-between mb-4">
                         <div className="flex items-center gap-2">
                             <Flame className="w-5 h-5 text-orange-500" />
-                            <h2 className="text-lg font-serif font-bold text-gray-900">Pimentomètre & Goûts</h2>
+                            <h2 className="text-lg font-serif font-bold text-gray-900">{t('profile.spice_title')}</h2>
                         </div>
                         <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">
-                            Personnalisé
+                            {t('profile.personalized')}
                         </span>
                     </div>
 
                     <p className="text-xs text-gray-500 mb-4">
-                        Ajustez votre niveau de piquant pour adapter vos astuces et recommandations culinaires :
+                        {t('profile.spice_desc')}
                     </p>
 
                     {/* Spice Level Selector */}
@@ -484,10 +492,10 @@ export function ProfilePage() {
                     {/* Diets & Preferences Tags */}
                     <div>
                         <p className="text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-2">
-                            Régimes & Alimentation
+                            {t('profile.diets_title')}
                         </p>
                         <div className="flex flex-wrap gap-2">
-                            {['Halal', 'Végétarien', 'Sans Gluten', 'Pescétarien', 'Fait Maison'].map(
+                            {['100% Naturel (Sans Cubes)', 'Halal', 'Végétarien', 'Sans Gluten', 'Pescétarien', 'Fait Maison'].map(
                                 (diet) => {
                                     const active = (user?.preferences?.diets || editData.diets || []).includes(diet);
                                     return (
@@ -501,7 +509,7 @@ export function ProfilePage() {
                                                     : 'bg-gray-50 text-gray-600 border-gray-200 hover:border-gray-300'
                                             )}
                                         >
-                                            {diet} {active && '✓'}
+                                            {t(`diets.${diet}`, diet)} {active && '✓'}
                                         </button>
                                     );
                                 }
@@ -524,7 +532,7 @@ export function ProfilePage() {
                         )}
                     >
                         <Utensils className="w-3.5 h-3.5 text-primary" />
-                        <span>Plats Cuisinés ({cookedRecipeObjects.length})</span>
+                        <span>{t('profile.tab_cooked')} ({cookedRecipeObjects.length})</span>
                     </button>
                     <button
                         onClick={() => setActiveTab('favorites')}
@@ -536,7 +544,7 @@ export function ProfilePage() {
                         )}
                     >
                         <Heart className="w-3.5 h-3.5 text-rose-500" />
-                        <span>Favoris ({favoriteRecipeObjects.length})</span>
+                        <span>{t('profile.tab_favorites')} ({favoriteRecipeObjects.length})</span>
                     </button>
                 </div>
 
@@ -557,22 +565,22 @@ export function ProfilePage() {
                                     <div className="flex-1 min-w-0">
                                         <div className="flex items-center gap-2 mb-0.5">
                                             <span className="text-[9px] font-bold px-2 py-0.5 bg-emerald-50 text-emerald-600 rounded-md uppercase tracking-wider">
-                                                ✓ Réussi
+                                                {t('profile.success_badge')}
                                             </span>
                                             <span className="text-[10px] text-gray-400">
                                                 {recipe.completedAt
-                                                    ? new Date(recipe.completedAt).toLocaleDateString('fr-FR', {
+                                                    ? new Date(recipe.completedAt).toLocaleDateString(dateLocale, {
                                                           day: 'numeric',
                                                           month: 'short',
                                                       })
-                                                    : 'Récemment'}
+                                                    : t('profile.recently')}
                                             </span>
                                         </div>
                                         <h3 className="font-serif font-bold text-gray-900 truncate text-sm group-hover:text-primary transition-colors">
                                             {recipe.title}
                                         </h3>
                                         <p className="text-[11px] text-gray-400">
-                                            {recipe.prepTime + recipe.cookTime} min • {recipe.origin}
+                                            {recipe.prepTime + recipe.cookTime} {t('common.minutes')} • {recipe.origin}
                                         </p>
                                     </div>
                                     <ArrowRight className="w-4 h-4 text-gray-300 group-hover:text-primary transition-colors flex-shrink-0" />
@@ -585,16 +593,16 @@ export function ProfilePage() {
                                 <BookOpen className="w-6 h-6" />
                             </div>
                             <h3 className="font-serif font-bold text-gray-900 mb-1">
-                                Votre carnet de chef est encore vierge
+                                {t('profile.empty_cooked_title')}
                             </h3>
                             <p className="text-xs text-gray-500 mb-5 max-w-xs mx-auto">
-                                Lancez une recette en cuisine guidée et cliquez sur « Terminé » pour inscrire votre premier festin !
+                                {t('profile.empty_cooked_desc')}
                             </p>
                             <Link
                                 to="/recipes"
                                 className="inline-block px-5 py-2.5 bg-primary text-white text-xs font-bold rounded-xl shadow-md shadow-primary/20 hover:scale-105 active:scale-95 transition-all"
                             >
-                                Choisir une recette
+                                {t('profile.choose_recipe')}
                             </Link>
                         </div>
                     )
@@ -609,15 +617,15 @@ export function ProfilePage() {
                         <div className="w-14 h-14 rounded-2xl bg-rose-50 text-rose-500 flex items-center justify-center mx-auto mb-3">
                             <Heart className="w-6 h-6" />
                         </div>
-                        <h3 className="font-serif font-bold text-gray-900 mb-1">Aucun favori enregistré</h3>
+                        <h3 className="font-serif font-bold text-gray-900 mb-1">{t('profile.empty_fav_title')}</h3>
                         <p className="text-xs text-gray-500 mb-5 max-w-xs mx-auto">
-                            Touchez le cœur sur n’importe quelle recette pour la conserver précieusement ici.
+                            {t('profile.empty_fav_desc')}
                         </p>
                         <Link
                             to="/recipes"
                             className="inline-block px-5 py-2.5 bg-gray-900 text-white text-xs font-bold rounded-xl shadow-md hover:scale-105 active:scale-95 transition-all"
                         >
-                            Parcourir les recettes
+                            {t('profile.browse_recipes')}
                         </Link>
                     </div>
                 )}
@@ -631,8 +639,8 @@ export function ProfilePage() {
                             <Globe2 className="w-5 h-5" />
                         </div>
                         <div>
-                            <p className="text-xs font-bold text-gray-900">Langue / Language</p>
-                            <p className="text-[10px] text-gray-400">Interface de l'application</p>
+                            <p className="text-xs font-bold text-gray-900">{t('profile.language_title')}</p>
+                            <p className="text-[10px] text-gray-400">{t('profile.language_sub')}</p>
                         </div>
                     </div>
                     <div className="flex items-center bg-gray-100 p-1 rounded-xl">
@@ -640,7 +648,7 @@ export function ProfilePage() {
                             onClick={() => toggleLanguage('fr')}
                             className={cn(
                                 'px-3 py-1.5 rounded-lg text-xs font-bold transition-all',
-                                i18n.language === 'fr'
+                                lang === 'fr'
                                     ? 'bg-white text-gray-900 shadow-sm'
                                     : 'text-gray-400 hover:text-gray-700'
                             )}
@@ -651,7 +659,7 @@ export function ProfilePage() {
                             onClick={() => toggleLanguage('en')}
                             className={cn(
                                 'px-3 py-1.5 rounded-lg text-xs font-bold transition-all',
-                                i18n.language === 'en'
+                                lang === 'en'
                                     ? 'bg-white text-gray-900 shadow-sm'
                                     : 'text-gray-400 hover:text-gray-700'
                             )}
@@ -662,12 +670,12 @@ export function ProfilePage() {
                             onClick={() => toggleLanguage('pt')}
                             className={cn(
                                 'px-3 py-1.5 rounded-lg text-xs font-bold transition-all',
-                                i18n.language === 'pt'
+                                lang === 'pt'
                                     ? 'bg-white text-gray-900 shadow-sm'
                                     : 'text-gray-400 hover:text-gray-700'
                             )}
                         >
-                            🇵🇹 PT
+                            🇧🇷 PT
                         </button>
                     </div>
                 </div>
@@ -702,7 +710,7 @@ export function ProfilePage() {
                                         : 'bg-gray-100 text-gray-500'
                                 )}
                             >
-                                {effectiveBadges.includes(selectedBadge.id) ? '✓ Badge Obtenu' : '🔒 À Débloquer'}
+                                {effectiveBadges.includes(selectedBadge.id) ? t('profile.badge_obtained') : t('profile.badge_locked')}
                             </span>
 
                             <h3 className="text-xl font-serif font-black text-gray-900 mb-2">
@@ -714,7 +722,7 @@ export function ProfilePage() {
                             </p>
 
                             <div className="bg-gray-50 p-3 rounded-2xl border border-gray-100 text-[11px] text-gray-500 mb-4">
-                                <span className="font-bold text-gray-700">Comment l'obtenir :</span>{' '}
+                                <span className="font-bold text-gray-700">{t('profile.badge_how')}</span>{' '}
                                 {selectedBadge.hint}
                             </div>
 
@@ -722,14 +730,14 @@ export function ProfilePage() {
                                 onClick={() => setSelectedBadge(null)}
                                 className="w-full py-3 bg-gray-900 text-white rounded-xl text-xs font-bold hover:scale-105 active:scale-95 transition-all"
                             >
-                                Compris
+                                {t('profile.understood')}
                             </button>
                         </motion.div>
                     </div>
                 )}
             </AnimatePresence>
 
-            {/* Editing Modal/View Overlay style */}
+            {/* Editing Modal */}
             {isEditing && (
                 <div className="fixed inset-0 z-[100] bg-black/60 backdrop-blur-sm flex items-end justify-center">
                     <motion.div
@@ -738,7 +746,7 @@ export function ProfilePage() {
                         className="bg-white w-full max-w-lg rounded-t-[3rem] p-8 pb-12 shadow-2xl relative overflow-y-auto max-h-[90vh]"
                     >
                         <div className="flex justify-between items-center mb-8">
-                            <h2 className="text-2xl font-serif font-black text-gray-900">Mon Profil Chef</h2>
+                            <h2 className="text-2xl font-serif font-black text-gray-900">{t('profile.edit_title')}</h2>
                             <button
                                 onClick={() => setIsEditing(false)}
                                 className="p-2 bg-gray-50 rounded-full text-gray-400"
@@ -754,7 +762,7 @@ export function ProfilePage() {
                                     type="button"
                                     onClick={() => fileInputRef.current?.click()}
                                     className="relative group cursor-pointer"
-                                    title="Importer votre photo personnelle"
+                                    title={t('profile.upload_own_photo')}
                                 >
                                     <div className="w-24 h-24 rounded-[2rem] p-1 bg-gradient-to-br from-primary to-orange-400 overflow-hidden">
                                         <div className="w-full h-full rounded-[1.8rem] bg-white overflow-hidden">
@@ -782,7 +790,7 @@ export function ProfilePage() {
                                     className="inline-flex items-center gap-2 px-4 py-2 bg-orange-50 hover:bg-orange-100 text-primary border border-orange-200/80 rounded-xl text-xs font-bold transition-all active:scale-95"
                                 >
                                     <Upload className="w-3.5 h-3.5" />
-                                    Importer ma propre photo
+                                    {t('profile.upload_own_photo')}
                                 </button>
 
                                 {photoError && (
@@ -791,7 +799,7 @@ export function ProfilePage() {
 
                                 <div className="w-full">
                                     <p className="text-[10px] font-bold uppercase tracking-widest text-gray-400 mb-3 text-center">
-                                        Ou choisir un Avatar Chef
+                                        {t('profile.or_choose_avatar')}
                                     </p>
                                     <div className="grid grid-cols-4 gap-3 bg-gray-50 p-4 rounded-3xl border border-gray-100">
                                         {PRESET_AVATARS.map((av) => (
@@ -818,7 +826,7 @@ export function ProfilePage() {
                                 <div className="grid grid-cols-2 gap-3">
                                     <div className="space-y-1.5">
                                         <label className="text-[10px] font-bold uppercase tracking-widest text-gray-400 ml-2">
-                                            Prénom
+                                            {t('auth.first_name')}
                                         </label>
                                         <input
                                             value={editData.firstName}
@@ -829,7 +837,7 @@ export function ProfilePage() {
 
                                     <div className="space-y-1.5">
                                         <label className="text-[10px] font-bold uppercase tracking-widest text-gray-400 ml-2">
-                                            Nom
+                                            {t('auth.last_name')}
                                         </label>
                                         <input
                                             value={editData.lastName}
@@ -842,7 +850,7 @@ export function ProfilePage() {
                                 <div className="grid grid-cols-2 gap-3">
                                     <div className="space-y-1.5">
                                         <label className="text-[10px] font-bold uppercase tracking-widest text-gray-400 ml-2">
-                                            Âge
+                                            {t('auth.age')}
                                         </label>
                                         <input
                                             type="number"
@@ -850,14 +858,14 @@ export function ProfilePage() {
                                             max={110}
                                             value={editData.age}
                                             onChange={(e) => setEditData({ ...editData, age: e.target.value })}
-                                            placeholder="ex: 28"
+                                            placeholder="28"
                                             className="w-full bg-gray-50 border border-transparent focus:bg-white focus:border-primary/20 px-4 py-3.5 rounded-2xl outline-none transition-all font-bold text-sm"
                                         />
                                     </div>
 
                                     <div className="space-y-1.5">
                                         <label className="text-[10px] font-bold uppercase tracking-widest text-gray-400 ml-2">
-                                            Pays
+                                            {t('auth.country')}
                                         </label>
                                         <select
                                             value={editData.country}
@@ -876,20 +884,20 @@ export function ProfilePage() {
 
                                 <div className="space-y-2">
                                     <label className="text-[10px] font-bold uppercase tracking-widest text-gray-400 ml-2">
-                                        Ma Petite Bio
+                                        {t('profile.bio_label')}
                                     </label>
                                     <textarea
                                         rows={3}
                                         value={editData.bio}
                                         onChange={(e) => setEditData({ ...editData, bio: e.target.value })}
                                         className="w-full bg-gray-50 border border-transparent focus:bg-white focus:border-primary/20 px-6 py-4 rounded-2xl outline-none transition-all font-medium text-sm italic"
-                                        placeholder="Décrivez votre passion culinaire..."
+                                        placeholder={t('profile.bio_placeholder')}
                                     />
                                 </div>
 
                                 <div className="space-y-2">
                                     <label className="text-[10px] font-bold uppercase tracking-widest text-gray-400 ml-2">
-                                        Région Préférée
+                                        {t('profile.fav_region_label')}
                                     </label>
                                     <select
                                         value={editData.favoriteRegion}
@@ -911,7 +919,7 @@ export function ProfilePage() {
                                 className="w-full bg-gray-900 text-white py-5 rounded-[2rem] font-black shadow-2xl flex items-center justify-center gap-3 active:scale-95 transition-transform"
                             >
                                 <Check className="w-5 h-5" />
-                                Enregistrer les modifications
+                                {t('profile.save_changes')}
                             </button>
                         </div>
                     </motion.div>
