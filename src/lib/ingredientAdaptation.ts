@@ -336,68 +336,68 @@ export function getNaturalAntiCubeRecommendation(recipe: Recipe): NaturalBaseRec
             fr: {
                 baseName: "Condiment Marin & Émulsion d'Akpi",
                 benefit: 'Remplace les cubes crevette par de vraies écrevisses séchées, fretin et graines d’akpi torréfiées.',
-                sodiumReduction: '-65% de sodium vs cube industriel',
+                sodiumReduction: '-65% de sel vs cube industriel',
             },
             en: {
                 baseName: 'Marine Condiment & Akpi Emulsion',
                 benefit: 'Replaces shrimp cubes with real dried crayfish, smoked minnows, and roasted akpi seeds.',
-                sodiumReduction: '-65% sodium vs stock cube',
+                sodiumReduction: '-65% salt vs stock cube',
             },
             pt: {
                 baseName: 'Condimento Marinho & Emulsão de Akpi',
                 benefit: 'Substitui cubos de camarão por camarões secos reais, peixe defumado e sementes de akpi.',
-                sodiumReduction: '-65% sódio vs cubo pronto',
+                sodiumReduction: '-65% de sal vs cubo pronto',
             },
         },
         leafy: {
             fr: {
                 baseName: 'Tucupi Preto ou Cube Fumé au Poivre de Selim',
                 benefit: 'Profondeur umami 100% végétale issue de la réduction de manioc et d’épices fumées, zéro glutamate E621.',
-                sodiumReduction: '-60% de sodium vs bouillon classique',
+                sodiumReduction: '-60% de sel vs bouillon classique',
             },
             en: {
                 baseName: 'Tucupi Preto or Smoked Selim Pepper Base',
                 benefit: '100% plant-based umami depth from reduced cassava juice and smoked spices, zero MSG E621.',
-                sodiumReduction: '-60% sodium vs stock cube',
+                sodiumReduction: '-60% salt vs stock cube',
             },
             pt: {
                 baseName: 'Tucupi Preto ou Caldo Defumado de Selim',
                 benefit: 'Profundidade umami 100% vegetal vinda da redução de mandioca e especiarias, zero glutamato E621.',
-                sodiumReduction: '-60% sódio vs caldo pronto',
+                sodiumReduction: '-60% de sal vs caldo pronto',
             },
         },
         poultry: {
             fr: {
                 baseName: 'Base Naturelle Volaille & Curcuma (Sans Cube)',
                 benefit: 'Mélange doré d’herbes, ail rôti, curcuma et poivre blanc sans additifs chimiques.',
-                sodiumReduction: '-60% de sodium • 0 additif E621',
+                sodiumReduction: '-60% de sel • 0 additif E621',
             },
             en: {
                 baseName: 'Natural Poultry & Turmeric Base (Cube-Free)',
                 benefit: 'Golden blend of herbs, roasted garlic, turmeric, and white pepper with zero synthetic additives.',
-                sodiumReduction: '-60% sodium • 0 E621 additives',
+                sodiumReduction: '-60% salt • 0 E621 additives',
             },
             pt: {
                 baseName: 'Base Natural de Aves & Cúrcuma (Sem Caldo)',
                 benefit: 'Mistura dourada de ervas, alho assado, cúrcuma e pimenta branca sem aditivos químicos.',
-                sodiumReduction: '-60% sódio • 0 aditivos E621',
+                sodiumReduction: '-60% de sal • 0 aditivos E621',
             },
         },
         universal: {
             fr: {
                 baseName: "Poudre d'Or : Soumbala (Afintin) & Kuli-Kuli",
                 benefit: 'Protéines fermentées de néré, arachide déshuilée et curcuma activé pour un goût corsé authentique.',
-                sodiumReduction: '-65% de sodium • 100% naturel',
+                sodiumReduction: '-65% de sel • 100% naturel',
             },
             en: {
                 baseName: 'Golden Powder: Soumbala (Afintin) & Kuli-Kuli',
                 benefit: 'Fermented locust bean proteins, defatted peanut cake, and activated turmeric for bold natural flavor.',
-                sodiumReduction: '-65% sodium • 100% natural',
+                sodiumReduction: '-65% salt • 100% natural',
             },
             pt: {
                 baseName: 'Pó de Ouro: Soumbala (Afintin) & Kuli-Kuli',
                 benefit: 'Proteínas fermentadas de néré, amendoim torrado e cúrcuma ativada para sabor autêntico.',
-                sodiumReduction: '-65% sódio • 100% natural',
+                sodiumReduction: '-65% de sal • 100% natural',
             },
         },
     };

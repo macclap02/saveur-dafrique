@@ -33,7 +33,7 @@ export function HealthySeasoningPage() {
             {
                 title: "Sauces Brunes & Ragoûts Profonds",
                 chemical: "Arôme Maggi liquide ou Cubes industriels",
-                chemicalDrawback: "Glutamate de synthèse E621, excès de sodium, colorant caramel ammoniacal.",
+                chemicalDrawback: "Glutamate de synthèse E621, excès de sel, colorant caramel ammoniacal.",
                 natural: "Tucupi Preto Ouest-Africain",
                 naturalBenefit: "Eau de pressage du manioc (attiéké/gari) réduite en mélasse noire 100% végétale. Zéro déchet, umami pur.",
                 recipeId: "base-naturel-tucupi-preto",
@@ -71,7 +71,7 @@ export function HealthySeasoningPage() {
             {
                 title: "Brown Sauces & Deep Stews",
                 chemical: "Liquid Maggi Aroma or Industrial Cubes",
-                chemicalDrawback: "Synthetic glutamate E621, excess sodium, ammonia caramel coloring.",
+                chemicalDrawback: "Synthetic glutamate E621, excess salt, ammonia caramel coloring.",
                 natural: "West African Tucupi Preto",
                 naturalBenefit: "Cassava press water (attiéké/gari) slowly reduced into 100% plant-based black molasses. Zero waste, pure umami.",
                 recipeId: "base-naturel-tucupi-preto",
@@ -109,7 +109,7 @@ export function HealthySeasoningPage() {
             {
                 title: "Molhos Escuros & Ensopados Profundos",
                 chemical: "Caldos líquidos ou cubos industriais",
-                chemicalDrawback: "Glutamato sintético E621, excesso de sódio, corante caramelo.",
+                chemicalDrawback: "Glutamato sintético E621, excesso de sal, corante caramelo.",
                 natural: "Tucupi Preto Oeste-Africano",
                 naturalBenefit: "Água da prensagem da mandioca reduzida em melaço negro 100% vegetal. Desperdício zero, umami puro.",
                 recipeId: "base-naturel-tucupi-preto",

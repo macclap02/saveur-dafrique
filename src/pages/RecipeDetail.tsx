@@ -5,7 +5,7 @@ import { useLocalizedRecipe } from '../lib/localizedData';
 import {
     ArrowLeft, Clock, Users, ChefHat, CheckCircle2, Circle, Play, Pause, RotateCcw, X,
     ChevronRight, ChevronLeft, Sparkles, Globe, Heart, Share2, Send, Trash2, Check,
-    Plus, Minus, ShoppingCart, Bookmark, FolderPlus, Bell, BookOpen, ChevronDown, PauseCircle,
+    ShoppingCart, Bookmark, FolderPlus, Bell, BookOpen, ChevronDown, PauseCircle,
     Leaf, ArrowLeftRight
 } from 'lucide-react';
 import { cn } from '../lib/utils';
@@ -44,10 +44,6 @@ export function RecipeDetail() {
     const { user, isAuthenticated, effectiveFavorites, toggleFavorite, markRecipeAsCooked, isRecipeCooked } = useAuth();
     const [checkedIngredients, setCheckedIngredients] = useState<Set<string>>(new Set());
 
-    // Portion scaler
-    const initialServings = recipe?.servings || 4;
-    const [servings, setServings] = useState(initialServings);
-
     // Collapsible historical anecdote
     const [showHistory, setShowHistory] = useState(false);
 
@@ -85,8 +81,7 @@ export function RecipeDetail() {
     useEffect(() => {
         if (!recipe) return;
 
-        // Reset servings & collapsible panels
-        setServings(recipe.servings || 4);
+        // Reset collapsible panels
         setShowHistory(false);
         setShowSubstitutions(false);
 
@@ -535,25 +530,7 @@ export function RecipeDetail() {
                             <Users className="w-6 h-6 text-primary" />
                         </div>
                         <span className="text-[10px] text-gray-400 font-bold uppercase tracking-widest">{t('recipe.servings')}</span>
-                        <div className="flex items-center gap-1.5 mt-0.5">
-                            <button
-                                type="button"
-                                onClick={() => setServings(s => Math.max(1, s - 1))}
-                                className="w-5 h-5 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700 flex items-center justify-center transition-all"
-                                aria-label="Moins de portions"
-                            >
-                                <Minus className="w-3 h-3" />
-                            </button>
-                            <span className="font-serif font-bold text-gray-900 min-w-5">{servings}</span>
-                            <button
-                                type="button"
-                                onClick={() => setServings(s => Math.min(16, s + 1))}
-                                className="w-5 h-5 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700 flex items-center justify-center transition-all"
-                                aria-label="Plus de portions"
-                            >
-                                <Plus className="w-3 h-3" />
-                            </button>
-                        </div>
+                        <span className="font-serif font-bold text-gray-900">{recipe.servings || 4} {t('common.persons')}</span>
                     </div>
 
                     <div className="flex flex-col items-center">
@@ -730,12 +707,6 @@ export function RecipeDetail() {
                             </span>
                         </div>
                     </div>
-
-                    {servings !== initialServings && (
-                        <p className="text-xs text-primary font-medium mb-3 italic">
-                            {t('recipe.servings_note', { servings, initial: initialServings })}
-                        </p>
-                    )}
 
                     {/* Smart Ingredient Controls: 100% Natural Anti-Cube + Country Substitutions */}
                     {(savory || substitutions.length > 0) && (
