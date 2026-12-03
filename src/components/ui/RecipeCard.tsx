@@ -7,9 +7,10 @@ import { cn } from '../../lib/utils';
 
 interface RecipeCardProps {
     recipe: Recipe;
+    reasonBadge?: string;
 }
 
-export function RecipeCard({ recipe }: RecipeCardProps) {
+export function RecipeCard({ recipe, reasonBadge }: RecipeCardProps) {
     const { toggleFavorite, effectiveFavorites } = useAuth();
     const isFavorite = effectiveFavorites?.includes(recipe.id);
 
@@ -46,6 +47,11 @@ export function RecipeCard({ recipe }: RecipeCardProps) {
                     </div>
 
                     <div className="p-5">
+                        {reasonBadge && (
+                            <span className="inline-block mb-2 px-2.5 py-0.5 rounded-full bg-orange-50 border border-orange-200/70 text-[10px] font-bold text-primary tracking-wide">
+                                ✨ {reasonBadge}
+                            </span>
+                        )}
                         <h3 className="text-xl font-serif font-bold text-gray-900 mb-2 group-hover:text-primary transition-colors leading-tight">
                             {recipe.title}
                         </h3>

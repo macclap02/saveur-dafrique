@@ -4,7 +4,8 @@ import { recipes } from '../data/recipes';
 import {
     ArrowLeft, Clock, Users, ChefHat, CheckCircle2, Circle, Play, Pause, RotateCcw, X,
     ChevronRight, ChevronLeft, Sparkles, Globe, Heart, Share2, Send, Trash2, Check,
-    Plus, Minus, ShoppingCart, Bookmark, FolderPlus, Bell, BookOpen, ChevronDown, PauseCircle
+    Plus, Minus, ShoppingCart, Bookmark, FolderPlus, Bell, BookOpen, ChevronDown, PauseCircle,
+    Leaf, ArrowLeftRight
 } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -18,6 +19,12 @@ import {
     clearPausedCookingSession,
     type PausedCookingSession
 } from '../lib/cookingSession';
+import {
+    isSavoryRecipe,
+    getNaturalAntiCubeRecommendation,
+    ingredientUsesIndustrialBouillon,
+    getSubstitutionsForRecipe
+} from '../lib/ingredientAdaptation';
 
 interface RecipeComment {
     id: string;
@@ -41,6 +48,12 @@ export function RecipeDetail() {
 
     // Collapsible historical anecdote
     const [showHistory, setShowHistory] = useState(false);
+
+    // Smart adaptation (Anti-Cube & Country Substitutions)
+    const [naturalMode, setNaturalMode] = useState<boolean>(() =>
+        Boolean(user?.diets?.some(d => d.toLowerCase().includes('naturel')))
+    );
+    const [showSubstitutions, setShowSubstitutions] = useState(false);
 
     // Toast notifications
     const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -70,9 +83,10 @@ export function RecipeDetail() {
     useEffect(() => {
         if (!recipe) return;
 
-        // Reset servings & history toggle
+        // Reset servings & collapsible panels
         setServings(recipe.servings || 4);
         setShowHistory(false);
+        setShowSubstitutions(false);
 
         // Check if there is a paused session for this recipe
         const existingPaused = getPausedCookingSession();
@@ -183,6 +197,10 @@ export function RecipeDetail() {
     }
 
     const isFavorite = effectiveFavorites.includes(recipe.id);
+    const savory = isSavoryRecipe(recipe);
+    const naturalRec = getNaturalAntiCubeRecommendation(recipe);
+    const activeCountry = user?.country || 'Diaspora / Europe';
+    const { substitutions, isLocalContext } = getSubstitutionsForRecipe(recipe, user?.country);
 
     function showToast(msg: string) {
         setToastMessage(msg);
@@ -233,8 +251,21 @@ export function RecipeDetail() {
     };
 
     const handleAddToShoppingList = () => {
-        const count = addIngredientsToShoppingList(recipe.title, recipe.id, recipe.ingredients);
-        showToast(`🛒 ${count} ingrédients ajoutés à votre liste de courses !`);
+        const adaptedIngredients = recipe.ingredients.map((ing) => {
+            if (naturalMode && savory && ingredientUsesIndustrialBouillon(ing.name)) {
+                return {
+                    name: `${naturalRec.baseName} (remplace : ${ing.name})`,
+                    quantity: ing.quantity,
+                };
+            }
+            return ing;
+        });
+        const count = addIngredientsToShoppingList(recipe.title, recipe.id, adaptedIngredients);
+        showToast(
+            naturalMode && savory
+                ? `🌿 ${count} ingrédients (version Sans Cube) ajoutés !`
+                : `🛒 ${count} ingrédients ajoutés à votre liste de courses !`
+        );
     };
 
     const handleToggleCollection = (colId: string) => {
@@ -667,9 +698,126 @@ export function RecipeDetail() {
                         </p>
                     )}
 
+                    {/* Smart Ingredient Controls: 100% Natural Anti-Cube + Country Substitutions */}
+                    {(savory || substitutions.length > 0) && (
+                        <div className="mb-4 space-y-2.5">
+                            <div className="flex flex-wrap gap-2">
+                                {savory && (
+                                    <button
+                                        type="button"
+                                        onClick={() => setNaturalMode((v) => !v)}
+                                        className={cn(
+                                            "inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border transition-all active:scale-95",
+                                            naturalMode
+                                                ? "bg-emerald-600 text-white border-emerald-600 shadow-sm shadow-emerald-600/20"
+                                                : "bg-emerald-50/70 text-emerald-900 border-emerald-200/80 hover:bg-emerald-100/70"
+                                        )}
+                                    >
+                                        <Leaf className="w-3.5 h-3.5" />
+                                        <span>100% Naturel (Sans Cube)</span>
+                                    </button>
+                                )}
+
+                                {substitutions.length > 0 && (
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowSubstitutions((v) => !v)}
+                                        className={cn(
+                                            "inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border transition-all active:scale-95",
+                                            showSubstitutions
+                                                ? "bg-gray-900 text-white border-gray-900 shadow-sm"
+                                                : "bg-gray-50 text-gray-800 border-gray-200 hover:bg-gray-100"
+                                        )}
+                                    >
+                                        <ArrowLeftRight className="w-3.5 h-3.5 text-primary" />
+                                        <span>
+                                            Équivalents ({activeCountry}) • {substitutions.length}
+                                        </span>
+                                    </button>
+                                )}
+                            </div>
+
+                            {/* Natural Anti-Cube Info Strip */}
+                            <AnimatePresence>
+                                {naturalMode && savory && (
+                                    <motion.div
+                                        initial={{ opacity: 0, height: 0 }}
+                                        animate={{ opacity: 1, height: 'auto' }}
+                                        exit={{ opacity: 0, height: 0 }}
+                                        className="overflow-hidden"
+                                    >
+                                        <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-950 text-xs space-y-1.5">
+                                            <div className="flex items-center justify-between gap-2">
+                                                <span className="font-bold flex items-center gap-1.5">
+                                                    <Leaf className="w-3.5 h-3.5 text-emerald-600" />
+                                                    Assaisonnement recommandé : {naturalRec.baseName}
+                                                </span>
+                                                <span className="px-2 py-0.5 bg-emerald-600 text-white text-[10px] font-bold rounded-full shrink-0">
+                                                    {naturalRec.sodiumReduction}
+                                                </span>
+                                            </div>
+                                            <p className="text-[11px] text-emerald-800 leading-relaxed">
+                                                {naturalRec.benefit}
+                                            </p>
+                                            <Link
+                                                to={`/recipe/${naturalRec.baseId}`}
+                                                className="inline-block text-[11px] font-bold text-emerald-700 hover:underline pt-0.5"
+                                            >
+                                                Voir la recette de cette base naturelle →
+                                            </Link>
+                                        </div>
+                                    </motion.div>
+                                )}
+                            </AnimatePresence>
+
+                            {/* Geo-Localized Ingredient Substitutions Panel */}
+                            <AnimatePresence>
+                                {showSubstitutions && substitutions.length > 0 && (
+                                    <motion.div
+                                        initial={{ opacity: 0, height: 0 }}
+                                        animate={{ opacity: 1, height: 'auto' }}
+                                        exit={{ opacity: 0, height: 0 }}
+                                        className="overflow-hidden"
+                                    >
+                                        <div className="p-4 rounded-2xl bg-orange-50/70 border border-orange-200/80 space-y-3">
+                                            <div className="flex items-center justify-between gap-2">
+                                                <p className="text-xs font-bold text-gray-900">
+                                                    🌍 Adaptations disponibles ({activeCountry})
+                                                </p>
+                                                {isLocalContext && (
+                                                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+                                                        Disponible localement
+                                                    </span>
+                                                )}
+                                            </div>
+                                            {isLocalContext && (
+                                                <p className="text-[11px] text-gray-600 italic">
+                                                    Dans votre pays ({activeCountry}), ces ingrédients sont disponibles au marché. Voici toutefois leurs équivalents si vous cuisinez à l'étranger :
+                                                </p>
+                                            )}
+                                            <div className="space-y-2.5">
+                                                {substitutions.map((sub) => (
+                                                    <div key={sub.keyTerm} className="bg-white p-3 rounded-xl border border-orange-100 text-xs">
+                                                        <p className="font-bold text-gray-900 mb-0.5">{sub.keyTerm}</p>
+                                                        <p className="text-primary font-semibold mb-1">
+                                                            → {sub.substitute}
+                                                        </p>
+                                                        <p className="text-[11px] text-gray-500">{sub.tip}</p>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    </motion.div>
+                                )}
+                            </AnimatePresence>
+                        </div>
+                    )}
+
                     <div className="space-y-2.5">
                         {recipe.ingredients.map((ing) => {
                             const isChecked = checkedIngredients.has(ing.name);
+                            const isBouillon = naturalMode && savory && ingredientUsesIndustrialBouillon(ing.name);
+                            const displayName = isBouillon ? naturalRec.baseName : ing.name;
                             return (
                                 <div
                                     key={ing.name}
@@ -678,18 +826,25 @@ export function RecipeDetail() {
                                         "flex items-center p-3 rounded-2xl border transition-all cursor-pointer",
                                         isChecked
                                             ? "bg-primary/5 border-primary/20 scale-98"
+                                            : isBouillon
+                                            ? "bg-emerald-50/50 border-emerald-200 hover:border-emerald-300"
                                             : "bg-white border-gray-100 hover:border-primary/30"
                                     )}
                                 >
-                                    <div className={cn("mr-3 transition-all duration-300", isChecked ? "text-primary rotate-0 scale-110" : "text-gray-200")}>
+                                    <div className={cn("mr-3 transition-all duration-300", isChecked ? "text-primary rotate-0 scale-110" : isBouillon ? "text-emerald-500" : "text-gray-200")}>
                                         {isChecked ? <CheckCircle2 className="w-5 h-5" /> : <Circle className="w-5 h-5" />}
                                     </div>
-                                    <div className="flex-1">
-                                        <span className={cn("font-medium text-gray-700 text-sm transition-colors", isChecked && "text-gray-400 line-through")}>
-                                            {ing.name}
+                                    <div className="flex-1 min-w-0">
+                                        <span className={cn("font-medium text-sm transition-colors", isBouillon ? "text-emerald-900 font-semibold" : "text-gray-700", isChecked && "text-gray-400 line-through")}>
+                                            {displayName}
                                         </span>
+                                        {isBouillon && (
+                                            <span className="block text-[10px] text-emerald-700 font-medium">
+                                                Remplace « {ing.name} » • 0 additif
+                                            </span>
+                                        )}
                                     </div>
-                                    <span className="text-xs text-gray-400 font-bold uppercase tracking-tight ml-2">
+                                    <span className="text-xs text-gray-400 font-bold uppercase tracking-tight ml-2 shrink-0">
                                         {ing.quantity}
                                     </span>
                                 </div>

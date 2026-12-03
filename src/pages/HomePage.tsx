@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { recipes } from '../data/recipes';
 import { getRecipesByCategory } from '../data/categories';
@@ -7,13 +7,21 @@ import { ThematicCarousel } from '../components/ui/ThematicCarousel';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { cn } from '../lib/utils';
+import { useAuth } from '../context/AuthContext';
+import { getPersonalizedRecommendations } from '../lib/recommendationEngine';
 
 export function HomePage() {
     const { t } = useTranslation();
     const navigate = useNavigate();
+    const { user, effectiveFavorites, effectiveCooked } = useAuth();
     const [searchQuery, setSearchQuery] = useState('');
     const [isFocused, setIsFocused] = useState(false);
     const inputRef = useRef<HTMLInputElement>(null);
+
+    const personalized = useMemo(
+        () => getPersonalizedRecommendations(recipes, user, effectiveFavorites, effectiveCooked, 10),
+        [user, effectiveFavorites, effectiveCooked]
+    );
 
     // Featured collections
     const classics = getRecipesByCategory('classics');
@@ -76,9 +84,17 @@ export function HomePage() {
                         <Sparkles className="w-5 h-5 text-primary fill-primary" />
                         {t('home.title')}
                     </h1>
-                    <div className="w-10 h-10 rounded-full bg-orange-100 flex items-center justify-center border border-orange-200">
-                        <Users className="w-5 h-5 text-primary" />
-                    </div>
+                    <Link
+                        to="/profile"
+                        aria-label="Mon profil Chef"
+                        className="w-10 h-10 rounded-full bg-orange-100 flex items-center justify-center border border-orange-200 overflow-hidden hover:scale-105 transition-transform"
+                    >
+                        {user?.avatar ? (
+                            <img src={user.avatar} alt={user.name} className="w-full h-full object-cover" />
+                        ) : (
+                            <Users className="w-5 h-5 text-primary" />
+                        )}
+                    </Link>
                 </div>
 
                 {/* Inline Search Bar (replaces Link) */}
@@ -266,6 +282,18 @@ export function HomePage() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.5 }}
             >
+                {/* Personalized Recommendations Carousel (First thing on arrival) */}
+                <div className="pt-5">
+                    <ThematicCarousel
+                        title="✨ Sélectionné pour vous"
+                        subtitle={personalized.subtitle}
+                        recipes={personalized.recipes}
+                        reasonsMap={personalized.reasons}
+                        viewAllLink="/profile"
+                        viewAllLabel="Affiner"
+                    />
+                </div>
+
                 {/* Mission / Intro Block */}
                 <div className="px-6 py-4">
                     <div className="bg-orange-50/80 rounded-[2rem] p-6 border border-orange-100 shadow-sm relative overflow-hidden">

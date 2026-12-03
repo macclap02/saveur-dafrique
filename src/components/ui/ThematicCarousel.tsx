@@ -10,9 +10,11 @@ interface ThematicCarouselProps {
     subtitle?: string;
     recipes: Recipe[];
     viewAllLink?: string;
+    viewAllLabel?: string;
+    reasonsMap?: Record<string, string>;
 }
 
-export function ThematicCarousel({ title, subtitle, recipes, viewAllLink }: ThematicCarouselProps) {
+export function ThematicCarousel({ title, subtitle, recipes, viewAllLink, viewAllLabel = 'Tout voir', reasonsMap }: ThematicCarouselProps) {
     const scrollRef = useRef<HTMLDivElement>(null);
 
     return (
@@ -31,9 +33,9 @@ export function ThematicCarousel({ title, subtitle, recipes, viewAllLink }: Them
                 {viewAllLink && (
                     <Link
                         to={viewAllLink}
-                        className="text-primary text-sm font-semibold flex items-center gap-0.5 hover:underline"
+                        className="text-primary text-sm font-semibold flex items-center gap-0.5 hover:underline shrink-0"
                     >
-                        Tout voir <ChevronRight className="w-4 h-4" />
+                        {viewAllLabel} <ChevronRight className="w-4 h-4" />
                     </Link>
                 )}
             </div>
@@ -52,7 +54,7 @@ export function ThematicCarousel({ title, subtitle, recipes, viewAllLink }: Them
                         transition={{ delay: index * 0.05 }}
                         viewport={{ once: true }}
                     >
-                        <RecipeCard recipe={recipe} />
+                        <RecipeCard recipe={recipe} reasonBadge={reasonsMap?.[recipe.id]} />
                     </motion.div>
                 ))}
             </div>
