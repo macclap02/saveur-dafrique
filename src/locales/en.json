@@ -222,7 +222,7 @@
     "create_btn": "Create notebook"
   },
   "search": {
-    "title": "Advanced Search",
+    "title": "Recipes",
     "subtitle": "Explore our culinary heritage to match your appetite",
     "placeholder": "Recipe, ingredient (cassava, peanut...), country...",
     "clear_search": "Clear",
@@ -406,6 +406,7 @@
     "type_grocery": "African Grocery",
     "type_restaurant": "African Restaurant",
     "official_badge": "Official Tonoo Partner",
+    "listed_badge": "Listed address",
     "directions": "Directions",
     "call": "Call",
     "distance_km": "{{km}} km",

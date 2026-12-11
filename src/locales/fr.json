@@ -222,7 +222,7 @@
     "create_btn": "Créer le carnet"
   },
   "search": {
-    "title": "Recherche Avancée",
+    "title": "Recettes",
     "subtitle": "Explorez notre patrimoine culinaire selon vos envies",
     "placeholder": "Recette, ingrédient (manioc, arachide...), pays...",
     "clear_search": "Effacer",
@@ -406,6 +406,7 @@
     "type_grocery": "Épicerie Africaine",
     "type_restaurant": "Restaurant Africain",
     "official_badge": "Partenaire Officiel Tonoo",
+    "listed_badge": "Adresse référencée",
     "directions": "Itinéraire",
     "call": "Appeler",
     "distance_km": "{{km}} km",

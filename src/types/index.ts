@@ -43,8 +43,8 @@ export interface Partner {
     address: string;
     lat: number;
     lng: number;
-    phone: string;
-    hours: string;
+    phone?: string;
+    hours?: string;
     description: string;
     specialties: string[];
     image: string;

@@ -222,7 +222,7 @@
     "create_btn": "Criar caderno"
   },
   "search": {
-    "title": "Busca Avançada",
+    "title": "Receitas",
     "subtitle": "Explore nosso patrimônio culinário de acordo com seu paladar",
     "placeholder": "Receita, ingrediente (mandioca, amendoim...), país...",
     "clear_search": "Limpar",
@@ -406,6 +406,7 @@
     "type_grocery": "Mercearia Africana",
     "type_restaurant": "Restaurante Africano",
     "official_badge": "Parceiro Oficial Tonoo",
+    "listed_badge": "Endereço listado",
     "directions": "Rotas",
     "call": "Ligar",
     "distance_km": "{{km}} km",

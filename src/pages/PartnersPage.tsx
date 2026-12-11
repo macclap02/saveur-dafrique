@@ -18,6 +18,7 @@ import {
     ExternalLink,
 } from 'lucide-react';
 import { partners, getDistanceKm } from '../data/partners';
+import { trackPartnerEvent, trackPartnerImpressions } from '../lib/partnerAnalytics';
 import type { Partner, PartnerType } from '../types';
 import { cn } from '../lib/utils';
 
@@ -28,7 +29,7 @@ interface UserCoords {
     lng: number;
 }
 
-const QUICK_CITIES = ['Paris', 'Lyon', 'Bruxelles', 'Montréal', 'Cotonou'];
+const QUICK_CITIES = ['Paris', 'Lyon', 'Lille', 'Angers', 'Dijon', 'Bourges', 'Rennes'];
 
 const normalizeText = (value: string) =>
     value
@@ -142,10 +143,20 @@ export function PartnersPage() {
 
         if (userCoords) {
             matches.sort((a, b) => (a.distanceKm ?? Infinity) - (b.distanceKm ?? Infinity));
+        } else {
+            // Put official paying partners first, then keep natural order
+            matches.sort((a, b) => Number(b.partner.isOfficialPartner) - Number(a.partner.isOfficialPartner));
         }
 
         return matches;
     }, [activeFilter, query, userCoords]);
+
+    // Track impressions for displayed establishments (1x per session per venue)
+    useEffect(() => {
+        if (filteredPartners.length > 0) {
+            trackPartnerImpressions(filteredPartners.map((m) => m.partner.id));
+        }
+    }, [filteredPartners]);
 
     const counts = useMemo(() => {
         const groceries = partners.filter((p) => p.type === 'grocery').length;
@@ -154,18 +165,7 @@ export function PartnersPage() {
     }, []);
 
     const trackPartnerClick = (partner: Partner, action: 'directions' | 'call') => {
-        try {
-            const key = 'tonoo_partner_clicks';
-            const existing = JSON.parse(localStorage.getItem(key) || '[]');
-            existing.push({
-                partnerId: partner.id,
-                action,
-                at: new Date().toISOString(),
-            });
-            localStorage.setItem(key, JSON.stringify(existing.slice(-200)));
-        } catch {
-            // Ignore storage errors
-        }
+        trackPartnerEvent(partner.id, action);
     };
 
     const handleLeadSubmit = (e: React.FormEvent) => {
@@ -379,7 +379,7 @@ export function PartnersPage() {
                                 >
                                     <div className="relative h-40 bg-gray-900">
                                         <img
-                                            src={partner.image}
+                                            src={encodeURI(partner.image)}
                                             alt={partner.name}
                                             className="w-full h-full object-cover opacity-90"
                                         />
@@ -387,10 +387,17 @@ export function PartnersPage() {
 
                                         {/* Top badges */}
                                         <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2">
-                                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-gray-900/90 backdrop-blur-md text-amber-300 text-[10px] font-bold border border-amber-400/30">
-                                                <Award className="w-3 h-3" />
-                                                {partner.tonooBadge || t('partners.official_badge')}
-                                            </span>
+                                            {partner.isOfficialPartner ? (
+                                                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-gray-900/90 backdrop-blur-md text-amber-300 text-[10px] font-bold border border-amber-400/30">
+                                                    <Award className="w-3 h-3" />
+                                                    {partner.tonooBadge || t('partners.official_badge')}
+                                                </span>
+                                            ) : (
+                                                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-black/55 backdrop-blur-md text-white/85 text-[10px] font-semibold border border-white/15">
+                                                    <MapPin className="w-3 h-3 text-amber-300" />
+                                                    {t('partners.listed_badge')}
+                                                </span>
+                                            )}
                                             <span
                                                 className={cn(
                                                     'inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold backdrop-blur-md',
@@ -456,14 +463,16 @@ export function PartnersPage() {
                                                 <MapPin className="w-3.5 h-3.5 text-gray-400 shrink-0" />
                                                 <span>{partner.address}</span>
                                             </p>
-                                            <p className="flex items-center gap-2">
-                                                <Clock className="w-3.5 h-3.5 text-gray-400 shrink-0" />
-                                                <span>{partner.hours}</span>
-                                            </p>
+                                            {partner.hours && (
+                                                <p className="flex items-center gap-2">
+                                                    <Clock className="w-3.5 h-3.5 text-gray-400 shrink-0" />
+                                                    <span>{partner.hours}</span>
+                                                </p>
+                                            )}
                                         </div>
 
                                         {/* Actions */}
-                                        <div className="grid grid-cols-2 gap-2 pt-2">
+                                        <div className={cn('grid gap-2 pt-2', partner.phone ? 'grid-cols-2' : 'grid-cols-1')}>
                                             <a
                                                 href={mapsUrl}
                                                 target="_blank"
@@ -475,14 +484,16 @@ export function PartnersPage() {
                                                 <span>{t('partners.directions')}</span>
                                                 <ExternalLink className="w-3 h-3 opacity-80" />
                                             </a>
-                                            <a
-                                                href={`tel:${partner.phone.replace(/\s+/g, '')}`}
-                                                onClick={() => trackPartnerClick(partner, 'call')}
-                                                className="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-800 text-xs font-bold transition-colors"
-                                            >
-                                                <Phone className="w-3.5 h-3.5 text-primary" />
-                                                <span>{t('partners.call')}</span>
-                                            </a>
+                                            {partner.phone && (
+                                                <a
+                                                    href={`tel:${partner.phone.replace(/\s+/g, '')}`}
+                                                    onClick={() => trackPartnerClick(partner, 'call')}
+                                                    className="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-800 text-xs font-bold transition-colors"
+                                                >
+                                                    <Phone className="w-3.5 h-3.5 text-primary" />
+                                                    <span>{t('partners.call')}</span>
+                                                </a>
+                                            )}
                                         </div>
                                     </div>
                                 </motion.article>
