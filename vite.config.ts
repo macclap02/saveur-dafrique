@@ -8,13 +8,13 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'masked-icon.svg'],
+      includeAssets: ['tonoo-icon.png', 'tonoo-logo.png', 'apple-touch-icon.png'],
       manifest: {
-        name: 'Saveurs d\'Afrique',
-        short_name: 'Saveurs',
-        description: 'Explorez la richesse culinaire de l\'Afrique',
-        theme_color: '#ea580c', // orange-600
-        background_color: '#ffffff',
+        name: 'Tonoo',
+        short_name: 'Tonoo',
+        description: "L'héritage culinaire d'Afrique à travers les continents",
+        theme_color: '#181A1E',
+        background_color: '#181A1E',
         display: 'standalone',
         icons: [
           {

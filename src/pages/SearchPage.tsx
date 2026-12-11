@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { RecipeCard } from '../components/ui/RecipeCard';
 import {
@@ -10,7 +10,8 @@ import {
     Globe2,
     Flame,
     Clock,
-    Sparkles
+    Sparkles,
+    ChevronDown
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -23,25 +24,60 @@ import {
     matchesComposition,
     matchesDuration,
     matchesDifficulty,
-    matchesQuery
+    rankSearchResults
 } from '../utils/recipeClassification';
 
 export function SearchPage() {
     const { t } = useTranslation();
     const [searchParams] = useSearchParams();
     const localizedRecipes = useLocalizedRecipes();
+    const searchInputRef = useRef<HTMLInputElement>(null);
 
     const [searchQuery, setSearchQuery] = useState(() => searchParams.get('q') || '');
     const [selectedRegion, setSelectedRegion] = useState<string | null>(null);
     const [selectedDifficulty, setSelectedDifficulty] = useState<DifficultyFilter>('all');
     const [selectedComposition, setSelectedComposition] = useState<CompositionFilter>('all');
     const [selectedDuration, setSelectedDuration] = useState<DurationFilter>('all');
-    const [isFiltersOpen, setIsFiltersOpen] = useState(true);
+    const [isFiltersOpen, setIsFiltersOpen] = useState(() => !(searchParams.get('q') || '').trim());
+
+    const activeFilterCount =
+        (selectedRegion ? 1 : 0) +
+        (selectedDifficulty !== 'all' ? 1 : 0) +
+        (selectedComposition !== 'all' ? 1 : 0) +
+        (selectedDuration !== 'all' ? 1 : 0);
+
+    const isTyping = searchQuery.trim().length > 0;
+    const hasActiveFilters = isTyping || activeFilterCount > 0;
 
     useEffect(() => {
         const q = searchParams.get('q');
-        if (q) setSearchQuery(q);
+        if (q) {
+            setSearchQuery(q);
+            setIsFiltersOpen(false);
+        }
     }, [searchParams]);
+
+    const handleSearchChange = (value: string) => {
+        const wasEmpty = searchQuery.trim().length === 0;
+        const isNowNonEmpty = value.trim().length > 0;
+        setSearchQuery(value);
+
+        // Dès qu'on commence à taper, replier les filtres dans le menu déroulant
+        if (isNowNonEmpty && isFiltersOpen) {
+            setIsFiltersOpen(false);
+        } else if (!isNowNonEmpty && !wasEmpty && activeFilterCount === 0) {
+            // Si on efface totalement la recherche sans filtre actif, réafficher les filtres
+            setIsFiltersOpen(true);
+        }
+    };
+
+    const handleClearSearch = () => {
+        setSearchQuery('');
+        if (activeFilterCount === 0) {
+            setIsFiltersOpen(true);
+        }
+        searchInputRef.current?.focus();
+    };
 
     const regions = [
         { id: 'Afrique', label: t('regions.Afrique'), icon: '🌍' },
@@ -75,26 +111,19 @@ export function SearchPage() {
         { id: 'slow', label: t('search.slow_time', 'Mijoté (> 1h)'), icon: '🍲' }
     ];
 
-    // Filter recipes
-    const filteredRecipes = useMemo(() => {
-        return localizedRecipes.filter((recipe) => {
-            const matchesText = matchesQuery(recipe, searchQuery);
+    // Apply facet filters first, then rank direct matches + related recipes
+    const { directMatches, relatedRecipes } = useMemo(() => {
+        const facetFiltered = localizedRecipes.filter((recipe) => {
             const matchesReg = !selectedRegion || recipe.region === selectedRegion;
             const matchesDiff = matchesDifficulty(recipe, selectedDifficulty);
             const matchesComp = matchesComposition(recipe, selectedComposition);
             const matchesDur = matchesDuration(recipe, selectedDuration);
 
-            return matchesText && matchesReg && matchesDiff && matchesComp && matchesDur;
+            return matchesReg && matchesDiff && matchesComp && matchesDur;
         });
+
+        return rankSearchResults(facetFiltered, searchQuery);
     }, [localizedRecipes, searchQuery, selectedRegion, selectedDifficulty, selectedComposition, selectedDuration]);
-
-    const activeFilterCount =
-        (selectedRegion ? 1 : 0) +
-        (selectedDifficulty !== 'all' ? 1 : 0) +
-        (selectedComposition !== 'all' ? 1 : 0) +
-        (selectedDuration !== 'all' ? 1 : 0);
-
-    const hasActiveFilters = searchQuery !== '' || activeFilterCount > 0;
 
     const clearFilters = () => {
         setSearchQuery('');
@@ -102,57 +131,78 @@ export function SearchPage() {
         setSelectedDifficulty('all');
         setSelectedComposition('all');
         setSelectedDuration('all');
+        setIsFiltersOpen(true);
     };
 
     return (
         <div className="p-4 max-w-lg mx-auto pb-32">
-            {/* Header */}
-            <header className="mb-5 mt-2">
-                <div className="flex items-center justify-between">
-                    <div>
-                        <h1 className="text-2xl font-serif font-bold text-gray-900 flex items-center gap-2">
-                            <Sparkles className="w-5 h-5 text-primary" />
-                            {t('search.title', 'Recherche Avancée')}
+            {/* Header (compact when typing so results are immediately visible) */}
+            <header className={cn('transition-all duration-200', isTyping ? 'mb-2.5 mt-1' : 'mb-4 mt-2')}>
+                <div className="flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                        <h1 className={cn(
+                            'font-serif font-bold text-gray-900 flex items-center gap-2 transition-all',
+                            isTyping ? 'text-lg' : 'text-2xl'
+                        )}>
+                            <Sparkles className={cn('text-primary shrink-0', isTyping ? 'w-4 h-4' : 'w-5 h-5')} />
+                            <span className="truncate">{t('search.title', 'Recherche Avancée')}</span>
                         </h1>
-                        <p className="text-gray-500 text-xs mt-0.5">
-                            {t('search.subtitle', 'Explorez notre patrimoine culinaire selon vos envies')}
-                        </p>
+                        {!isTyping && (
+                            <p className="text-gray-500 text-xs mt-0.5">
+                                {t('search.subtitle', 'Explorez notre patrimoine culinaire selon vos envies')}
+                            </p>
+                        )}
                     </div>
 
                     <button
+                        type="button"
                         onClick={() => setIsFiltersOpen(!isFiltersOpen)}
+                        aria-expanded={isFiltersOpen}
                         className={cn(
-                            'p-2.5 rounded-2xl border transition-all flex items-center gap-1.5 text-xs font-bold',
+                            'px-3 py-2 rounded-2xl border transition-all flex items-center gap-1.5 text-xs font-bold shrink-0',
                             activeFilterCount > 0
                                 ? 'bg-primary text-white border-primary shadow-sm shadow-primary/20'
-                                : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'
+                                : isFiltersOpen
+                                    ? 'bg-orange-50 text-primary border-orange-200'
+                                    : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'
                         )}
-                        aria-label="Toggle filters"
+                        aria-label={isFiltersOpen ? t('search.filters_dropdown_hide', 'Masquer les filtres') : t('search.filters_dropdown_show', 'Afficher les filtres')}
                     >
-                        <SlidersHorizontal className="w-4 h-4" />
-                        <span className="hidden sm:inline">{t('search.filters', 'Filtres')}</span>
+                        <SlidersHorizontal className="w-3.5 h-3.5" />
+                        <span>{t('search.filters', 'Filtres')}</span>
                         {activeFilterCount > 0 && (
-                            <span className="w-5 h-5 rounded-full bg-white text-primary text-[11px] font-black flex items-center justify-center">
+                            <span className="w-4 h-4 rounded-full bg-white text-primary text-[10px] font-black flex items-center justify-center">
                                 {activeFilterCount}
                             </span>
                         )}
+                        <ChevronDown
+                            className={cn(
+                                'w-3.5 h-3.5 transition-transform duration-200',
+                                isFiltersOpen && 'rotate-180'
+                            )}
+                        />
                     </button>
                 </div>
             </header>
 
             {/* Search Input Bar */}
-            <div className="mb-4 relative">
-                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+            <div className="mb-3 relative">
+                <Search className={cn(
+                    'absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 transition-colors',
+                    isTyping ? 'text-primary' : 'text-gray-400'
+                )} />
                 <input
+                    ref={searchInputRef}
                     type="text"
                     placeholder={t('search.placeholder', 'Recette, ingrédient (manioc, arachide...), pays...')}
                     value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
+                    onChange={(e) => handleSearchChange(e.target.value)}
                     className="w-full pl-10 pr-10 py-3 bg-white border border-gray-200 rounded-2xl text-sm placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary shadow-sm transition-all"
                 />
                 {searchQuery && (
                     <button
-                        onClick={() => setSearchQuery('')}
+                        type="button"
+                        onClick={handleClearSearch}
                         className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors"
                         title={t('search.clear_search', 'Effacer')}
                     >
@@ -303,9 +353,9 @@ export function SearchPage() {
                 )}
             </AnimatePresence>
 
-            {/* Active Filters Chips Bar */}
-            {hasActiveFilters && (
-                <div className="mb-4 bg-orange-50/70 border border-orange-100 rounded-2xl p-3 flex flex-wrap items-center gap-2">
+            {/* Active Filters Chips Bar (shown only for facet filters so typing stays compact) */}
+            {activeFilterCount > 0 && (
+                <div className="mb-3 bg-orange-50/70 border border-orange-100 rounded-2xl p-2.5 flex flex-wrap items-center gap-2">
                     <span className="text-[11px] font-bold text-primary uppercase tracking-wider">
                         {t('search.active_filters', 'Filtres actifs :')}
                     </span>
@@ -359,16 +409,6 @@ export function SearchPage() {
                         </button>
                     )}
 
-                    {searchQuery && (
-                        <button
-                            onClick={() => setSearchQuery('')}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 bg-white border border-orange-200 rounded-lg text-xs font-semibold text-gray-700 shadow-2xs hover:bg-orange-100 transition-colors"
-                        >
-                            <span>"{searchQuery}"</span>
-                            <X className="w-3 h-3 text-gray-400 hover:text-gray-700" />
-                        </button>
-                    )}
-
                     <button
                         onClick={clearFilters}
                         className="ml-auto inline-flex items-center gap-1 text-[11px] font-bold text-primary hover:underline transition-all"
@@ -380,29 +420,62 @@ export function SearchPage() {
             )}
 
             {/* Results Count Summary */}
-            <div className="flex items-center justify-between mb-4 px-1">
-                <p className="text-xs font-medium text-gray-500">
-                    {filteredRecipes.length <= 1
-                        ? t('search.results_count_one', { count: filteredRecipes.length })
-                        : t('search.results_count_other', { count: filteredRecipes.length })}
+            <div className="flex items-center justify-between mb-3 px-1">
+                <p className="text-xs font-semibold text-gray-600">
+                    {isTyping ? (
+                        <>
+                            {t('search.direct_matches_title', { query: searchQuery.trim() })}
+                            <span className="text-gray-400 font-normal ml-1.5">
+                                ({directMatches.length <= 1
+                                    ? t('search.results_count_one', { count: directMatches.length })
+                                    : t('search.results_count_other', { count: directMatches.length })})
+                            </span>
+                        </>
+                    ) : directMatches.length <= 1 ? (
+                        t('search.results_count_one', { count: directMatches.length })
+                    ) : (
+                        t('search.results_count_other', { count: directMatches.length })
+                    )}
                 </p>
                 {hasActiveFilters && (
                     <button
                         onClick={clearFilters}
-                        className="text-xs text-primary font-bold hover:underline"
+                        className="text-xs text-primary font-bold hover:underline shrink-0"
                     >
                         {t('search.reset_filters', 'Réinitialiser')}
                     </button>
                 )}
             </div>
 
-            {/* Recipe Cards List */}
-            {filteredRecipes.length > 0 ? (
-                <div className="grid grid-cols-1 gap-5">
-                    {filteredRecipes.map((recipe) => (
-                        <RecipeCard key={recipe.id} recipe={recipe} />
-                    ))}
-                </div>
+            {/* Recipe Cards List — Direct Matches First */}
+            {directMatches.length > 0 ? (
+                <>
+                    <div className="grid grid-cols-1 gap-5">
+                        {directMatches.map((recipe) => (
+                            <RecipeCard key={recipe.id} recipe={recipe} />
+                        ))}
+                    </div>
+
+                    {/* Related Recipes Section */}
+                    {isTyping && relatedRecipes.length > 0 && (
+                        <section className="mt-8 pt-6 border-t border-gray-200/80">
+                            <div className="mb-4 px-1">
+                                <h2 className="text-base font-serif font-bold text-gray-900 flex items-center gap-1.5">
+                                    <Sparkles className="w-4 h-4 text-primary" />
+                                    {t('search.related_title', 'Recettes liées & similaires')}
+                                </h2>
+                                <p className="text-xs text-gray-500 mt-0.5">
+                                    {t('search.related_subtitle', 'Dans le même esprit culinaire ou la même région')}
+                                </p>
+                            </div>
+                            <div className="grid grid-cols-1 gap-5">
+                                {relatedRecipes.map((recipe) => (
+                                    <RecipeCard key={recipe.id} recipe={recipe} />
+                                ))}
+                            </div>
+                        </section>
+                    )}
+                </>
             ) : (
                 <div className="text-center py-12 px-4 bg-white rounded-3xl border border-gray-100 shadow-sm">
                     <div className="w-16 h-16 bg-orange-50 text-primary rounded-full flex items-center justify-center mx-auto mb-4">

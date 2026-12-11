@@ -4,7 +4,8 @@ export const recipes: Recipe[] = [
     {
         id: 'jollof-rice',
         title: 'Jollof Rice',
-        origin: 'Nigeria / Ghana',
+        origin: "Sénégambie & Afrique de l'Ouest",
+        aliases: ["Riz Wolof","Benachin","Riz au gras"],
         region: 'Afrique',
         image: '/images/jollof.png',
         prepTime: 30,
@@ -114,7 +115,8 @@ export const recipes: Recipe[] = [
     {
         id: 'mafe',
         title: 'Mafé',
-        origin: 'Mali / Sénégal',
+        origin: "Afrique de l'Ouest (Espace Mandingue)",
+        aliases: ["Tiguadèguèna","Domoda","Kansiyé","Sauce Arachide"],
         region: 'Afrique',
         image: '/images/mafe-poulet.webp',
         prepTime: 25,
@@ -380,7 +382,8 @@ export const recipes: Recipe[] = [
     {
         id: 'saka-saka',
         title: 'Saka Saka (Pondu)',
-        origin: 'Congo',
+        origin: "Bassin du Congo",
+        aliases: ["Pondu","Kizaka","Feuilles de manioc"],
         region: 'Afrique',
         image: '/images/saka saka pondu.webp',
         prepTime: 40,
@@ -429,6 +432,7 @@ export const recipes: Recipe[] = [
         id: 'alloco',
         title: 'Alloco',
         origin: 'Côte d\'Ivoire',
+        aliases: ["Dodo","Kelewele","Makemba","Banane plantain frite"],
         region: 'Afrique',
         image: '/images/alloco.webp',
         prepTime: 10,
@@ -475,7 +479,8 @@ export const recipes: Recipe[] = [
     {
         id: 'egusi-soup',
         title: 'Egusi Soup',
-        origin: 'Nigeria',
+        origin: "Afrique de l'Ouest & Centrale",
+        aliases: ["Sauce Pistache","Agushie","Goussi","Nnam Ngond"],
         region: 'Afrique',
         image: '/images/egusi soup.webp',
         prepTime: 25,
@@ -530,7 +535,7 @@ export const recipes: Recipe[] = [
     {
         id: 'sauce-gombo',
         title: 'Sauce Gombo (Okra Soup)',
-        origin: 'West Africa',
+        origin: "Afrique de l'Ouest",
         region: 'Afrique',
         image: '/images/sauce-gombo.webp',
         prepTime: 20,
@@ -629,7 +634,7 @@ export const recipes: Recipe[] = [
     {
         id: 'moambe-chicken',
         title: 'Poulet à la Moambe',
-        origin: 'Congo',
+        origin: "RD Congo / Congo-Brazzaville",
         region: 'Afrique',
         image: '/images/poulet-a-la-moambe.webp',
         prepTime: 25,
@@ -820,7 +825,7 @@ export const recipes: Recipe[] = [
         {
         id: 'pepe-soup',
         title: "Pepe Soup",
-        origin: "West Africa",
+        origin: "Afrique de l'Ouest",
         region: "Afrique",
         image: "/images/pepe soup.webp",
         prepTime: 15,
@@ -911,7 +916,7 @@ export const recipes: Recipe[] = [
         {
         id: 'liboke',
         title: "Liboke",
-        origin: "Congo",
+        origin: "RD Congo / Congo-Brazzaville",
         region: "Afrique",
         image: "/images/Liboke.webp",
         prepTime: 25,
@@ -2009,7 +2014,7 @@ export const recipes: Recipe[] = [
     {
         id: 'base-naturel-marin-akpi',
         title: 'Condiment Marin & Émulsion d\'Akpi',
-        origin: 'Côte d\'Ivoire / Cameroun / Golfe de Guinée',
+        origin: "Golfe de Guinée",
         region: 'Afrique',
         image: '/images/condiment-marin-akpi.webp',
         prepTime: 20,
@@ -2623,7 +2628,7 @@ export const recipes: Recipe[] = [
     {
         id: "sukuma-wiki",
         title: "Sukuma Wiki",
-        origin: "Kenya / Tanzanie / Ouganda",
+        origin: "Afrique de l'Est",
         region: "Afrique",
         image: "/images/sukuma wiki.jpg",
         prepTime: 20,
@@ -3119,7 +3124,7 @@ export const recipes: Recipe[] = [
     {
         id: "couscous-fonio-royal",
         title: "Couscous de Fonio Royal",
-        origin: "Mali / Guinée / Sénégal (Empire Mandingue)",
+        origin: "Afrique de l'Ouest (Empire Mandingue)",
         region: "Afrique",
         image: "/images/Couscous de Fonio Royal.jpg",
         prepTime: 30,
@@ -3370,7 +3375,7 @@ export const recipes: Recipe[] = [
     {
         id: "moi-moi",
         title: "Moi-Moi",
-        origin: "Nigéria",
+        origin: "Nigeria",
         region: "Afrique",
         image: "/images/moi moi.jpg",
         prepTime: 45,
@@ -3586,7 +3591,7 @@ export const recipes: Recipe[] = [
     {
         id: "placali-sauce-kpala",
         title: "Placali & Sauce Kpala (Adémé)",
-        origin: "Côte d'Ivoire / Bénin / Togo",
+        origin: "Golfe de Guinée",
         region: "Afrique",
         image: "/images/plakali ademe.jpg",
         prepTime: 30,
@@ -4494,7 +4499,8 @@ export const recipes: Recipe[] = [
     {
         id: "suya-chanchanga",
         title: "Suya & Chanchanga",
-        origin: "Nigéria / Cameroun",
+        origin: "Afrique de l'Ouest & Centrale",
+        aliases: ["Kyinkyinga","Tsire","Brochettes Suya"],
         region: "Afrique",
         image: "/images/suya-chanchanga.webp",
         prepTime: 30,
@@ -4573,7 +4579,8 @@ export const recipes: Recipe[] = [
     {
         id: 'puff-puff',
         title: 'Puff-Puff',
-        origin: 'Nigéria / Cameroun',
+        origin: "Afrique de l'Ouest & Centrale",
+        aliases: ["Bofrot","Gbofloto","Mikate","Botokoin","Kala"],
         region: 'Afrique',
         image: '/images/puff-puff.jpg',
         prepTime: 15,
@@ -4613,7 +4620,7 @@ export const recipes: Recipe[] = [
     {
         id: 'chin-chin',
         title: 'Chin-Chin',
-        origin: 'Nigéria',
+        origin: "Nigeria",
         region: 'Afrique',
         image: '/images/Chin-Chin Atchomon.png',
         prepTime: 30,
@@ -4763,7 +4770,8 @@ export const recipes: Recipe[] = [
     {
         id: 'thiakry',
         title: 'Thiakry',
-        origin: 'Sénégal',
+        origin: "Afrique de l'Ouest",
+        aliases: ["Dèguè","Dégué","Chakery"],
         region: 'Afrique',
         image: '/images/thiakry.jpg',
         prepTime: 15,
@@ -5241,7 +5249,7 @@ export const recipes: Recipe[] = [
     {
         id: "rougail-morue",
         title: "Rougail Morue",
-        origin: "La Réunion",
+        origin: "La Réunion / Maurice",
         region: "Océan Indien",
         aliases: ["rougaille morue","rougay mori","morue safranee","rougail piment"],
         image: "/images/rougail-morue.webp",
@@ -6338,7 +6346,7 @@ export const recipes: Recipe[] = [
     },
     {
         id: "arepa",
-        title: "Arepa Afro-Colombienne",
+        title: "Arepa",
         origin: "Colombie / Venezuela",
         region: "Caraïbes et Antilles",
         image: "/images/arepa.avif",
@@ -6528,7 +6536,7 @@ export const recipes: Recipe[] = [
     {
         id: "johnny-cake",
         title: "Johnny Cake Caraïbéen",
-        origin: "Bahamas / Jamaïque / Saint-Martin",
+        origin: "Caraïbes",
         region: "Caraïbes et Antilles",
         image: "/images/johnny cake.jpg",
         prepTime: 15,
@@ -6548,8 +6556,8 @@ export const recipes: Recipe[] = [
     },
     {
         id: "man-tindjan",
-        title: "Man Tindjan (Sauce Légumes du Bénin)",
-        origin: "Bénin",
+        title: "Man Tindjan (Sauce Légumes)",
+        origin: "Bénin / Togo",
         region: "Afrique",
         image: "/images/man tindjan.jpeg",
         prepTime: 30,
@@ -6669,8 +6677,8 @@ export const recipes: Recipe[] = [
     },
     {
         id: "akpan",
-        title: "Akpan Glacé (Yaourt Végétal du Bénin)",
-        origin: "Bénin",
+        title: "Akpan Glacé (Yaourt Végétal)",
+        origin: "Bénin / Togo",
         region: "Afrique",
         image: "/images/akpan glacé.jpg",
         prepTime: 15,

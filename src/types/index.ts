@@ -30,3 +30,24 @@ export interface Recipe {
     tags?: ('viande' | 'volaille' | 'poisson-fruits-de-mer' | 'vegetarien' | 'vegan' | 'grillades' | 'sucre')[];
     aliases?: string[]; // Regional names and cultural equivalents (e.g., Atassi, Ayimolou, Agoun)
 }
+
+export type PartnerType = 'grocery' | 'restaurant';
+
+export interface Partner {
+    id: string;
+    name: string;
+    type: PartnerType;
+    city: string;
+    country: string;
+    neighborhood: string;
+    address: string;
+    lat: number;
+    lng: number;
+    phone: string;
+    hours: string;
+    description: string;
+    specialties: string[];
+    image: string;
+    isOfficialPartner: boolean;
+    tonooBadge?: string;
+}

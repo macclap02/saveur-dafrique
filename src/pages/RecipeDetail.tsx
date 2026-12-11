@@ -6,7 +6,7 @@ import {
     ArrowLeft, Clock, Users, ChefHat, CheckCircle2, Circle, Play, Pause, RotateCcw, X,
     ChevronRight, ChevronLeft, Sparkles, Globe, Heart, Share2, Send, Trash2, Check,
     ShoppingCart, Bookmark, FolderPlus, Bell, BookOpen, ChevronDown, PauseCircle,
-    Leaf, ArrowLeftRight
+    Leaf, ArrowLeftRight, Store
 } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -863,7 +863,7 @@ export function RecipeDetail() {
                     </div>
 
                     {/* Add to Shopping List Button */}
-                    <div className="mt-4">
+                    <div className="mt-4 space-y-2.5">
                         <button
                             type="button"
                             onClick={handleAddToShoppingList}
@@ -872,6 +872,26 @@ export function RecipeDetail() {
                             <ShoppingCart className="w-4 h-4" />
                             {t('recipe.add_to_shopping')}
                         </button>
+
+                        <Link
+                            to="/partners?type=grocery"
+                            className="w-full py-3 px-4 bg-gray-900 hover:bg-gray-800 text-white rounded-2xl flex items-center justify-between gap-3 transition-all shadow-sm group"
+                        >
+                            <div className="flex items-center gap-3 min-w-0">
+                                <div className="w-8 h-8 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center shrink-0">
+                                    <Store className="w-4 h-4" />
+                                </div>
+                                <div className="min-w-0 text-left">
+                                    <p className="text-xs font-bold text-amber-300 truncate">
+                                        {t('partners.recipe_bridge_title')}
+                                    </p>
+                                    <p className="text-[11px] text-white/70 truncate">
+                                        {t('partners.recipe_bridge_sub')}
+                                    </p>
+                                </div>
+                            </div>
+                            <ChevronRight className="w-4 h-4 text-amber-400 shrink-0 group-hover:translate-x-0.5 transition-transform" />
+                        </Link>
                     </div>
                 </section>
 

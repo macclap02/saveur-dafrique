@@ -1,4 +1,4 @@
-import { Home, UtensilsCrossed, Search, Heart, User } from 'lucide-react';
+import { Home, UtensilsCrossed, Search, Heart, MapPin } from 'lucide-react';
 import { NavLink } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 import { useTranslation } from 'react-i18next';
@@ -11,7 +11,7 @@ export function FixedBottomNavigation() {
         { icon: UtensilsCrossed, label: t('nav.recipes'), path: '/recipes' },
         { icon: Search, label: t('nav.search'), path: '/search' },
         { icon: Heart, label: t('nav.favorites'), path: '/favorites' },
-        { icon: User, label: t('nav.profile'), path: '/profile' },
+        { icon: MapPin, label: t('nav.partners'), path: '/partners' },
     ];
 
 

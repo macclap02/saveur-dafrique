@@ -5,6 +5,7 @@
     "ingredients": "Ingrédients",
     "search": "Recherche",
     "favorites": "Favoris",
+    "partners": "Adresses",
     "profile": "Profil"
   },
   "common": {
@@ -52,8 +53,11 @@
     "Pescétarien": "Pescétarien",
     "Fait Maison": "Fait Maison"
   },
+  "splash": {
+    "slogan": "L'héritage culinaire d'Afrique à travers les continents"
+  },
   "home": {
-    "title": "Saveurs d'Afrique",
+    "title": "Tonoo",
     "profile_aria": "Mon profil Chef",
     "search_placeholder": "Rechercher : thiébou, moqueca, gombo, Brésil...",
     "search_results_one": "{{count}} résultat",
@@ -167,8 +171,8 @@
     "collection_recipe_one": "{{count}} recette",
     "collection_recipe_other": "{{count}} recettes",
     "manage_collections": "Gérer mes carnets et listes de courses →",
-    "share_title": "{{title}} - Saveurs d'Afrique",
-    "share_text": "Découvre la recette authentique de \"{{title}}\" ({{origin}}) sur Saveurs d'Afrique !"
+    "share_title": "{{title}} - Tonoo",
+    "share_text": "Découvre la recette authentique de \"{{title}}\" ({{origin}}) sur Tonoo !"
   },
   "celebration": {
     "badge": "Recette Terminée !",
@@ -179,7 +183,7 @@
     "share_btn": "Partager mon exploit",
     "copied_btn": "Copié !",
     "share_title": "J'ai cuisiné : {{title}} !",
-    "share_text": "Je viens de réussir la recette de {{title}} sur Saveurs d'Afrique ! Un délice authentique 🍲✨"
+    "share_text": "Je viens de réussir la recette de {{title}} sur Tonoo ! Un délice authentique 🍲✨"
   },
   "favorites": {
     "header_title": "Carnet & Outils",
@@ -246,7 +250,12 @@
     "comp_seafood": "Poissons & Fruits de mer",
     "comp_vegetarian": "Végétarien",
     "comp_bbq": "Grillades & Barbecue",
-    "comp_dessert": "Douceurs & Desserts"
+    "comp_dessert": "Douceurs & Desserts",
+    "filters_dropdown_show": "Afficher les filtres",
+    "filters_dropdown_hide": "Masquer les filtres",
+    "direct_matches_title": "Résultats pour « {{query}} »",
+    "related_title": "Recettes liées & similaires",
+    "related_subtitle": "Dans le même esprit culinaire ou la même région"
   },
   "glossary": {
     "title": "Glossaire des Ingrédients",
@@ -381,5 +390,59 @@
     "lab_title": "Le Laboratoire des 7 Assaisonnements Sains",
     "lab_sub": "Recettes intégrales pas-à-pas à préparer et conserver chez soi",
     "reduction_time": "{{min}} min de réduction"
+  },
+  "partners": {
+    "title": "Adresses Tonoo",
+    "subtitle": "Épiceries africaines & restaurants partenaires près de vous",
+    "pro_btn": "Devenir partenaire",
+    "search_placeholder": "Ville, pays, quartier, restaurant africain, ingrédient...",
+    "near_me": "Autour de moi",
+    "locating": "Localisation...",
+    "geo_active": "Trié par proximité",
+    "geo_error": "Localisation indisponible — tapez votre ville ci-dessus.",
+    "filter_all": "Tout",
+    "filter_grocery": "Épiceries",
+    "filter_restaurant": "Restaurants",
+    "type_grocery": "Épicerie Africaine",
+    "type_restaurant": "Restaurant Africain",
+    "official_badge": "Partenaire Officiel Tonoo",
+    "directions": "Itinéraire",
+    "call": "Appeler",
+    "distance_km": "{{km}} km",
+    "results_count_one": "{{count}} partenaire référencé",
+    "results_count_other": "{{count}} partenaires référencés",
+    "empty_title": "Tonoo arrive bientôt ici",
+    "empty_desc": "Aucun partenaire n'est encore référencé pour « {{query}} ». Vous tenez une épicerie ou un restaurant africain, ou vous en recommandez un ?",
+    "empty_cta": "Référencer un établissement",
+    "reset_filters": "Voir tous les partenaires",
+    "b2b_badge": "Épiceries & Restaurants",
+    "b2b_title": "Rejoignez le réseau Partenaire Tonoo",
+    "b2b_desc": "Attirez la diaspora et les curieux passionnés de cuisine africaine. Apparaissez en priorité dans votre ville et recevez votre sticker vitrine officiel + QR Code.",
+    "b2b_early_badge": "Offre Early Bird — 1re année",
+    "b2b_early_price": "129 €",
+    "b2b_early_period": "/ an (soit 10,75 €/mois)",
+    "b2b_standard_note": "Puis 149 €/an ou forfait mensuel à 15 €/mois sans surprise.",
+    "b2b_perk_1": "Fiche officielle géolocalisée (épicerie ou restaurant)",
+    "b2b_perk_2": "Lien direct depuis les recettes & ingrédients Tonoo",
+    "b2b_perk_3": "Sticker de vitrine « Partenaire Officiel Tonoo » + QR Code",
+    "b2b_cta": "Devenir partenaire",
+    "modal_title": "Devenir Partenaire Tonoo",
+    "modal_sub": "Profitez du tarif Early Bird à 129 € la 1re année (au lieu de 149 €/an ou 15 €/mois).",
+    "field_name": "Nom de l'établissement",
+    "field_name_placeholder": "Ex : Épicerie Soleil d'Afrique, Chez Awa...",
+    "field_type": "Catégorie",
+    "field_city": "Ville & Pays",
+    "field_city_placeholder": "Ex : Paris, France",
+    "field_phone": "Téléphone / WhatsApp",
+    "field_phone_placeholder": "+33 6 ...",
+    "field_plan": "Formule souhaitée",
+    "plan_early": "Early Bird — 129 €/an (1re année)",
+    "plan_annual": "Annuel standard — 149 €/an",
+    "plan_monthly": "Mensuel — 15 €/mois",
+    "submit_btn": "Envoyer ma demande",
+    "success_title": "Demande enregistrée !",
+    "success_desc": "Merci ! L'équipe Tonoo recontactera {{name}} très rapidement pour activer votre fiche officielle et vous remettre votre sticker vitrine.",
+    "recipe_bridge_title": "Où trouver ces ingrédients ?",
+    "recipe_bridge_sub": "Découvrez les épiceries africaines partenaires Tonoo près de chez vous"
   }
 }

@@ -82,8 +82,12 @@ export function HomePage() {
                 isSearchActive && "shadow-md"
             )}>
                 <div className="flex items-center justify-between gap-2 mb-4">
-                    <h1 className="text-xl sm:text-2xl font-serif font-bold text-gray-900 flex items-center gap-2 min-w-0 truncate">
-                        <Sparkles className="w-5 h-5 text-primary fill-primary shrink-0" />
+                    <h1 className="text-xl sm:text-2xl font-serif font-bold text-gray-900 flex items-center gap-2.5 min-w-0 truncate">
+                        <img
+                            src="/tonoo-icon.png"
+                            alt="Tonoo"
+                            className="w-8 h-8 rounded-lg object-cover shadow-sm shrink-0"
+                        />
                         <span className="truncate">{t('home.title')}</span>
                     </h1>
 
@@ -298,21 +302,8 @@ export function HomePage() {
                     />
                 </div>
 
-                {/* Mission / Intro Block */}
-                <div className="px-6 py-4">
-                    <div className="bg-orange-50/80 rounded-[2rem] p-6 border border-orange-100 shadow-sm relative overflow-hidden">
-                        <div className="absolute top-0 right-0 w-24 h-24 bg-orange-200 rounded-full blur-[40px] opacity-40 -mr-10 -mt-10" />
-                        <h2 className="text-xl font-serif font-bold text-gray-900 mb-3 leading-tight relative z-10">
-                            {t('home.mission_title')}
-                        </h2>
-                        <p className="text-gray-600 text-sm leading-relaxed font-medium relative z-10">
-                            {t('home.mission_text')}
-                        </p>
-                    </div>
-                </div>
-
                 {/* Discreet Health Initiative Banner */}
-                <div className="px-6 pb-6">
+                <div className="px-6 pt-2 pb-6">
                     <Link to="/healthy-seasoning" className="group relative block w-full overflow-hidden rounded-2xl bg-gray-900 shadow-md flex items-center p-4 border border-gray-800">
                         <div className="absolute inset-0 opacity-30 group-hover:opacity-40 transition-opacity">
                             <img

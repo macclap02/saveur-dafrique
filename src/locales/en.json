@@ -5,6 +5,7 @@
     "ingredients": "Ingredients",
     "search": "Search",
     "favorites": "Favorites",
+    "partners": "Places",
     "profile": "Profile"
   },
   "common": {
@@ -52,8 +53,11 @@
     "Pescétarien": "Pescatarian",
     "Fait Maison": "Homemade"
   },
+  "splash": {
+    "slogan": "Africa's culinary heritage across continents"
+  },
   "home": {
-    "title": "African Flavors",
+    "title": "Tonoo",
     "profile_aria": "My Chef Profile",
     "search_placeholder": "Search: jollof, moqueca, okra, Brazil...",
     "search_results_one": "{{count}} result",
@@ -167,8 +171,8 @@
     "collection_recipe_one": "{{count}} recipe",
     "collection_recipe_other": "{{count}} recipes",
     "manage_collections": "Manage my notebooks & shopping lists →",
-    "share_title": "{{title}} - Saveurs d'Afrique",
-    "share_text": "Discover the authentic recipe for \"{{title}}\" ({{origin}}) on Saveurs d'Afrique!"
+    "share_title": "{{title}} - Tonoo",
+    "share_text": "Discover the authentic recipe for \"{{title}}\" ({{origin}}) on Tonoo!"
   },
   "celebration": {
     "badge": "Recipe Completed!",
@@ -179,7 +183,7 @@
     "share_btn": "Share my achievement",
     "copied_btn": "Copied!",
     "share_title": "I cooked: {{title}}!",
-    "share_text": "I just cooked {{title}} on Saveurs d'Afrique! An authentic delight 🍲✨"
+    "share_text": "I just cooked {{title}} on Tonoo! An authentic delight 🍲✨"
   },
   "favorites": {
     "header_title": "Notebooks & Tools",
@@ -246,7 +250,12 @@
     "comp_seafood": "Fish & Seafood",
     "comp_vegetarian": "Vegetarian",
     "comp_bbq": "Grills & Barbecue",
-    "comp_dessert": "Sweets & Desserts"
+    "comp_dessert": "Sweets & Desserts",
+    "filters_dropdown_show": "Show filters",
+    "filters_dropdown_hide": "Hide filters",
+    "direct_matches_title": "Results for \"{{query}}\"",
+    "related_title": "Related & similar recipes",
+    "related_subtitle": "In the same culinary spirit or region"
   },
   "glossary": {
     "title": "Ingredients Glossary",
@@ -381,5 +390,59 @@
     "lab_title": "The 7 Healthy Seasonings Lab",
     "lab_sub": "Complete step-by-step recipes to make and store at home",
     "reduction_time": "{{min}} min simmer"
+  },
+  "partners": {
+    "title": "Tonoo Places",
+    "subtitle": "African grocery stores & partner restaurants near you",
+    "pro_btn": "Become a partner",
+    "search_placeholder": "City, country, neighborhood, African restaurant, ingredient...",
+    "near_me": "Near me",
+    "locating": "Locating...",
+    "geo_active": "Sorted by distance",
+    "geo_error": "Location unavailable — type your city above.",
+    "filter_all": "All",
+    "filter_grocery": "Groceries",
+    "filter_restaurant": "Restaurants",
+    "type_grocery": "African Grocery",
+    "type_restaurant": "African Restaurant",
+    "official_badge": "Official Tonoo Partner",
+    "directions": "Directions",
+    "call": "Call",
+    "distance_km": "{{km}} km",
+    "results_count_one": "{{count}} listed partner",
+    "results_count_other": "{{count}} listed partners",
+    "empty_title": "Tonoo is coming soon here",
+    "empty_desc": "No partner is listed yet for \"{{query}}\". Do you own an African grocery or restaurant, or want to recommend one?",
+    "empty_cta": "List a business",
+    "reset_filters": "View all partners",
+    "b2b_badge": "Groceries & Restaurants",
+    "b2b_title": "Join the Tonoo Partner Network",
+    "b2b_desc": "Reach both the diaspora and curious local food lovers. Appear first in your city and receive your official window sticker + QR Code.",
+    "b2b_early_badge": "Early Bird Offer — Year 1",
+    "b2b_early_price": "€129",
+    "b2b_early_period": "/ year (€10.75/month)",
+    "b2b_standard_note": "Then €149/year or €15/month with transparent pricing.",
+    "b2b_perk_1": "Verified geolocated listing (grocery or restaurant)",
+    "b2b_perk_2": "Direct links from Tonoo recipes & ingredients",
+    "b2b_perk_3": "Official \"Tonoo Partner\" window sticker + QR Code",
+    "b2b_cta": "Become a partner",
+    "modal_title": "Become a Tonoo Partner",
+    "modal_sub": "Lock in the Early Bird rate at €129 for your first year (instead of €149/year or €15/month).",
+    "field_name": "Business name",
+    "field_name_placeholder": "e.g., Soleil d'Afrique Market, Chez Awa...",
+    "field_type": "Category",
+    "field_city": "City & Country",
+    "field_city_placeholder": "e.g., Paris, France",
+    "field_phone": "Phone / WhatsApp",
+    "field_phone_placeholder": "+33 6 ...",
+    "field_plan": "Preferred plan",
+    "plan_early": "Early Bird — €129/year (1st year)",
+    "plan_annual": "Standard Annual — €149/year",
+    "plan_monthly": "Monthly — €15/month",
+    "submit_btn": "Submit request",
+    "success_title": "Request saved!",
+    "success_desc": "Thank you! The Tonoo team will contact {{name}} shortly to activate your official listing and deliver your window sticker.",
+    "recipe_bridge_title": "Where to find these ingredients?",
+    "recipe_bridge_sub": "Find Tonoo partner African grocery stores near you"
   }
 }
