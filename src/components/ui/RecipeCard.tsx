@@ -59,7 +59,7 @@ export function RecipeCard({ recipe, reasonBadge }: RecipeCardProps) {
                         </h3>
 
                         {recipe.aliases && recipe.aliases.length > 0 && (
-                            <p className="text-xs text-orange-900/70 font-medium line-clamp-1 mb-2">
+                            <p className="text-xs text-orange-900/70 font-medium leading-snug mb-2 break-words">
                                 <span className="font-semibold text-primary">{t('recipe.also_known')}</span> {recipe.aliases.slice(0, 3).join(', ')}
                             </p>
                         )}

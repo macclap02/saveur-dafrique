@@ -23,6 +23,7 @@ interface LocalizedEntry {
 
 interface SubstitutionRule {
     patterns: string[];
+    excludePatterns?: string[];
     fr: LocalizedEntry;
     en: LocalizedEntry;
     pt: LocalizedEntry;
@@ -120,37 +121,163 @@ const SUBSTITUTION_RULES: SubstitutionRule[] = [
         },
     },
     {
-        patterns: ['akpi'],
+        patterns: ['akpi', 'djansang', 'njansang', 'njangsa', 'djangsang'],
         fr: {
-            keyTerm: 'Graines d’Akpi',
-            substitute: 'Noix de macadamia, noix de cajou crues ou amandes mondées finement mixées',
-            tip: 'Épaissit et veloute naturellement les sauces sans farine.',
+            keyTerm: 'Graines d’Akpi / Djansang (Njansang)',
+            substitute: 'Noix de macadamia, noix de cajou crues ou amandes mondées légèrement torréfiées à sec et finement mixées',
+            tip: 'Épice oléagineuse des forêts d’Afrique centrale : ces oléagineux reproduisent son velouté et sa liaison naturelle sans farine.',
         },
         en: {
-            keyTerm: 'Akpi Seeds',
-            substitute: 'Finely blended macadamia nuts, raw cashews, or blanched almonds',
-            tip: 'Naturally thickens and gives sauces a velvety richness without flour.',
+            keyTerm: 'Akpi / Djansang (Njansang) Seeds',
+            substitute: 'Lightly dry-toasted macadamia nuts, raw cashews, or blanched almonds blended very finely',
+            tip: 'A rainforest seed from Central Africa: these nuts recreate its nutty aroma and natural velvety thickening.',
         },
         pt: {
-            keyTerm: 'Sementes de Akpi',
-            substitute: 'Castanha-de-caju crua, macadâmia ou amêndoas bem trituradas',
-            tip: 'Espessa e aveluda naturalmente os molhos sem farinha.',
+            keyTerm: 'Sementes de Akpi / Djansang (Njansang)',
+            substitute: 'Castanha-de-caju crua, macadâmia ou amêndoas levemente tostadas e bem trituradas',
+            tip: 'Semente das florestas da África Central: essas oleaginosas reproduzem a cremosidade e o sabor amendoado.',
         },
     },
     {
-        patterns: ['achiote', 'onoto', 'rocou', 'annatto', 'urucum'],
+        patterns: ['mbongo', 'bongo'],
         fr: {
-            keyTerm: 'Achiote / Rocou (Onoto)',
+            keyTerm: 'Épice noire de Mbongo (forêt d’Afrique centrale)',
+            substitute: '1 c.à.c de quatre-épices (piment de la Jamaïque) + 1/2 c.à.c de cumin torréfié + 1/2 c.à.c de cacao pur non sucré grillé à sec + 1 clou de girofle + poivre noir',
+            tip: 'Introuvable hors d’Afrique centrale : ce mélange torréfié recrée la robe sombre et les notes boisées-fumées du mbongo.',
+        },
+        en: {
+            keyTerm: 'Mbongo Black Forest Spice (Central Africa)',
+            substitute: '1 tsp allspice + 1/2 tsp toasted cumin + 1/2 tsp dry-toasted unsweetened cocoa powder + 1 clove + black pepper',
+            tip: 'Rare outside Central Africa: dry-toasting this blend mirrors Mbongo’s dark hue and smoky-woody depth.',
+        },
+        pt: {
+            keyTerm: 'Especiaria Negra Mbongo (floresta da África Central)',
+            substitute: '1 col. de chá de pimenta-da-jamaica + 1/2 col. de chá de cominho tostado + 1/2 col. de chá de cacau puro tostado + 1 cravo + pimenta-do-reino',
+            tip: 'Rara fora da África Central: essa mistura tostada recria a cor escura e as notas amadeiradas e defumadas.',
+        },
+    },
+    {
+        patterns: ['pèbè', 'pebe', 'ehuru', 'fausse muscade', 'calabash nutmeg', 'monodora'],
+        fr: {
+            keyTerm: 'Pèbè / Ehuru (noix de muscade africaine)',
+            substitute: '1/2 c.à.c de noix de muscade fraîchement râpée + 1/2 c.à.c de cumin et poivre noir légèrement torréfiés à sec',
+            tip: 'Graine aromatique des forêts d’Afrique centrale, facile à approcher avec de la muscade chaude et une pointe de cumin grillé.',
+        },
+        en: {
+            keyTerm: 'Pèbè / Ehuru (African Calabash Nutmeg)',
+            substitute: '1/2 tsp freshly grated nutmeg + 1/2 tsp lightly dry-toasted cumin and black pepper',
+            tip: 'A Central African rainforest spice closely approximated by warm nutmeg paired with toasted cumin.',
+        },
+        pt: {
+            keyTerm: 'Pèbè / Ehuru (Noz-moscada africana)',
+            substitute: '1/2 col. de chá de noz-moscada ralada na hora + 1/2 col. de chá de cominho e pimenta-do-reino tostados',
+            tip: 'Especiaria das florestas da África Central, bem substituída por noz-moscada fresca com cominho tostado.',
+        },
+    },
+    {
+        patterns: ['rondelle', 'hiomi', 'arbre à ail', 'arbre a ail', 'garlic tree'],
+        fr: {
+            keyTerm: 'Rondelle / Hiomi (écorce d’arbre à ail)',
+            substitute: '2 gousses d’ail rôties + 1/2 c.à.c d’oignon frit séché + 1 pincée de fenugrec ou poivre fumé',
+            tip: 'Écorce forestière camerounaise très puissante : l’ail rôti avec un soupçon de fenugrec rappelle son parfum sauvage.',
+        },
+        en: {
+            keyTerm: 'Rondelle / Hiomi (Country Onion / Garlic Tree Bark)',
+            substitute: '2 roasted garlic cloves + 1/2 tsp crispy fried shallots/onion + a pinch of fenugreek or smoked pepper',
+            tip: 'A potent Central African forest bark: roasted garlic with a pinch of fenugreek echoes its wild savory punch.',
+        },
+        pt: {
+            keyTerm: 'Rondelle / Hiomi (casca de árvore-do-alho)',
+            substitute: '2 dentes de alho assados + 1/2 col. de chá de cebola frita crocante + pitada de feno-grego ou pimenta defumada',
+            tip: 'Casca aromática das florestas centrais: alho assado com feno-grego lembra seu aroma intenso.',
+        },
+    },
+    {
+        patterns: ['selim', 'sélim', 'uda', 'hwentia', 'souzi', 'kankankan', 'kieng'],
+        fr: {
+            keyTerm: 'Poivre de Sélim / Uda / Kani (gousses forestières)',
+            substitute: '1/2 c.à.c de poivre noir concassé + 1 gousse de cardamome noire (ou 1 clou de girofle + 1 feuille de laurier + 1 pincée de muscade)',
+            tip: 'Apporte la même note boisée, fumée et légèrement camphrée dans les bouillons et sauces africaines.',
+        },
+        en: {
+            keyTerm: 'Grains of Selim / Uda / Kani Pods',
+            substitute: '1/2 tsp cracked black pepper + 1 black cardamom pod (or 1 clove + 1 bay leaf + a pinch of nutmeg)',
+            tip: 'Captures the signature woody, smoky, subtly peppery aroma in African broths and stews.',
+        },
+        pt: {
+            keyTerm: 'Pimenta de Selim / Uda / Kani',
+            substitute: '1/2 col. de chá de pimenta-do-reino moída grossa + 1 baga de cardamomo preto (ou 1 cravo + 1 folha de louro + pitada de noz-moscada)',
+            tip: 'Traz a mesma nota amadeirada e levemente defumada aos caldos e ensopados.',
+        },
+    },
+    {
+        patterns: ['quatre côtés', 'quatre cotes', '4 côtés', '4 cotes', 'esese', 'essese', 'aidan', 'tetrapleura'],
+        fr: {
+            keyTerm: 'Quatre côtés / Esese (gousse forestière)',
+            substitute: '1/2 étoile de badiane (anis étoilé) + 1 petite pincée de cannelle + 1 ruban de zeste d’orange séché',
+            tip: 'Reproduit le parfum sucré-boisé typique des bouillons forestiers d’Afrique centrale et du Golfe de Guinée.',
+        },
+        en: {
+            keyTerm: 'Four-Sided Pod / Aidan / Esese (Tetrapleura)',
+            substitute: '1/2 star anise + a small pinch of cinnamon + a strip of dried orange peel',
+            tip: 'Mirrors the warm, woody, subtly sweet-spiced fragrance of rainforest pepper soups.',
+        },
+        pt: {
+            keyTerm: 'Fava Quatro-Lados / Esese (Aidan)',
+            substitute: '1/2 anis-estrelado + pitada de canela + uma tirinha de casca de laranja seca',
+            tip: 'Reproduz o perfume amadeirado e levemente adocicado dos caldos da floresta tropical.',
+        },
+    },
+    {
+        patterns: ['penja'],
+        fr: {
+            keyTerm: 'Poivre blanc de Penja (Cameroun)',
+            substitute: 'Poivre blanc classique (Muntok) ou poivre noir fraîchement moulu + 1 pincée de graines de coriandre moulues',
+            tip: 'Ajoutez-le en fin de cuisson pour préserver ses notes florales et légèrement mentholées.',
+        },
+        en: {
+            keyTerm: 'Penja White Pepper (Cameroon)',
+            substitute: 'Standard white pepper (Muntok) or freshly cracked black pepper + a pinch of ground coriander seeds',
+            tip: 'Add near the end of cooking to keep its bright, aromatic bite.',
+        },
+        pt: {
+            keyTerm: 'Pimenta Branca de Penja (Camarões)',
+            substitute: 'Pimenta-do-reino branca comum ou preta moída na hora + pitada de coentro em pó',
+            tip: 'Adicione no final do cozimento para preservar o perfume fresco e marcante.',
+        },
+    },
+    {
+        patterns: ['uziza', 'basilic africain', 'african basil', 'essessan', 'cotomili'],
+        fr: {
+            keyTerm: 'Feuilles d’Uziza / Basilic africain (Essessan)',
+            substitute: 'Basilic frais (ou basilic thaï) + quelques feuilles de menthe + 1 pincée de poivre noir concassé',
+            tip: 'Le poivre noir relève le basilic pour retrouver la note poivrée-anisette de l’uziza.',
+        },
+        en: {
+            keyTerm: 'Uziza Leaves / African Basil (Essessan)',
+            substitute: 'Fresh basil (or Thai basil) + a few mint leaves + a pinch of cracked black pepper',
+            tip: 'Cracked black pepper gives regular basil the warm, peppery kick of uziza.',
+        },
+        pt: {
+            keyTerm: 'Folhas de Uziza / Manjericão Africano',
+            substitute: 'Manjericão fresco (ou manjericão-roxo/tailandês) + folhas de hortelã + pitada de pimenta-do-reino',
+            tip: 'A pimenta-do-reino traz ao manjericão o toque picante característico da uziza.',
+        },
+    },
+    {
+        patterns: ['achiote', 'onoto', 'rocou', 'annatto', 'urucum', 'colorau'],
+        fr: {
+            keyTerm: 'Achiote / Rocou / Colorau (Urucum)',
             substitute: '1 c.à.c de paprika doux + 1 pincée de curcuma infusés 2 min dans l’huile tiède',
             tip: 'Reproduit fidèlement la robe rouge-dorée et le parfum boisé subtil.',
         },
         en: {
-            keyTerm: 'Achiote / Annatto',
+            keyTerm: 'Achiote / Annatto / Colorau',
             substitute: '1 tsp sweet paprika + a pinch of turmeric gently warmed in oil for 2 minutes',
             tip: 'Faithfully reproduces the golden-red color and subtle earthy aroma.',
         },
         pt: {
-            keyTerm: 'Achiote / Urucum (Onoto)',
+            keyTerm: 'Achiote / Urucum / Colorau',
             substitute: 'Colorau brasileiro ou 1 col. de chá de páprica doce + cúrcuma no óleo morno',
             tip: 'Reproduz com precisão a cor vermelho-dourada característica.',
         },
@@ -246,19 +373,19 @@ const SUBSTITUTION_RULES: SubstitutionRule[] = [
         },
     },
     {
-        patterns: ['feuilles de manioc', 'cassava leaves', 'folhas de mandioca', 'saka', 'pondu'],
+        patterns: ['feuilles de manioc', 'cassava leaves', 'folhas de mandioca', 'saka', 'pondu', 'ravitoto'],
         fr: {
-            keyTerm: 'Feuilles de manioc pilées',
-            substitute: 'Épinards frais + feuilles de blettes hachées très finement (ou surgelées en épicerie exotique)',
-            tip: 'En Europe ou Amérique du Nord, les sachets surgelés de feuilles de manioc se trouvent aussi facilement en boutique afro-asiatique.',
+            keyTerm: 'Feuilles de manioc pilées (Ravitoto / Pondu)',
+            substitute: 'Épinards frais + feuilles de blettes ou chou vert hachés très finement (ou sachets de ravitoto/feuilles de manioc surgelés en épicerie exotique)',
+            tip: 'Hors d’Afrique et de Madagascar, les sachets surgelés déjà pilés se trouvent facilement en boutique afro-asiatique.',
         },
         en: {
-            keyTerm: 'Pounded Cassava Leaves',
-            substitute: 'Fresh spinach + finely minced Swiss chard (or frozen cassava leaves from Afro-Asian markets)',
+            keyTerm: 'Pounded Cassava Leaves (Ravitoto / Pondu)',
+            substitute: 'Fresh spinach + finely minced Swiss chard or collards (or frozen pounded cassava leaves from Afro-Asian markets)',
             tip: 'Frozen bags of pre-pounded cassava leaves are widely stocked in specialty grocers.',
         },
         pt: {
-            keyTerm: 'Folhas de Mandioca Piladas',
+            keyTerm: 'Folhas de Mandioca Piladas (Ravitoto / Pondu)',
             substitute: 'Espinafre fresco + acelga ou couve bem picadinha (ou folhas de mandioca congeladas)',
             tip: 'Cozinhe bem para atingir a textura macia e aveludada.',
         },
@@ -315,6 +442,404 @@ const SUBSTITUTION_RULES: SubstitutionRule[] = [
             keyTerm: 'Feijão-Fradinho / Niébé',
             substitute: 'Feijão-fradinho seco comum (muito popular no Brasil) ou feijão branco',
             tip: 'Deixe de molho na véspera se usar o grão seco.',
+        },
+    },
+    {
+        patterns: ['brèdes', 'bredes', 'brède', 'brede'],
+        fr: {
+            keyTerm: 'Brèdes (Océan Indien)',
+            substitute: 'Épinards frais, cresson de fontaine, feuilles de blettes ou pak choï (chou chinois) émincé',
+            tip: 'Ajoutez les feuilles en toute fin de cuisson pour qu’elles restent tendres et vert vif.',
+        },
+        en: {
+            keyTerm: 'Brèdes (Indian Ocean Leafy Greens)',
+            substitute: 'Fresh spinach, watercress, Swiss chard, or sliced bok choy',
+            tip: 'Stir the greens in at the very end so they stay bright and tender.',
+        },
+        pt: {
+            keyTerm: 'Brèdes (Folhas do Oceano Índico)',
+            substitute: 'Espinafre fresco, agrião, acelga ou acelga chinesa (bok choy) fatiada',
+            tip: 'Adicione as folhas nos minutos finais para manter o verde vivo e a maciez.',
+        },
+    },
+    {
+        patterns: ['feuilles de bananier', 'feuille de bananier', 'bijao', 'banana leaves', 'banana leaf', 'folhas de bananeira', 'folha de bananeira'],
+        fr: {
+            keyTerm: 'Feuilles de bananier / Bijao',
+            substitute: 'Papier sulfurisé doublé d’une feuille de papier aluminium (pour fermer en papillote hermétique)',
+            tip: 'Le papier cuisson empêche le contact direct avec l’alu tout en conservant la cuisson douce à l’étouffée.',
+        },
+        en: {
+            keyTerm: 'Banana Leaves / Bijao',
+            substitute: 'Parchment paper wrapped inside heavy-duty aluminum foil to seal tightly',
+            tip: 'Locks in steam and tenderness cleanly whenever fresh or frozen banana leaves aren’t available.',
+        },
+        pt: {
+            keyTerm: 'Folhas de Bananeira / Bijao',
+            substitute: 'Papel-manteiga envolvido por papel-alumínio bem fechado em trouxinha',
+            tip: 'Mantém o cozimento úmido no vapor quando não há folhas frescas ou congeladas.',
+        },
+    },
+    {
+        patterns: ['couve', 'collard greens'],
+        fr: {
+            keyTerm: 'Couve Mineira (Chou cavalier brésilien)',
+            substitute: 'Chou kale (sans la côte centrale), chou vert tendre émincé très finement ou feuilles de blettes',
+            tip: 'Roulez les feuilles en cigare serré avant de trancher très fin (chiffonnade) pour la texture authentique du Minas Gerais.',
+        },
+        en: {
+            keyTerm: 'Couve Mineira (Brazilian Collard Greens)',
+            substitute: 'Lacinato/curly kale (stems removed), tender green cabbage sliced paper-thin, or Swiss chard',
+            tip: 'Roll the leaves tightly like a cigar and slice ultra-thin for authentic Minas Gerais texture.',
+        },
+        pt: {
+            keyTerm: 'Couve Mineira',
+            substitute: 'Couve-manteiga comum, kale (couve-de-folhas) ou acelga verde fatiada bem fininha',
+            tip: 'Enrole as folhas bem apertadas e fatie em tiras finíssimas antes de refogar rapidamente.',
+        },
+    },
+    {
+        patterns: ['canjiquinha', 'quirera', 'xerém', 'xerem', 'maïs concassé', 'cracked corn'],
+        fr: {
+            keyTerm: 'Canjiquinha / Quirera (Maïs concassé)',
+            substitute: 'Polenta gros grain (semoule de maïs grossière), grits américains ou gros couscous de maïs',
+            tip: 'Rincez bien les grains et ajustez l’eau : la polenta grossière cuit un peu plus vite (20-25 min) que la canjiquinha traditionnelle.',
+        },
+        en: {
+            keyTerm: 'Canjiquinha / Quirera (Cracked Hominy Corn)',
+            substitute: 'Coarse stone-ground polenta, coarse corn grits, or cracked yellow corn',
+            tip: 'Coarse polenta cooks slightly faster (20–25 min) while delivering the same comforting creamy corn stew.',
+        },
+        pt: {
+            keyTerm: 'Canjiquinha / Quirera de Milho',
+            substitute: 'Quirera de milho, xerém nordestino ou polenta de moagem bem grossa',
+            tip: 'Lave os grãos antes de cozinhar e mexa ao final para soltar o amido cremoso.',
+        },
+    },
+    {
+        patterns: ['fubá', 'fuba'],
+        fr: {
+            keyTerm: 'Fubá de milho (Farine fine de maïs brésilienne)',
+            substitute: 'Semoule de maïs très fine (polenta fine) ou farine de maïs jaune tamisée',
+            tip: 'Délayez toujours le fubá dans un peu d’eau froide avant de le verser dans le bouillon chaud pour éviter tout grumeau.',
+        },
+        en: {
+            keyTerm: 'Fubá (Fine Brazilian Cornmeal)',
+            substitute: 'Very fine yellow cornmeal or instant/fine polenta',
+            tip: 'Always whisk into cold water first before pouring into hot broth to guarantee a silky, lump-free soup.',
+        },
+        pt: {
+            keyTerm: 'Fubá de Milho',
+            substitute: 'Fubá mimoso, farinha de milho bem fina ou polenta fina',
+            tip: 'Dissolva sempre em água fria antes de juntar ao caldo fervente para não empelotar.',
+        },
+    },
+    {
+        patterns: ['farinha de mandioca', 'farine de manioc', 'cassava flour', 'farofa'],
+        fr: {
+            keyTerm: 'Farinha de mandioca (Farine de manioc torréfiée)',
+            substitute: 'Gari fin (semoule de manioc d’Afrique de l’Ouest) ou, à défaut, chapelure grossière dorée à la poêle avec un filet d’huile',
+            tip: 'Le gari fin ouest-africain est le cousin historique exact de la farinha brésilienne !',
+        },
+        en: {
+            keyTerm: 'Farinha de Mandioca (Toasted Cassava Flour)',
+            substitute: 'Fine West African gari (garri) or, in a pinch, coarse toasted breadcrumbs',
+            tip: 'West African gari is the direct historical cousin of Brazilian farinha de mandioca.',
+        },
+        pt: {
+            keyTerm: 'Farinha de Mandioca',
+            substitute: 'Farinha de mandioca biju/torrada, gari fino africano ou farinha de milho flocada',
+            tip: 'O gari fino da África Ocidental é primo direto da farinha de mandioca brasileira.',
+        },
+    },
+    {
+        patterns: ['feijão carioca', 'feijao carioca', 'haricots carioca', 'carioca beans'],
+        fr: {
+            keyTerm: 'Feijão Carioca (Haricots brésiliens)',
+            substitute: 'Haricots pinto, haricots cocos rosés ou haricots rouges classiques cuits al dente',
+            tip: 'Gardez les grains entiers et fermes (non écrasés) pour réussir un vrai Feijão Tropeiro.',
+        },
+        en: {
+            keyTerm: 'Feijão Carioca (Carioca Beans)',
+            substitute: 'Pinto beans, cranberry/borlotti beans, or red kidney beans cooked until just tender',
+            tip: 'Keep the beans intact and firm (al dente) rather than soupy for an authentic Tropeiro.',
+        },
+        pt: {
+            keyTerm: 'Feijão Carioca',
+            substitute: 'Feijão carioca comum, feijão-roxinho ou feijão pinto cozido al dente',
+            tip: 'Não deixe os grãos desmancharem para que o tropeiro fique soltinho.',
+        },
+    },
+    {
+        patterns: ['queso costeño', 'queso costeno', 'fromage costeño', 'costeño cheese', 'costeno cheese'],
+        fr: {
+            keyTerm: 'Queso Costeño (Fromage ferme salé colombien)',
+            substitute: 'Feta ferme émiettée, Halloumi coupé en dés ou fromage blanc pressé salé (Paneer / Panela + 1 pincée de sel)',
+            tip: 'Évitez les fromages qui fondent trop vite : la feta ferme ou le halloumi gardent cette tenue délicieuse dans le Mote de Queso et l’Enyucado.',
+        },
+        en: {
+            keyTerm: 'Queso Costeño (Salty Colombian Coastal Cheese)',
+            substitute: 'Firm feta cheese, cubed halloumi, or salted queso fresco / paneer',
+            tip: 'Choose a firm, salty cheese that softens without completely disappearing in the soup or cake.',
+        },
+        pt: {
+            keyTerm: 'Queso Costeño (Queijo salgado colombiano)',
+            substitute: 'Queijo coalho firme, queijo minas meia-cura salgado ou queijo feta',
+            tip: 'O queijo coalho ou minas curado reproduz com fidelidade o toque salgado e a firmeza.',
+        },
+    },
+    {
+        patterns: ['suero costeño', 'suero costeno'],
+        fr: {
+            keyTerm: 'Suero Costeño (Crème fermentée salée)',
+            substitute: 'Crème fraîche épaisse (ou yaourt grec) mélangée à 1 c.à.c de jus de citron vert et 1 pincée de sel fin',
+            tip: 'Laissez reposer 10 minutes : l’acidité du citron reproduit exactement la fraîcheur lactée du suero.',
+        },
+        en: {
+            keyTerm: 'Suero Costeño (Tangy Salted Cultured Cream)',
+            substitute: 'Sour cream or thick Greek yogurt stirred with 1 tsp lime juice and a pinch of salt',
+            tip: 'Gives the exact tangy, creamy finish drizzled over Mote de Queso.',
+        },
+        pt: {
+            keyTerm: 'Suero Costeño (Creme fermentado salgado)',
+            substitute: 'Creme de leite azedo (sour cream) ou iogurte grego misturado com limão e sal',
+            tip: 'Traz o contraste ácido e cremoso perfeito na finalização do Mote de Queso.',
+        },
+    },
+    {
+        patterns: ['malanga', 'taro', 'eddo'],
+        fr: {
+            keyTerm: 'Malanga / Taro',
+            substitute: 'Pommes de terre farineuses (type Bintje ou Agata) ou céleri-rave en gros cubes',
+            tip: 'La pomme de terre farineuse se défait légèrement en fin de cuisson pour épaissir le bouillon de l’ajiaco exactement comme la malanga.',
+        },
+        en: {
+            keyTerm: 'Malanga / Taro Root',
+            substitute: 'Starchy floury potatoes (Russet/Yukon Gold) or cubed celeriac',
+            tip: 'Floury potatoes gently break down to thicken the Cuban Ajiaco broth just like malanga.',
+        },
+        pt: {
+            keyTerm: 'Malanga / Inhame-taro',
+            substitute: 'Inhame comum, cará ou batatas farinhentas em cubos grandes',
+            tip: 'Solta amido naturalmente para dar corpo e cremosidade ao caldo.',
+        },
+    },
+    {
+        patterns: ['boniato'],
+        fr: {
+            keyTerm: 'Boniato (Patate douce blanche cubaine)',
+            substitute: 'Patate douce classique (à chair orange ou blanche) coupée en gros tronçons',
+            tip: 'La patate douce classique est un peu plus sucrée : ajoutez un filet de citron vert en fin de cuisson pour équilibrer.',
+        },
+        en: {
+            keyTerm: 'Boniato (Cuban White Sweet Potato)',
+            substitute: 'Regular orange or white sweet potato cut into large chunks',
+            tip: 'Since orange sweet potato is slightly sweeter, a final squeeze of lime balances the broth beautifully.',
+        },
+        pt: {
+            keyTerm: 'Boniato (Batata-doce branca cubana)',
+            substitute: 'Batata-doce branca ou rosada comum em pedaços grandes',
+            tip: 'Fácil de encontrar em qualquer feira ou supermercado.',
+        },
+    },
+    {
+        patterns: ['tasajo'],
+        fr: {
+            keyTerm: 'Tasajo (Bœuf séché salé cubain)',
+            substitute: 'Paleron ou plat-de-côtes de bœuf frais + 100g de poitrine fumée ou viande séchée des Grisons',
+            tip: 'L’association bœuf mijoté + petite touche fumée recrée la profondeur typique du tasajo sans 24h de dessalage.',
+        },
+        en: {
+            keyTerm: 'Tasajo (Cuban Cured Dried Beef)',
+            substitute: 'Fresh beef chuck/short ribs + 100g smoked pork belly or dried cured beef',
+            tip: 'Combines tender beefy depth with the smoky-salty backbone of traditional tasajo.',
+        },
+        pt: {
+            keyTerm: 'Tasajo (Carne seca cubana)',
+            substitute: 'Carne-seca (charque) dessalgada ou acém bovino + um pedaço de bacon defumado',
+            tip: 'A carne-seca brasileira é o equivalente perfeito do tasajo cubano.',
+        },
+    },
+    {
+        patterns: ['queue de cochon', 'groin', 'boucané', 'boucane', 'torresmo', 'chicharr'],
+        fr: {
+            keyTerm: 'Salaisons créoles / Porc fumé / Chicharrones',
+            substitute: 'Poitrine de porc fumée ou demi-sel, lardons paysans dorés (ou tofu fumé / champignons grillés au paprika fumé pour une option sans porc)',
+            tip: 'Faites bien dorer en début de cuisson pour parfumer toute la marmite.',
+        },
+        en: {
+            keyTerm: 'Creole Salted/Smoked Pork / Chicharrones',
+            substitute: 'Smoked pork belly, thick-cut bacon, or ham hock (or crispy smoked tofu / mushrooms with smoked paprika for a pork-free version)',
+            tip: 'Render and crisp thoroughly at the start to perfume the whole dish.',
+        },
+        pt: {
+            keyTerm: 'Carnes suínas salgadas / Defumadas / Torresmo',
+            substitute: 'Bacon em cubos, barriga suína crocante ou costelinha defumada (ou tofu defumado para versão sem porco)',
+            tip: 'Doure bem no início do preparo para liberar todo o sabor na panela.',
+        },
+    },
+    {
+        patterns: ["bois d'inde", 'bois d’inde', 'piment de la jamaïque', 'piment de la jamaique', 'allspice', 'mixed spice', 'pimenta-da-jamaica'],
+        fr: {
+            keyTerm: 'Bois d’Inde / Piment de la Jamaïque (Allspice)',
+            substitute: 'Mélange quatre-épices (cannelle, muscade, clou de girofle, poivre noir) + 1 feuille de laurier',
+            tip: 'Le bois d’Inde rassemble naturellement les arômes de ces quatre épices en une seule baie.',
+        },
+        en: {
+            keyTerm: 'Allspice / Pimento / Bois d’Inde',
+            substitute: 'Equal pinch of ground cinnamon, nutmeg, cloves, and black pepper (+ 1 bay leaf for savory dishes)',
+            tip: 'Allspice naturally tastes like a warm blend of those four pantry spices.',
+        },
+        pt: {
+            keyTerm: 'Pimenta-da-Jamaica / Bois d’Inde',
+            substitute: 'Mistura de canela, noz-moscada, cravo-da-índia e pimenta-do-reino (+ 1 folha de louro em pratos salgados)',
+            tip: 'Essa combinação reproduz perfeitamente o perfil aromático da pimenta-da-jamaica.',
+        },
+    },
+    {
+        patterns: ['piment végétarien', 'piment vegetarien', 'ají dulce', 'aji dulce', 'seasoning pepper'],
+        fr: {
+            keyTerm: 'Piment végétarien antillais (Ají dulce)',
+            substitute: 'Poivron doux (vert ou jaune) finement ciselé + 1 petite pincée de paprika doux ou poivron corne de bœuf',
+            tip: 'Il parfume intensément les plats créoles sans piquer : ne le remplacez jamais par un piment brûlant !',
+        },
+        en: {
+            keyTerm: 'Antillean Seasoning Pepper (Piment Végétarien / Ají Dulce)',
+            substitute: 'Finely diced sweet green or yellow bell pepper + a pinch of sweet paprika',
+            tip: 'Delivers fruity Caribbean aroma without fiery heat.',
+        },
+        pt: {
+            keyTerm: 'Pimenta-de-Cheiro / Piment Végétarien (Ají Dulce)',
+            substitute: 'Pimenta-de-cheiro brasileira (sem ardor) ou pimentão amarelo/verde bem picadinho',
+            tip: 'Perfuma intensamente os pratos caribenhos sem arder.',
+        },
+    },
+    {
+        patterns: ['cive', 'oignon-pays', 'oignon pays', 'cebolla larga', 'cheiro-verde'],
+        fr: {
+            keyTerm: 'Cive / Oignon-pays / Cebolla larga / Cheiro-verde',
+            substitute: 'Oignons nouveaux (ciboule / cébette) tiges vertes comprises + persil plat ou coriandre fraîche',
+            tip: 'Disponible toute l’année dans n’importe quel supermarché ou primeur.',
+        },
+        en: {
+            keyTerm: 'Cive / Scallions / Cebolla Larga / Cheiro-Verde',
+            substitute: 'Spring onions (scallions, white and green parts) + fresh flat-leaf parsley or cilantro',
+            tip: 'Easy to find year-round in any supermarket produce section.',
+        },
+        pt: {
+            keyTerm: 'Cive / Cebolinha / Cheiro-Verde',
+            substitute: 'Cebolinha verde fresca + salsinha ou coentro picado',
+            tip: 'Fácil de encontrar em qualquer feira ou supermercado.',
+        },
+    },
+    {
+        patterns: ['poleo', 'hierbas de azotea'],
+        fr: {
+            keyTerm: 'Hierbas de Azotea (Poleo / Orégano du Pacifique)',
+            substitute: '2 feuilles de menthe fraîche + 1 branche d’origan frais ou de thym-citron + coriandre',
+            tip: 'Le poleo est une cousine aromatique de la menthe : dosez légèrement la menthe pour rester subtil.',
+        },
+        en: {
+            keyTerm: 'Hierbas de Azotea (Poleo / Pacific Herbs)',
+            substitute: '2 fresh mint leaves + fresh oregano or lemon thyme + fresh cilantro',
+            tip: 'Poleo is a wild cousin of mint—use mint sparingly for a balanced, herbal broth.',
+        },
+        pt: {
+            keyTerm: 'Hierbas de Azotea (Poejo / Ervas do Pacífico)',
+            substitute: 'Poejo ou 2 folhas de hortelã fresca + orégano fresco + coentro',
+            tip: 'Use a hortelã com moderação para perfumar o caldo sem dominar o peixe.',
+        },
+    },
+    {
+        patterns: ['crabe de terre', 'crabes de terre', 'crabe blanc', 'mantou', 'land crab'],
+        fr: {
+            keyTerm: 'Crabes de terre antillais (Mantou / Crabe blanc)',
+            substitute: 'Crabes bleus, étrilles, tourteau découpé en morceaux ou pinces de crabe surgelées',
+            tip: 'Cassez légèrement les pinces au dos d’un grand couteau pour que les sucs marins parfument le riz du matoutou.',
+        },
+        en: {
+            keyTerm: 'Antillean Land Crabs (Mantou)',
+            substitute: 'Blue crabs, Dungeness/brown crab sections, or frozen crab clusters',
+            tip: 'Lightly crack the claws so the sweet crab juices infuse the spiced rice.',
+        },
+        pt: {
+            keyTerm: 'Caranguejo-da-terra (Mantou)',
+            substitute: 'Caranguejo-uçá, siri azul inteiro limpo ou patas de caranguejo congeladas',
+            tip: 'Quebre levemente as patinhas para que o caldo do arroz absorva todo o sabor.',
+        },
+    },
+    {
+        patterns: ['igname', 'ñame'],
+        fr: {
+            keyTerm: 'Igname (Ñame)',
+            substitute: 'Pommes de terre farineuses (Bintje / Agata) ou manioc surgelé',
+            tip: 'Les pommes de terre farineuses libèrent un amidon crémeux très proche de l’igname dans les veloutés comme le Mote de Queso.',
+        },
+        en: {
+            keyTerm: 'Tropical Yam (Igname / Ñame)',
+            substitute: 'Starchy floury potatoes (Russet/Maris Piper) or frozen cassava',
+            tip: 'Floury potatoes release a creamy starch very close to yam in hearty soups like Mote de Queso.',
+        },
+        pt: {
+            keyTerm: 'Inhame (Ñame)',
+            substitute: 'Inhame comum, cará ou batatas farinhentas (Asterix)',
+            tip: 'Cozinhe até começar a desmanchar para engrossar naturalmente o caldo.',
+        },
+    },
+    {
+        patterns: ['manioc', 'yuca', 'mandioca', 'cassava'],
+        excludePatterns: ['feuille', 'leaves', 'folha', 'farine', 'farinha', 'flour', 'ravitoto', 'pondu', 'saka', 'tapioca', 'attiéké', 'attieke', 'gari', 'garri'],
+        fr: {
+            keyTerm: 'Manioc frais (Yuca / Mandioca)',
+            substitute: 'Manioc surgelé déjà épluché (rayon exotique ou grands supermarchés), ou pommes de terre à chair ferme en dépannage (pour les ragoûts)',
+            tip: 'Le manioc surgelé fait gagner du temps, est disponible presque partout et cuit de manière ultra-fondante.',
+        },
+        en: {
+            keyTerm: 'Fresh Cassava (Yuca / Mandioca)',
+            substitute: 'Frozen peeled cassava chunks (widely available in international/Asian/Latin aisles), or waxy potatoes in stews as a fallback',
+            tip: 'Frozen cassava saves peeling time and cooks up reliably tender.',
+        },
+        pt: {
+            keyTerm: 'Mandioca fresca (Aipim / Macaxeira)',
+            substitute: 'Mandioca congelada já descascada ou batata firme em ensopados',
+            tip: 'Retire sempre o fio fibroso central antes ou logo após o cozimento.',
+        },
+    },
+    {
+        patterns: ['plantain', 'plátano', 'platano'],
+        excludePatterns: ['feuille', 'leaf', 'leaves', 'hoja', 'folha'],
+        fr: {
+            keyTerm: 'Banane plantain',
+            substitute: 'Banane verte à cuire ou, en dépannage pour les ragoûts, pommes de terre fermes (et patate douce peu sucrée si plantain mi-mûr)',
+            tip: 'On trouve aujourd’hui la banane plantain dans la plupart des marchés, primeurs et rayons exotiques.',
+        },
+        en: {
+            keyTerm: 'Plantain (Plátano)',
+            substitute: 'Green cooking bananas, or waxy potatoes in stews (and lightly sweet potato when semi-ripe plantain is called for)',
+            tip: 'Widely available in ethnic markets and many mainstream produce aisles.',
+        },
+        pt: {
+            keyTerm: 'Banana-da-terra (Plantain)',
+            substitute: 'Banana-da-terra (verde ou de vez) ou batata-doce pouco doce em ensopados',
+            tip: 'Escolha firme para cozidos e com casca pintadinha para purês ou frituras.',
+        },
+    },
+    {
+        patterns: ['gombo', 'quiabo', 'okra'],
+        fr: {
+            keyTerm: 'Gombo / Quiabo (Okra)',
+            substitute: 'Gombos surgelés (épiceries afro-asiatiques ou grands supermarchés) ou courgettes tendres / haricots verts en dépannage',
+            tip: 'Pour éviter l’effet filant (comme dans le Frango com Quiabo brésilien), saisissez les gombos bien secs à feu vif avec un trait de citron ou vinaigre.',
+        },
+        en: {
+            keyTerm: 'Okra (Gombo / Quiabo)',
+            substitute: 'Frozen whole or cut okra (widely stocked in international aisles), or tender zucchini/green beans as a fallback',
+            tip: 'Dry thoroughly and sear over high heat with a splash of lime or vinegar to keep it crisp and non-slimy.',
+        },
+        pt: {
+            keyTerm: 'Quiabo (Gombo / Okra)',
+            substitute: 'Quiabo fresco, congelado ou abobrinha/vagem em último caso',
+            tip: 'Para tirar a baba no Frango com Quiabo, seque bem e refogue em fogo alto com gotas de limão.',
         },
     },
 ];
@@ -462,6 +987,7 @@ export function getSubstitutionsForRecipe(recipe: Recipe, userCountry?: string):
         for (const rule of SUBSTITUTION_RULES) {
             const loc = rule[lang] || rule.fr;
             if (seenKeys.has(loc.keyTerm)) continue;
+            if (rule.excludePatterns?.some((ex) => lower.includes(ex))) continue;
             if (rule.patterns.some((p) => lower.includes(p))) {
                 seenKeys.add(loc.keyTerm);
                 matched.push({
@@ -470,7 +996,6 @@ export function getSubstitutionsForRecipe(recipe: Recipe, userCountry?: string):
                     substitute: loc.substitute,
                     tip: loc.tip,
                 });
-                break;
             }
         }
     }

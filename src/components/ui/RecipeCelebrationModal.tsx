@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 
 interface RecipeCelebrationModalProps {
     recipe: Recipe;
+    totalSteps?: number;
     onClose: () => void;
 }
 
@@ -38,9 +39,10 @@ function playCelebrationChime() {
     }
 }
 
-export function RecipeCelebrationModal({ recipe, onClose }: RecipeCelebrationModalProps) {
+export function RecipeCelebrationModal({ recipe, totalSteps, onClose }: RecipeCelebrationModalProps) {
     const { t } = useTranslation();
     const [copied, setCopied] = useState(false);
+    const stepCount = totalSteps ?? recipe.steps.length;
 
     useEffect(() => {
         playCelebrationChime();
@@ -165,7 +167,7 @@ export function RecipeCelebrationModal({ recipe, onClose }: RecipeCelebrationMod
                             className="w-12 h-12 rounded-xl object-cover shadow-sm flex-shrink-0"
                         />
                         <div className="flex-1 min-w-0">
-                            <h4 className="font-serif font-bold text-gray-900 truncate text-sm">
+                            <h4 className="font-serif font-bold text-gray-900 leading-snug break-words text-sm">
                                 {recipe.title}
                             </h4>
                             <p className="text-xs text-primary font-bold uppercase tracking-wider">
@@ -182,8 +184,8 @@ export function RecipeCelebrationModal({ recipe, onClose }: RecipeCelebrationMod
                         </div>
                         <div className="bg-white/80 rounded-xl p-2 border border-orange-100/50">
                             <CheckCircle2 className="w-4 h-4 text-emerald-500 mx-auto mb-1" />
-                            <div className="text-xs font-bold text-gray-900">{recipe.steps.length}</div>
-                            <div className="text-[9px] text-gray-400 font-bold uppercase">{t('celebration.steps_count', { count: recipe.steps.length }).replace(/^\d+\s*/, '')}</div>
+                            <div className="text-xs font-bold text-gray-900">{stepCount}</div>
+                            <div className="text-[9px] text-gray-400 font-bold uppercase">{t('celebration.steps_count', { count: stepCount }).replace(/^\d+\s*/, '')}</div>
                         </div>
                         <div className="bg-white/80 rounded-xl p-2 border border-orange-100/50">
                             <Users className="w-4 h-4 text-primary mx-auto mb-1" />

@@ -488,5 +488,104 @@
     "commonIn": [
       "África"
     ]
+  },
+  {
+    "name": "Djansang / Akpi",
+    "displayName": "Sementes de Djansang / Akpi",
+    "description": "Semente oleaginosa das florestas tropicais da África Central e Costa do Marfim, tostada e triturada para aveludar molhos. Equivalente acessível: castanha-de-caju crua, macadâmia ou amêndoas levemente tostadas.",
+    "alternativeNames": [
+      "Njansang",
+      "Akpi",
+      "Njangsa",
+      "Ricinodendron heudelotii"
+    ],
+    "commonIn": [
+      "África Central",
+      "África Ocidental"
+    ]
+  },
+  {
+    "name": "Épice Mbongo",
+    "displayName": "Especiaria Negra Mbongo",
+    "description": "Mistura florestal camaronesa feita de cascas e frutos tostados de Mbongo, que confere cor escura e aroma amadeirado ao Mbongo Tchobi. Equivalente acessível: pimenta-da-jamaica + cominho tostado + cacau puro tostado + cravo.",
+    "alternativeNames": [
+      "Bongo",
+      "Pó de Mbongo",
+      "Aframomum citratum"
+    ],
+    "commonIn": [
+      "África Central"
+    ]
+  },
+  {
+    "name": "Pèbè (Ehuru)",
+    "displayName": "Pèbè / Ehuru (Noz-moscada Africana)",
+    "description": "Semente aromática das florestas da África Central e Ocidental, tostada antes de moer. Equivalente acessível: noz-moscada ralada na hora + pitada de cominho tostado.",
+    "alternativeNames": [
+      "Ehuru",
+      "Noz-moscada africana",
+      "Monodora myristica"
+    ],
+    "commonIn": [
+      "África Central",
+      "África Ocidental"
+    ]
+  },
+  {
+    "name": "Rondelle (Arbre à ail)",
+    "displayName": "Rondelle / Hiomi (Árvore-do-Alho)",
+    "description": "Casca e semente florestal camaronesa de aroma marcante de alho silvestre e cebola defumada. Equivalente acessível: alho assado + cebola frita crocante + pitada de feno-grego.",
+    "alternativeNames": [
+      "Hiomi",
+      "Casca de árvore-do-alho",
+      "Scorodophloeus zenkeri"
+    ],
+    "commonIn": [
+      "África Central"
+    ]
+  },
+  {
+    "name": "Poivre de Sélim",
+    "displayName": "Pimenta de Selim (Uda / Kani)",
+    "description": "Favas escuras das florestas tropicais africanas com notas amadeiradas e defumadas. Equivalente acessível: pimenta-do-reino moída grossa + cardamomo preto (ou cravo + folha de louro).",
+    "alternativeNames": [
+      "Kani",
+      "Uda",
+      "Hwentia",
+      "Souzi",
+      "Pimenta-da-Guiné",
+      "Xylopia aethiopica"
+    ],
+    "commonIn": [
+      "África Central",
+      "África Ocidental"
+    ]
+  },
+  {
+    "name": "Queso Costeño",
+    "displayName": "Queso Costeño (Queijo Salgado Colombiano)",
+    "description": "Queijo fresco firme e salgado da costa caribenha da Colômbia, base do Mote de Queso e do Enyucado. Equivalente acessível: queijo coalho firme, minas curado ou feta.",
+    "alternativeNames": [
+      "Queijo costeño",
+      "Queijo coalho (equivalente)",
+      "Queijo feta (equivalente)"
+    ],
+    "commonIn": [
+      "América do Sul",
+      "Caribe"
+    ]
+  },
+  {
+    "name": "Canjiquinha (Quirera)",
+    "displayName": "Canjiquinha (Quirera de Milho)",
+    "description": "Milho amarelo quebrado típico de Minas Gerais, cozido lentamente em caldos cremosos. Equivalente acessível fora do Brasil: polenta de moagem bem grossa ou xerém.",
+    "alternativeNames": [
+      "Quirera de milho",
+      "Xerém",
+      "Polenta grossa (equivalente)"
+    ],
+    "commonIn": [
+      "América do Sul"
+    ]
   }
 ]

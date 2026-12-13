@@ -10,7 +10,15 @@ export interface LocalizedRecipePatch {
     origin?: string;
     ingredients?: { name: string; quantity: string }[];
     utensils?: string[];
-    steps?: { order: number; description: string }[];
+    steps?: {
+        order: number;
+        description: string;
+        stepNumber?: number;
+        title?: string;
+        instruction?: string;
+        durationMinutes?: number | null;
+        tip?: string | null;
+    }[];
     suggestedAccompaniments?: string[];
     practicalTips?: string[];
     intro?: string;
@@ -75,10 +83,17 @@ function mergeRecipe(base: Recipe, patch?: LocalizedRecipePatch): Recipe {
         utensils: patch.utensils && patch.utensils.length > 0 ? patch.utensils : base.utensils,
         steps:
             patch.steps && patch.steps.length === base.steps.length
-                ? base.steps.map((s, idx) => ({
-                      ...s,
-                      description: patch.steps?.[idx]?.description || s.description,
-                  }))
+                ? base.steps.map((s, idx) => {
+                      const ps = patch.steps?.[idx];
+                      return {
+                          ...s,
+                          description: ps?.description || s.description,
+                          title: ps?.title ?? s.title,
+                          instruction: ps?.instruction ?? s.instruction,
+                          durationMinutes: ps?.durationMinutes !== undefined ? ps.durationMinutes : s.durationMinutes,
+                          tip: ps?.tip !== undefined ? ps.tip : s.tip,
+                      };
+                  })
                 : base.steps,
         suggestedAccompaniments:
             patch.suggestedAccompaniments && patch.suggestedAccompaniments.length > 0

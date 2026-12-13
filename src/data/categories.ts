@@ -26,6 +26,9 @@ export const DESSERT_RECIPE_IDS = [
     'tchakpalo',
     'quindim',
     'ducana',
+    'mofogasy',
+    'blue-drawers-duckunoo',
+    'enyucado',
 ];
 
 export const BBQ_RECIPE_IDS = [
@@ -61,6 +64,9 @@ export const STREET_FOOD_RECIPE_IDS = [
     'aborrajados',
     'arepa',
     'johnny-cake',
+    'mofogasy',
+    'blue-drawers-duckunoo',
+    'enyucado',
 ];
 
 export const CLASSIC_RECIPE_IDS = [

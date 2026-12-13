@@ -7,6 +7,19 @@ export interface Step {
     order: number;
     description: string;
     duration?: number; // minutes
+    stepNumber?: number;
+    title?: string;
+    instruction?: string;
+    durationMinutes?: number | null;
+    tip?: string | null;
+}
+
+export interface AtomicStep {
+    stepNumber: number;
+    title: string;
+    instruction: string;
+    durationMinutes: number | null;
+    tip: string | null;
 }
 
 export interface Recipe {

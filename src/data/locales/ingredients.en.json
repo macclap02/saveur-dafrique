@@ -485,5 +485,106 @@
     "commonIn": [
       "Africa"
     ]
+  },
+  {
+    "name": "Djansang / Akpi",
+    "displayName": "Djansang / Akpi Seeds",
+    "description": "Nutty oilseed from Central African and Ivorian rainforests, roasted and ground to thicken sauces. Accessible equivalent abroad: lightly toasted raw cashews, macadamia nuts, or blanched almonds.",
+    "alternativeNames": [
+      "Njansang",
+      "Akpi",
+      "Njangsa",
+      "Ricinodendron heudelotii"
+    ],
+    "commonIn": [
+      "Central Africa",
+      "West Africa"
+    ]
+  },
+  {
+    "name": "Épice Mbongo",
+    "displayName": "Mbongo Black Forest Spice",
+    "description": "Cameroonian rainforest spice made from charred Mbongo barks and fruits, giving Mbongo Tchobi its ebony hue and woody-smoky aroma. Accessible equivalent abroad: allspice + toasted cumin + dry-toasted unsweetened cocoa + clove.",
+    "alternativeNames": [
+      "Bongo",
+      "Mbongo Powder",
+      "Aframomum citratum"
+    ],
+    "commonIn": [
+      "Central Africa"
+    ]
+  },
+  {
+    "name": "Pèbè (Ehuru)",
+    "displayName": "Pèbè / Ehuru (African Calabash Nutmeg)",
+    "description": "Aromatic seed from Central and West African rainforests, toasted before grinding. Accessible equivalent abroad: freshly grated nutmeg + a pinch of toasted cumin.",
+    "alternativeNames": [
+      "Ehuru",
+      "Calabash Nutmeg",
+      "African Nutmeg",
+      "Monodora myristica"
+    ],
+    "commonIn": [
+      "Central Africa",
+      "West Africa"
+    ]
+  },
+  {
+    "name": "Rondelle (Arbre à ail)",
+    "displayName": "Rondelle / Hiomi (Garlic Tree Bark)",
+    "description": "Potent Cameroonian rainforest bark and seed with wild garlic-onion notes. Accessible equivalent abroad: roasted garlic + crispy fried shallots + a pinch of fenugreek.",
+    "alternativeNames": [
+      "Hiomi",
+      "Country Onion",
+      "Garlic Tree Bark",
+      "Scorodophloeus zenkeri"
+    ],
+    "commonIn": [
+      "Central Africa"
+    ]
+  },
+  {
+    "name": "Poivre de Sélim",
+    "displayName": "Grains of Selim (Uda / Kani)",
+    "description": "Slender dark pods from African rainforests with woody, smoky, subtly camphoraceous notes. Accessible equivalent abroad: cracked black pepper + black cardamom (or clove + bay leaf).",
+    "alternativeNames": [
+      "Kani",
+      "Uda",
+      "Hwentia",
+      "Souzi",
+      "Negro Pepper",
+      "Xylopia aethiopica"
+    ],
+    "commonIn": [
+      "Central Africa",
+      "West Africa"
+    ]
+  },
+  {
+    "name": "Queso Costeño",
+    "displayName": "Queso Costeño (Colombian Coastal Cheese)",
+    "description": "Firm, salty fresh cheese from Colombia's Caribbean coast, essential in Mote de Queso and Enyucado. Accessible equivalent abroad: firm feta, halloumi, or queijo coalho.",
+    "alternativeNames": [
+      "Coastal Cheese",
+      "Queijo Coalho (Brazil equivalent)",
+      "Firm Feta (equivalent)"
+    ],
+    "commonIn": [
+      "South America",
+      "Caribbean"
+    ]
+  },
+  {
+    "name": "Canjiquinha (Quirera)",
+    "displayName": "Canjiquinha / Quirera (Cracked Corn)",
+    "description": "Cracked yellow hominy corn from Minas Gerais, Brazil, slow-cooked into creamy stews. Accessible equivalent abroad: coarse stone-ground polenta or coarse grits.",
+    "alternativeNames": [
+      "Quirera de milho",
+      "Xerém",
+      "Coarse Polenta (equivalent)"
+    ],
+    "commonIn": [
+      "South America"
+    ]
   }
 ]

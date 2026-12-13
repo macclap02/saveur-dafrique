@@ -6787,5 +6787,649 @@ export const recipes: Recipe[] = [
         description: "Les Pastels au Poisson sont le roi incontesté de l'apéritif et de la street-food à Dakar, Saint-Louis et dans toute l'Afrique de l'Ouest francophone. Hérités d'une rencontre entre les techniques ibériques/portugaises d'empanadas apportées sur la Petite Côte sénégalaise au XVe-XVIe siècle (du portugais « pastel ») et le génie des cuisinières wolofs, ces chaussons doivent leur âme au « nokoss » — l'assaisonnement frais de persil, ail, oignon et piment qui parfume le poisson pêché le matin même (thiof ou thon). Vendus à la tombée du jour à la sortie des bureaux ou préparés en montagnes lors des baptêmes (nguenté) et fêtes familiales, les pastels s'accompagnent toujours d'une sauce tomate maison ardente.",
         tags: ["poisson-fruits-de-mer"],
         aliases: ["Pastels dakarois", "Fataya sénégalaise"]
+    },
+    {
+        id: "kat-kat-manioc",
+        title: "Kat-Kat Manioc",
+        origin: "Île Maurice / Océan Indien",
+        region: "Océan Indien",
+        image: "/images/kat kat manioc.jpg",
+        prepTime: 25,
+        cookTime: 40,
+        servings: 5,
+        difficulty: "Facile",
+        ingredients: [
+            { name: "Manioc frais ou surgelé, épluché et coupé en gros tronçons (fibre centrale retirée)", quantity: "800g" },
+            { name: "Viande de bœuf à mijoter (paleron) ou viande fumée boucanée en morceaux", quantity: "450g" },
+            { name: "Brèdes fraîches (brèdes martin, chouchou ou épinards/cresson en équivalent)", quantity: "300g" },
+            { name: "Tomates bien mûres concassées", quantity: "3" },
+            { name: "Oignons émincés", quantity: "2 gros" },
+            { name: "Pâte d'ail et gingembre frais râpé", quantity: "1.5 c.à.s" },
+            { name: "Branches de thym frais et persil plat ciselé", quantity: "3 branches + 1/2 bouquet" },
+            { name: "Piment vert ou rouge frais entier (selon votre goût)", quantity: "1" },
+            { name: "Huile végétale", quantity: "3 c.à.s" },
+            { name: "Eau chaude", quantity: "600ml" },
+            { name: "Sel marin et poivre noir concassé", quantity: "Au goût" }
+        ],
+        utensils: ["Grande marmite ou cocotte en fonte", "Couteau d'office robuste", "Cuillère en bois"],
+        steps: [
+            { order: 1, description: "Préparation du manioc : Éplucher les racines de manioc (ou décongeler les tronçons surgelés), les fendre en deux pour retirer la fibre centrale dure et les découper en gros morceaux réguliers. Les faire précuire 10 minutes dans une casserole d'eau bouillante salée puis égoutter.", duration: 15 },
+            { order: 2, description: "Saisie de la viande et des aromates : Dans la cocotte chaude avec l'huile, faire dorer les morceaux de bœuf (ou de boucané préalablement blanchi 5 min pour dessaler) pendant 6 minutes. Ajouter les oignons émincés, la pâte d'ail-gingembre et le thym, puis faire revenir 3 minutes jusqu'à ce que tout embaume.", duration: 10 },
+            { order: 3, description: "Fond de tomate créole : Incorporer les tomates concassées, saler légèrement et poivrer. Laisser compoter 6 minutes à feu moyen jusqu'à obtenir une sauce rouge parfumée.", duration: 6 },
+            { order: 4, description: "Mijotage fondant avec le manioc : Déposer les tronçons de manioc précuits et le piment entier dans la marmite. Verser l'eau chaude presque à hauteur, couvrir et laisser mijoter 20 à 25 minutes à feu doux : le manioc doit devenir ultra-fondant et son amidon naturel va lier délicatement le jus.", duration: 22 },
+            { order: 5, description: "Touche finale aux brèdes : Ajouter les brèdes (ou épinards/cresson) et le persil ciselé dans les 4 dernières minutes de cuisson. Mélanger avec précaution pour ne pas tout réduire en purée, rectifier l'assaisonnement et servir bien chaud.", duration: 5 }
+        ],
+        suggestedAccompaniments: ["Chatini pomme d'amour (sauce tomate pimentée)", "Achard de légumes mauricien", "Riz blanc nature"],
+        practicalTips: [
+            "Hors de l'Océan Indien, le manioc surgelé épluché (rayon exotique) et un mélange d'épinards frais et de cresson remplacent parfaitement les brèdes locales sans rien perdre du goût authentique.",
+            "Laissez volontairement quelques morceaux de manioc s'effriter légèrement sur les bords : c'est cet amidon qui donne au Kat-Kat sa sauce onctueuse sans farine ni bouillon cube."
+        ],
+        intro: "Le ragoût-doudou de l'Île Maurice : tronçons de manioc fondants, viande mijotée aux aromates créoles et brèdes vertes liées dans un jus velouté.",
+        description: "Le Kat-Kat Manioc est l'un des plats d'antan les plus affectifs du patrimoine culinaire mauricien et des Mascareignes. Né à l'époque où le manioc — cultivé dans les cours familiales et sur les plantations de l'Océan Indien grâce aux savoir-faire africains et malgaches — assurait la subsistance des foyers modestes, ce ragoût tire son nom évocateur de sa texture rustique et réconfortante où les tubercules fondants s'entremêlent à la viande et aux brèdes. Aujourd'hui encore, un bol fumant de Kat-Kat Manioc évoque les dimanches pluvieux de Port-Louis et les tables familiales chaleureuses.",
+        tags: ["viande"],
+        aliases: ["Katkat Manioc", "Ragoût de manioc mauricien"]
+    },
+    {
+        id: "ravitoto-poisson-porc-fume",
+        title: "Ravitoto au Porc ou Poisson Fumé",
+        origin: "Madagascar",
+        region: "Océan Indien",
+        image: "/images/ravitoto poisson porc fumé.webp",
+        prepTime: 25,
+        cookTime: 65,
+        servings: 6,
+        difficulty: "Moyen",
+        ingredients: [
+            { name: "Feuilles de manioc pilées (Ravitoto frais ou surgelé, ou épinards + blettes hachés très fin en équivalent)", quantity: "700g" },
+            { name: "Poitrine de porc fumée en cubes et/ou poisson fumé charnu (maquereau, capitaine) effiloché", quantity: "600g" },
+            { name: "Lait de coco épais (option côtière très appréciée, ou bouillon clair)", quantity: "250ml" },
+            { name: "Oignons jaunes finement émincés", quantity: "2" },
+            { name: "Gousses d'ail pilées", quantity: "5" },
+            { name: "Gingembre frais râpé", quantity: "2cm" },
+            { name: "Tomate mûre coupée en petits dés (facultatif)", quantity: "1" },
+            { name: "Huile végétale", quantity: "2 c.à.s" },
+            { name: "Eau chaude", quantity: "750ml" },
+            { name: "Sel marin et piment malgache (Sakay) à servir à part", quantity: "Au goût" }
+        ],
+        utensils: ["Cocotte en fonte ou marmite épaisse", "Mortier ou hachoir", "Cuillère en bois"],
+        steps: [
+            { order: 1, description: "Préparation des protéines fumées : Si vous utilisez du porc fumé (ou poitrine fraîche + poitrine fumée), le couper en cubes et le faire revenir à feu moyen dans 1 c.à.s d'huile jusqu'à ce qu'il dore bien et rende son gras parfumé. Pour la version poisson fumé, bien nettoyer le poisson, retirer les arêtes et réserver la chair en gros flocons.", duration: 12 },
+            { order: 2, description: "Base aromatique malgache : Ajouter les oignons émincés, l'ail pilé, le gingembre râpé (et la tomate si désirée) dans la cocotte. Faire suer 4 minutes sans brûler l'ail.", duration: 5 },
+            { order: 3, description: "Cuisson longue des feuilles de ravitoto : Incorporer les feuilles de manioc pilées (décongelées et bien pressées) dans la marmite. Verser l'eau chaude et porter à ébullition à découvert pendant 20 minutes pour adoucir totalement la feuille de manioc.", duration: 20 },
+            { order: 4, description: "Mijotage au lait de coco et fumé : Ajouter le poisson fumé effiloché (si vous préparez la variante poisson ou mixte) et verser le lait de coco. Baisser à feu doux, couvrir à moitié et laisser mijoter encore 30 à 35 minutes en remuant de temps en temps jusqu'à ce que le liquide réduise en un vert profond, onctueux et fondant.", duration: 35 },
+            { order: 5, description: "Service malgache traditionnel : Rectifier le sel en fin de cuisson (les produits fumés sont déjà salés). Servir brûlant sur un grand monticule de riz blanc malgache accompagné d'un rougail de tomates crues (lasary voatabia) et de piment sakay.", duration: 5 }
+        ],
+        suggestedAccompaniments: ["Riz blanc parfumé (Vary)", "Lasary Voatabia (rougail tomates-oignons crus)", "Piment Sakay au gingembre"],
+        practicalTips: [
+            "Hors de Madagascar, les sachets de ravitoto (feuilles de manioc déjà pilées) sont faciles à trouver au rayon surgelés des épiceries exotiques et asiatiques. En dernier recours, un mélange 2/3 épinards + 1/3 blettes hachées très fin réduit le temps de cuisson à 25 minutes.",
+            "Le contraste entre le ravitoto brûlant, le gras fumé et la fraîcheur acidulée d'une salade de tomates crues (lasary) est le secret absolu des tables d'Antananarivo."
+        ],
+        intro: "Le grand plat national de Madagascar : feuilles de manioc pilées longuement mijotées au porc ou poisson fumé, adoucies d'une touche de lait de coco.",
+        description: "Le Ravitoto — littéralement « feuilles pilées » en malgache — est le cœur battant de la gastronomie de la Grande Île et le trait d'union vivant entre Madagascar et le continent africain (où il porte les noms de Pondu, Saka-Saka ou Matapa). Traditionnellement pilées patiemment au mortier en bois, les jeunes feuilles de manioc développent en mijotant une douceur herbacée incomparable. Sur les Hauts Plateaux, on le prépare avec de la poitrine de porc grasse (Ravitoto sy Henakisoa), tandis que sur les côtes on le sublime avec du lait de coco et du poisson fumé ou des crevettes séchées.",
+        tags: ["viande", "poisson-fruits-de-mer"],
+        aliases: ["Ravitoto sy Henakisoa", "Ravitoto au lait de coco", "Saka-saka malgache"]
+    },
+    {
+        id: "mofogasy",
+        title: "Mofogasy (Petits Pains Malgaches à la Farine de Riz)",
+        origin: "Madagascar",
+        region: "Océan Indien",
+        image: "/images/mofogasy.avif",
+        prepTime: 20,
+        cookTime: 20,
+        servings: 6,
+        difficulty: "Facile",
+        ingredients: [
+            { name: "Farine de riz finement moulue (sans gluten)", quantity: "300g" },
+            { name: "Sucre de canne blond ou blanc", quantity: "80g" },
+            { name: "Levure boulangère sèche instantanée", quantity: "1 sachet (7g)" },
+            { name: "Eau tiède", quantity: "300ml" },
+            { name: "Lait de coco (facultatif, pour une mie encore plus moelleuse)", quantity: "100ml" },
+            { name: "Extrait ou graines de vanille Bourbon de Madagascar", quantity: "1 c.à.c" },
+            { name: "Sel fin", quantity: "1 pincée" },
+            { name: "Huile végétale (pour graisser les alvéoles)", quantity: "2 c.à.s" }
+        ],
+        utensils: ["Saladier et fouet", "Moule à mofogasy traditionnel (ou poêle à blinis / moule à muffins / poêle à aebleskiver)", "Pinceau de cuisine"],
+        steps: [
+            { order: 1, description: "Préparation de la pâte fluide : Dans un grand saladier, mélanger la farine de riz, le sucre, la pincée de sel et la levure boulangère sèche. Verser progressivement l'eau tiède, le lait de coco et la vanille tout en fouettant jusqu'à obtenir une pâte lisse et semi-liquide (comme une pâte à crêpes épaisse).", duration: 10 },
+            { order: 2, description: "Fermentation douce : Couvrir le saladier d'un torchon propre et laisser lever dans un endroit tiède pendant 1h30 à 2 heures (ou toute une nuit au frais pour le parfum authentique du matin). La pâte doit mousser légèrement et gonfler.", duration: 90 },
+            { order: 3, description: "Cuisson dorée en alvéoles : Faire chauffer le moule à mofogasy (ou une poêle à blinis / mini-pancakes) à feu moyen-doux et huiler généreusement chaque cavité au pinceau. Verser la pâte aux trois quarts de la hauteur.", duration: 5 },
+            { order: 4, description: "Retournement et croûte croustillante : Cuire 4 à 5 minutes à couvert (ou jusqu'à ce que des petites bulles percent à la surface et que les bords dorent), puis retourner délicatement chaque mofogasy à l'aide d'une pointe de couteau ou d'une cuillère. Laisser dorer l'autre face 3 à 4 minutes. Servir tiède avec un café ou un thé malgache.", duration: 10 }
+        ],
+        suggestedAccompaniments: ["Café noir malgache ou thé à la vanille", "Confiture de mangue ou de litchi", "Chocolat chaud épicé"],
+        practicalTips: [
+            "Pas de moule à mofogasy en fonte ? Une simple poêle à blinis, un moule à muffins huilé au four à 190°C (18 min) ou une poêle à takoyaki donnent un résultat bluffant, croustillant dehors et alvéolé dedans.",
+            "Pour la variante salée adorée au petit-déjeuner (Ramanonaka), remplacez le sucre par 1 c.à.c de sel et de la ciboulette fraîche hachée."
+        ],
+        intro: "Le parfum matinal des rues d'Antananarivo : petits pains dorés à la farine de riz et vanille Bourbon, croustillants à l'extérieur et aériens au cœur.",
+        description: "Le Mofogasy — littéralement « pain malgache » — est l'âme des petits-déjeuners de Madagascar. Dès l'aube, les marchandes installées aux coins des rues d'Antananarivo et d'Antsirabe font chauffer leurs moules en fonte alvéolés sur de petits braseros de charbon. Cette spécialité naturellement sans gluten témoigne de l'héritage austronésien et africain de l'île, où le riz règne en maître absolu. Dégusté brûlant avec un café sucré (kafe gasy), le mofogasy est une gourmandise populaire, économique et universelle.",
+        tags: ["sucre", "vegetarien", "vegan"],
+        aliases: ["Mofo Gasy", "Pain malgache", "Ramanonaka"]
+    },
+    {
+        id: "tapao-de-pescado",
+        title: "Tapao de Pescado (Chocó & Pacifique)",
+        origin: "Colombie (Pacifique afro-colombien)",
+        region: "Amérique du Sud",
+        image: "/images/tapao de pescado.jpg",
+        prepTime: 25,
+        cookTime: 40,
+        servings: 5,
+        difficulty: "Moyen",
+        ingredients: [
+            { name: "Darnes de poisson blanc ferme (vivaneau, bar, dorade ou mérou)", quantity: "1kg" },
+            { name: "Bananes plantains vertes, pelées et cassées en gros tronçons à la main", quantity: "3" },
+            { name: "Manioc (Yuca) frais ou surgelé en gros morceaux", quantity: "400g" },
+            { name: "Lait de coco (ou moitié eau, moitié lait de coco)", quantity: "400ml" },
+            { name: "Eau chaude", quantity: "400ml" },
+            { name: "Cebolla larga (oignons nouveaux / ciboule) et oignon rouge hachés", quantity: "3 tiges + 1 oignon" },
+            { name: "Tomates mûres concassées et poivron rouge en dés", quantity: "2 tomates + 1/2 poivron" },
+            { name: "Gousses d'ail écrasées et jus de citron vert", quantity: "4 gousses + 1 citron vert" },
+            { name: "Hierbas de azotea : Chillangua (coriandre longue), poleo et coriandre fraîche", quantity: "1 beau bouquet" },
+            { name: "Huile à l'achiote (rocou) ou huile végétale + 1 c.à.c de paprika doux", quantity: "3 c.à.s" },
+            { name: "Feuilles de bananier ou bijao (ou papier cuisson pour couvrir à l'étouffée)", quantity: "2 feuilles" },
+            { name: "Cumin moulu, sel marin et poivre noir", quantity: "1/2 c.à.c cumin, au goût" }
+        ],
+        utensils: ["Grande marmite large à couvercle lourd", "Couteau d'office", "Pince de cuisine"],
+        steps: [
+            { order: 1, description: "Assaisonnement du poisson : Arroser les darnes de poisson de jus de citron vert, frotter avec la moitié de l'ail écrasé, du sel, du poivre et une pincée de cumin. Réserver au frais 15 minutes.", duration: 15 },
+            { order: 2, description: "Le sofrito du Pacifique (Refrito) : Dans la marmite, faire chauffer l'huile à l'achiote. Faire revenir 5 minutes les oignons nouveaux, l'oignon rouge, le reste d'ail, le poivron et les tomates jusqu'à obtenir un lit aromatique fondant et doré.", duration: 6 },
+            { order: 3, description: "Lit de plantains et manioc : Disposer harmonieusement sur le sofrito les morceaux de banane plantain verte et de manioc (yuca). Ajouter les hierbas de azotea ciselées (chillangua, poleo ou leur équivalent coriandre + pointe de menthe/origan), puis verser l'eau et le lait de coco.", duration: 5 },
+            { order: 4, description: "Cuisson des tubercules : Couvrir et laisser mijoter à feu moyen 20 minutes jusqu'à ce que les plantains et le manioc soient presque tendres et que le bouillon soit bien parfumé.", duration: 20 },
+            { order: 5, description: "Cuisson « tapao » (à l'étouffée) du poisson : Déposer délicatement les darnes de poisson au sommet des plantains sans remuer. Poser les feuilles de bananier nettoyées (ou une feuille de papier sulfurisé) directement sur le poisson avant de fermer hermétiquement le couvercle. Laisser cuire à feu doux 12 à 15 minutes à la vapeur parfumée. Parsemer de coriandre fraîche et servir en assiette creuse.", duration: 15 }
+        ],
+        suggestedAccompaniments: ["Riz blanc ou riz au coco (Arroz con coco)", "Quartiers de citron vert frais", "Sauce ají maison"],
+        practicalTips: [
+            "Les « hierbas de azotea » (chillangua, poleo, albahaca morada) sont cultivées sur des potagers surélevés dans le Chocó : ailleurs dans le monde, doublez la coriandre fraîche et ajoutez 2 feuilles de menthe + 1 pincée d'origan et un peu de zeste de citron vert.",
+            "Ne remuez plus la marmite une fois le poisson posé sur les plantains : la cuisson douce et couverte (« tapao ») garde la chair nacrée et intacte."
+        ],
+        intro: "L'âme du Pacifique afro-colombien : poisson ferme cuit à l'étouffée sur un lit de bananes plantains vertes, manioc, lait de coco et herbes de jardin.",
+        description: "Le Tapao de Pescado est le plat signature du Chocó, de Buenaventura et de toute la côte Pacifique afro-colombienne. Son nom vient de la technique ancestrale de cuisson « tapado » (hermétiquement couvert de feuilles de bananier ou de bijao), héritée à la fois des pratiques culinaires d'Afrique de l'Ouest et centrale (cousine directe du Liboké congolais et du Kédjénou ivoirien) et des savoir-faire autochtones. Parfumé aux « hierbas de azotea » cultivées par les femmes afro-descendantes dans des pirogues hors-sol remplies de terreau, le Tapao célèbre l'abondance des rivières, de l'océan et de la forêt tropicale.",
+        tags: ["poisson-fruits-de-mer"],
+        aliases: ["Tapado de Pescado", "Tapao Chocoano"]
+    },
+    {
+        id: "feijao-tropeiro",
+        title: "Feijão Tropeiro (Minas Gerais)",
+        origin: "Brésil (Minas Gerais)",
+        region: "Amérique du Sud",
+        image: "/images/feijao tropeiro.webp",
+        prepTime: 25,
+        cookTime: 30,
+        servings: 6,
+        difficulty: "Facile",
+        ingredients: [
+            { name: "Feijão carioca (ou haricots pinto / haricots rosés) cuits al dente et bien égouttés", quantity: "500g (cuits)" },
+            { name: "Farinha de mandioca torréfiée (ou gari fin en équivalent)", quantity: "180g" },
+            { name: "Poitrine de porc fumée (bacon épais) ou torresmo en dés", quantity: "200g" },
+            { name: "Saucisse fumée calabresa ou chorizo doux en rondelles", quantity: "250g" },
+            { name: "Feuilles de couve mineira (ou chou kale / chou vert tendre) en fines lanières", quantity: "150g" },
+            { name: "Œufs frais", quantity: "3" },
+            { name: "Oignon jaune haché finement", quantity: "1 gros" },
+            { name: "Gousses d'ail écrasées", quantity: "4" },
+            { name: "Cheiro-verde (ciboule et persil plat ciselés)", quantity: "1/2 bouquet" },
+            { name: "Sel marin et poivre noir du moulin", quantity: "Au goût" }
+        ],
+        utensils: ["Grande poêle profonde ou sauteuse", "Passoire", "Spatule en bois"],
+        steps: [
+            { order: 1, description: "Cuisson des haricots al dente : Si vous partez de haricots secs, les cuire simplement à l'eau salée avec une feuille de laurier jusqu'à ce qu'ils soient tendres mais encore parfaitement entiers (non écrasés), puis bien les égoutter.", duration: 10 },
+            { order: 2, description: "Saisie des charcuteries : Dans la grande poêle sans matière grasse, faire dorer les dés de poitrine fumée jusqu'à ce qu'ils soient croustillants et rendent leur gras. Ajouter les rondelles de saucisse fumée et faire revenir 5 minutes.", duration: 10 },
+            { order: 3, description: "Sofrito et œufs brouillés : Pousser les viandes sur un côté de la poêle. Dans le gras parfumé, faire revenir l'oignon et l'ail 3 minutes. Casser les 3 œufs directement dans l'espace libre, les brouiller rapidement en gros morceaux tendres puis tout mélanger.", duration: 5 },
+            { order: 4, description: "Chou couve et haricots : Incorporer les fines lanières de couve (ou chou kale) et faire sauter 2 minutes jusqu'à ce qu'elles s'attendrissent tout en restant vert vif. Ajouter les haricots bien égouttés et mélanger délicatement.", duration: 4 },
+            { order: 5, description: "L'enrobage à la farinha : Baisser à feu très doux et saupoudrer progressivement la farinha de mandioca (farine de manioc) en remuant doucement pour que chaque grain soit enrobé mais que le plat reste moelleux, jamais sec. Terminer par le cheiro-verde ciselé, ajuster le sel et le poivre, et servir aussitôt.", duration: 3 }
+        ],
+        suggestedAccompaniments: ["Riz blanc brésilien à l'ail", "Côtelette de porc grillée (Bisteca)", "Œuf au plat sur le dessus et tranches d'orange fraîche"],
+        practicalTips: [
+            "Le secret du vrai Tropeiro : n'ajoutez pas toute la farine de manioc d'un seul coup ! Dosez-la cuillère par cuillère pour garder une texture humide et savoureuse.",
+            "Impossible de trouver de la farinha de mandioca brésilienne ? Le gari fin ouest-africain (son cousin direct issu du manioc) ou de la chapelure rustique dorée à la poêle fonctionne remarquablement bien."
+        ],
+        intro: "Le plat légendaire des caravaniers du Minas Gerais : haricots entiers, farine de manioc dorée, saucisse fumée, chou couve et œufs brouillés.",
+        description: "Né au XVIIe et XVIIIe siècle sur les routes de l'or du Minas Gerais, le Feijão Tropeiro était le repas énergétique des « tropeiros » — les conducteurs de caravanes de mules qui ravitaillaient les villes minières d'Ouro Preto et Diamantina. Contraints de voyager des semaines sans réfrigération, ils transportaient des vivres secs impérissables (haricots, farine de manioc, porc salé et fumé) cuisinés le soir autour du feu par des cuisiniers afro-brésiliens qui y ont insufflé l'art de la farofa et des feuilles vertes sautées. C'est aujourd'hui l'un des plus grands symboles culinaires du Brésil.",
+        tags: ["viande"],
+        aliases: ["Haricots des muletiers", "Tropeiro Mineiro"]
+    },
+    {
+        id: "frango-com-quiabo",
+        title: "Frango com Quiabo (Poulet au Gombo Mineiro)",
+        origin: "Brésil (Minas Gerais)",
+        region: "Amérique du Sud",
+        image: "/images/frango com quiabo.jpg",
+        prepTime: 25,
+        cookTime: 45,
+        servings: 5,
+        difficulty: "Facile",
+        ingredients: [
+            { name: "Poulet fermier découpé en morceaux (cuisses, hauts de cuisses, pilons)", quantity: "1.2kg" },
+            { name: "Gombos frais bien tendres (Quiabo), lavés et soigneusement séchés", quantity: "450g" },
+            { name: "Oignons jaunes hachés", quantity: "2" },
+            { name: "Gousses d'ail pilées", quantity: "6" },
+            { name: "Colorau (poudre de rocou / urucum) ou paprika doux", quantity: "1 c.à.s" },
+            { name: "Jus de citron vert frais", quantity: "1 citron vert" },
+            { name: "Tomate bien mûre concassée (facultatif)", quantity: "1" },
+            { name: "Cheiro-verde (ciboule et persil plat hachés)", quantity: "1/2 bouquet" },
+            { name: "Huile végétale", quantity: "4 c.à.s" },
+            { name: "Eau chaude", quantity: "350ml" },
+            { name: "Sel marin et poivre noir fraîchement moulu", quantity: "Au goût" }
+        ],
+        utensils: ["Cocotte en fonte ou faitout", "Grande poêle pour saisir les gombos", "Torchon propre"],
+        steps: [
+            { order: 1, description: "Marinade du poulet : Frotter les morceaux de poulet avec la moitié de l'ail pilé, la moitié du jus de citron vert, le sel et le poivre. Laisser reposer 20 minutes.", duration: 20 },
+            { order: 2, description: "Technique mineira pour des gombos sans viscosité : Essuyer soigneusement chaque gombo avec un torchon sec (zéro humidité !), retirer les extrémités et couper en tronçons de 2 cm. Les saisir à feu vif dans une poêle avec 2 c.à.s d'huile et quelques gouttes de jus de citron vert pendant 7 à 8 minutes sans remuer trop souvent, jusqu'à ce qu'ils dorent et que tout mucilage disparaisse. Réserver.", duration: 10 },
+            { order: 3, description: "Coloration intense du poulet : Dans la cocotte avec 2 c.à.s d'huile chaude, faire bien dorer les morceaux de poulet sur toutes les faces (10 min) afin de créer des sucs caramélisés au fond de la marmite.", duration: 10 },
+            { order: 4, description: "Mijotage au colorau : Ajouter les oignons, le reste d'ail, le colorau (urucum) et la tomate concassée. Faire revenir 3 minutes puis verser l'eau chaude en grattant les sucs du fond. Couvrir et laisser mijoter 20 à 25 minutes à feu doux jusqu'à ce que le poulet soit fondant et la sauce ambrée.", duration: 25 },
+            { order: 5, description: "Union finale : Déposer les gombos dorés dans la cocotte, mélanger délicatement et laisser réchauffer à découvert 4 minutes (pas plus, pour qu'ils restent fermes et verts). Parsemer généreusement de cheiro-verde et servir avec un angu (polenta crémeuse) bien chaud.", duration: 5 }
+        ],
+        suggestedAccompaniments: ["Angu (polenta brésilienne nature à la farine de maïs)", "Riz blanc à l'ail", "Chou couve sauté à l'ail"],
+        practicalTips: [
+            "Contrairement aux sauces gombo filantes d'Afrique de l'Ouest, la tradition du Minas Gerais veut un gombo ferme et sans « baba » (mucilage) : le secret est de sécher parfaitement les gombos avant découpe et de les saisir à part à feu vif avec un trait de citron.",
+            "L'association du Frango com Quiabo et de l'Angu (cousin direct du Tô, du Fufu et du Pap africains) forme le duo le plus célèbre du Brésil intérieur."
+        ],
+        intro: "Le grand classique du dimanche au Minas Gerais : poulet fermier doré dans un jus caramélisé au rocou, couronné de gombos poêlés fondants.",
+        description: "Le Frango com Quiabo est l'emblème absolu de la cuisine afro-brésilienne du Minas Gerais. Le mot « quiabo » lui-même vient directement du kimbundu « kingombo » (Angola), tout comme son fidèle accompagnement « angu » (dérivé des pâtes de céréales bantoues). Apporté par les Africains déportés dans les exploitations agricoles et minières du XVIIIe siècle, le gombo a trouvé dans les fermes du Minas un mariage divin avec la volaille fermière (frango caipira), donnant naissance à l'un des plats les plus aimés et réconfortants de tout le Brésil.",
+        tags: ["volaille"],
+        aliases: ["Poulet au gombo brésilien", "Frango caipira com quiabo"]
+    },
+    {
+        id: "bamba-de-couve",
+        title: "Bambá de Couve (Velouté de Maïs au Chou et Porc)",
+        origin: "Brésil (Minas Gerais / Ouro Preto)",
+        region: "Amérique du Sud",
+        image: "/images/bamba de couve.jpg",
+        prepTime: 20,
+        cookTime: 50,
+        servings: 5,
+        difficulty: "Facile",
+        ingredients: [
+            { name: "Travers de porc (costelinha) en petits morceaux ou porc confit (carne de lata)", quantity: "600g" },
+            { name: "Fubá de milho (semoule très fine de maïs jaune ou polenta fine)", quantity: "100g (env. 5 c.à.s)" },
+            { name: "Feuilles de couve mineira (ou chou kale / feuilles de blettes) déchirées ou émincées", quantity: "200g" },
+            { name: "Oignon jaune finement haché", quantity: "1 gros" },
+            { name: "Gousses d'ail écrasées", quantity: "5" },
+            { name: "Œufs frais (optionnel, pochés directement dans le bouillon brûlant)", quantity: "2" },
+            { name: "Saindoux ou huile végétale", quantity: "2 c.à.s" },
+            { name: "Eau chaude", quantity: "1.4L" },
+            { name: "Ciboule fraîche, sel marin, poivre noir et pointe de piment doux", quantity: "Au goût" }
+        ],
+        utensils: ["Grande cocotte à fond épais", "Bol et fouet pour délayer le fubá", "Cuillère en bois"],
+        steps: [
+            { order: 1, description: "Dorure du porc : Assaisonner les morceaux de travers de porc (ou carne de lata) avec la moitié de l'ail, du sel et du poivre. Les faire dorer longuement dans la cocotte avec 2 c.à.s de graisse ou d'huile pendant 12 minutes jusqu'à obtenir une belle croûte ambrée.", duration: 12 },
+            { order: 2, description: "Bouillon riche maison : Ajouter l'oignon et le reste d'ail, faire revenir 3 minutes. Mouiller avec 1,2 L d'eau chaude en grattant bien les sucs dorés, couvrir et laisser mijoter 25 minutes jusqu'à ce que la viande soit tendre et le bouillon très parfumé.", duration: 25 },
+            { order: 3, description: "Liaison veloutée au fubá : Délayer le fubá (semoule fine de maïs) dans les 200 ml d'eau froide restants à l'aide d'un fouet. Verser ce mélange en mince filet dans le bouillon frémissant tout en remuant sans cesse pour éviter les grumeaux.", duration: 5 },
+            { order: 4, description: "Cuisson crémeuse : Baisser à feu doux et laisser cuire doucement 15 minutes en remuant régulièrement le fond : le maïs gonfle et transforme le bouillon en une crème dorée fluide et soyeuse.", duration: 15 },
+            { order: 5, description: "Ajout du chou couve et des œufs : Incorporer la couve (ou chou kale) déchirée à la main. Laisser frémir 4 minutes. Selon la coutume d'Ouro Preto, on peut casser 2 œufs dans le velouté frémissant et laisser pocher 3 minutes sans remuer. Servir brûlant avec de la ciboule et un filet d'huile pimentée.", duration: 5 }
+        ],
+        suggestedAccompaniments: ["Pain rustique grillé", "Huile pimentée (Azeite de pimenta)", "Torresmo (poitrine de porc croustillante)"],
+        practicalTips: [
+            "Délayez TOUJOURS le fubá (ou la polenta fine) dans de l'eau froide avant de l'incorporer : c'est la garantie zéro grumeau.",
+            "Hors du Brésil, le chou kale (nervure retirée) ou les feuilles de blettes vertes remplacent idéalement la couve mineira."
+        ],
+        intro: "La soupe historique d'Ouro Preto : un bouillon velouté de semoule fine de maïs doré, enrichi de porc mijoté et de rubans de chou couve.",
+        description: "Originaire des montagnes brumeuses d'Ouro Preto au Minas Gerais, le Bambá de Couve est un témoignage émouvant de la résilience culinaire afro-brésilienne à l'époque coloniale. Né dans les senzalas (quartiers d'esclaves), ce plat tire son nom d'une racine linguistique bantoue (« mbamba » / bouillie riche). Les cuisinières africaines transformaient un simple bouillon d'os de porc, quelques cuillères de farine de maïs (fubá) et des feuilles de couve du potager en un velouté d'une richesse extraordinaire, capable de réchauffer les nuits froides des hauts plateaux miniers.",
+        tags: ["viande"],
+        aliases: ["Soupe Bambá d'Ouro Preto", "Caldo de Fubá com Couve"]
+    },
+    {
+        id: "carne-de-lata",
+        title: "Carne de Lata (Porc Confit Traditionnel Mineiro)",
+        origin: "Brésil (Minas Gerais)",
+        region: "Amérique du Sud",
+        image: "/images/carne de lata.jxl",
+        prepTime: 25,
+        cookTime: 90,
+        servings: 6,
+        difficulty: "Moyen",
+        ingredients: [
+            { name: "Échine, épaule ou travers de porc charnus coupés en gros cubes (4-5 cm)", quantity: "1.2kg" },
+            { name: "Saindoux de porc pur (Banha de porco — ou graisse de canard en équivalent)", quantity: "500g" },
+            { name: "Gousses d'ail écrasées en pâte", quantity: "8" },
+            { name: "Jus de citron vert frais (ou vinaigre de canne)", quantity: "2 c.à.s" },
+            { name: "Colorau (poudre d'urucum) ou paprika doux", quantity: "1 c.à.s" },
+            { name: "Feuilles de laurier", quantity: "3" },
+            { name: "Grains de poivre noir concassés et coriandre moulue", quantity: "1 c.à.c de chaque" },
+            { name: "Gros sel marin", quantity: "1.5 c.à.s" },
+            { name: "Eau", quantity: "200ml" }
+        ],
+        utensils: ["Cocotte en fonte lourde", "Écumoire", "Bocal en verre stérilisé (si conservation en confit)"],
+        steps: [
+            { order: 1, description: "Marinade rustique à l'ail : Dans un plat, masser les gros cubes de porc avec la pâte d'ail, le gros sel, le poivre concassé, la coriandre, le colorau, les feuilles de laurier et le jus de citron vert. Laisser mariner au frais 2 heures (ou une nuit entière).", duration: 20 },
+            { order: 2, description: "Pré-cuisson fondante : Déposer la viande marinée dans la cocotte avec les 200 ml d'eau. Couvrir et laisser mijoter à feu moyen-doux pendant 35 minutes jusqu'à évaporation complète de l'eau : la chair s'attendrit en profondeur.", duration: 35 },
+            { order: 3, description: "Confit lent dans la banha : Ajouter le saindoux (banha de porco) dans la cocotte afin qu'il fonde et baigne presque entièrement la viande. Baisser à feu très doux et laisser confire doucement à découvert pendant 45 à 55 minutes en retournant les morceaux de temps en temps : ils doivent devenir dorés-acajou dehors et fondants à la fourchette dedans.", duration: 50 },
+            { order: 4, description: "Dégustation ou mise en bocal : Égoutter les morceaux dorés pour les servir immédiatement bien chauds et croustillants. Pour la conservation traditionnelle (« na lata »), placer la viande dans un bocal propre et couvrir intégralement de sa graisse filtrée tiède : une fois figée au frais, elle se conserve plusieurs semaines et parfume tous vos plats !", duration: 10 }
+        ],
+        suggestedAccompaniments: ["Farofa de manioc croquante", "Haricots noirs ou Feijão Tropeiro", "Riz blanc, chou couve sauté et manioc bouilli"],
+        practicalTips: [
+            "Pas de saindoux (banha) chez votre boucher ? La graisse de canard confite donne un résultat tout aussi somptueux, ou utilisez de la poitrine de porc bien grasse coupée en dés qui rendra son propre gras pendant la cuisson lente.",
+            "Ne jetez jamais le saindoux parfumé en fin de cuisson : filtrez-le et utilisez une cuillère pour faire revenir votre riz, vos haricots ou votre Bambá de Couve !"
+        ],
+        intro: "Le secret ancestral des fermes du Minas Gerais : morceaux de porc marinés à l'ail et lentement confits dans leur graisse dorée jusqu'au fondant absolu.",
+        description: "Avant l'arrivée de l'électricité et des réfrigérateurs dans les fermes rurales du Brésil intérieur, la « Carne de Lata » (littéralement « viande en boîte ») était la technique géniale de conservation du porc — cousine directe du confit du Sud-Ouest français et des salaisons d'Afrique et des Caraïbes. Après l'abattage familial, la viande était généreusement frottée d'ail et de sel, longuement confite puis immergée dans sa propre graisse (banha) au fond de grandes boîtes métalliques scellées. Aujourd'hui encore, la Carne de Lata est vénérée comme un mets gastronomique au parfum rustique incomparable.",
+        tags: ["viande"],
+        aliases: ["Porco na Lata", "Confit de porc mineiro"]
+    },
+    {
+        id: "canjiquinha-costelinha",
+        title: "Canjiquinha com Costelinha",
+        origin: "Brésil (Minas Gerais)",
+        region: "Amérique du Sud",
+        image: "/images/canjiquinha costelinha.jpg",
+        prepTime: 25,
+        cookTime: 55,
+        servings: 6,
+        difficulty: "Facile",
+        ingredients: [
+            { name: "Canjiquinha / Quirera de milho (maïs concassé — ou polenta gros grain en équivalent)", quantity: "400g" },
+            { name: "Travers de porc (costelinha suína) découpés en morceaux", quantity: "1kg" },
+            { name: "Poitrine fumée (bacon) ou saucisse fumée en dés (facultatif)", quantity: "100g" },
+            { name: "Oignons jaunes hachés", quantity: "2" },
+            { name: "Tomates bien mûres concassées", quantity: "2" },
+            { name: "Gousses d'ail pilées", quantity: "5" },
+            { name: "Colorau (urucum / rocou) ou paprika doux", quantity: "1 c.à.s" },
+            { name: "Jus de citron vert frais", quantity: "1/2 citron vert" },
+            { name: "Feuilles de laurier et branche de thym", quantity: "2 feuilles + 1 branche" },
+            { name: "Cheiro-verde (ciboule et persil plat ciselés)", quantity: "1 bouquet" },
+            { name: "Eau bouillante", quantity: "1.6L" },
+            { name: "Huile végétale, sel marin et poivre noir", quantity: "2 c.à.s huile, au goût" }
+        ],
+        utensils: ["Cocotte-minute ou grande marmite en fonte", "Passoire fine pour rincer le maïs", "Cuillère en bois"],
+        steps: [
+            { order: 1, description: "Marinade des travers et rinçage du maïs : Frotter la costelinha avec la moitié de l'ail, le jus de citron vert, du sel et du poivre ; laisser reposer 20 minutes. Rincer soigneusement la canjiquinha (ou polenta gros grain) à l'eau froide puis égoutter.", duration: 15 },
+            { order: 2, description: "Caramélisation des travers de porc : Dans la marmite avec un filet d'huile (et le bacon si utilisé), faire dorer les morceaux de costelinha sur toutes les faces pendant 10 minutes jusqu'à formation d'une belle croûte dorée au fond.", duration: 10 },
+            { order: 3, description: "Refogado aromatique : Ajouter les oignons, le reste d'ail, le colorau et les tomates concassées. Faire revenir 5 minutes en grattant les sucs dorés du fond.", duration: 5 },
+            { order: 4, description: "Cuisson crémeuse du maïs : Verser la canjiquinha rincée dans la marmite, ajouter le laurier, le thym et couvrir avec 1,4 L d'eau bouillante. Cuire 25 minutes à la cocotte-minute (ou 40 à 45 minutes à feu doux en marmite classique, en remuant régulièrement et en ajoutant un peu d'eau chaude si besoin) jusqu'à ce que la viande se détache de l'os et que le maïs devienne fondant et crémeux.", duration: 40 },
+            { order: 5, description: "Finition généreuse : Rectifier le sel et le poivre, parsemer abondamment de cheiro-verde frais et servir fumant dans de grands bols creux.", duration: 3 }
+        ],
+        suggestedAccompaniments: ["Chou couve sauté à l'ail", "Sauce pimentée maison (Molho de pimenta)", "Pain de maïs rustique"],
+        practicalTips: [
+            "Introuvable hors du Brésil ? La polenta gros grain (semoule de maïs grossière) ou les grits américains remplacent admirablement la canjiquinha — réduisez simplement le temps de cuisson en marmite ouverte à 25 minutes.",
+            "En refroidissant, la canjiquinha épaissit naturellement : ajoutez une louche d'eau chaude en la réchauffant pour retrouver toute son onctuosité."
+        ],
+        intro: "L'étreinte réconfortante des dimanches du Minas Gerais : maïs concassé fondant mijoté longuement avec des travers de porc dorés au rocou.",
+        description: "Également appelée « Quirera » dans le Sud ou « Xerém » dans le Nordeste (un mot d'origine africaine !), la Canjiquinha com Costelinha est un pilier de la cuisine familiale brésilienne. Dès l'époque coloniale, le maïs concassé au pilão (grand mortier en bois) par les populations afro-brésiliennes et rurales constituait une base nourrissante et économique. Mijoté lentement avec des travers de porc bien caramélisés dans leur jus d'ail et de rocou, le maïs libère un amidon doré qui enveloppe chaque bouchée d'une douceur rustique irrésistible.",
+        tags: ["viande"],
+        aliases: ["Quirera com Costelinha", "Xerém com Costelinha"]
+    },
+    {
+        id: "matoutou-crabe",
+        title: "Matoutou de Crabe (Antilles)",
+        origin: "Martinique / Guadeloupe",
+        region: "Caraïbes et Antilles",
+        image: "/images/matoutou crabe.png",
+        prepTime: 40,
+        cookTime: 45,
+        servings: 6,
+        difficulty: "Difficile",
+        ingredients: [
+            { name: "Crabes de terre nettoyés (Mantou — ou crabes bleus / tourteaux découpés en équivalent)", quantity: "6 à 8 crabes (env. 1.5kg)" },
+            { name: "Riz long grain rincé", quantity: "400g" },
+            { name: "Cive (oignon-pays / oignons nouveaux) ciselée", quantity: "1 beau bouquet" },
+            { name: "Oignon jaune et gousses d'ail hachés", quantity: "1 oignon + 6 gousses" },
+            { name: "Piments végétariens antillais (ou poivron doux finement haché)", quantity: "4" },
+            { name: "Tomates bien mûres concassées", quantity: "3" },
+            { name: "Poudre à colombo (ou curry doux + 1/2 c.à.c de cumin et coriandre)", quantity: "2 c.à.s" },
+            { name: "Graines de bois d'Inde (piment de la Jamaïque) et clous de girofle", quantity: "4 baies + 2 clous" },
+            { name: "Thym frais, persil plat et feuilles de laurier", quantity: "1 bouquet garni" },
+            { name: "Jus de citrons verts frais", quantity: "2 citrons verts" },
+            { name: "Piment fort antillais entier (Bonda man jak / Habanero)", quantity: "1" },
+            { name: "Huile de rocou (ou huile végétale + 1 c.à.c de paprika doux)", quantity: "4 c.à.s" },
+            { name: "Eau chaude, sel marin et poivre noir", quantity: "850ml, au goût" }
+        ],
+        utensils: ["Grande marmite large ou faitout en fonte", "Grand couteau pour casser légèrement les pinces", "Spatule en bois"],
+        steps: [
+            { order: 1, description: "Marinade créole des crabes : Couper les crabes nettoyés en deux, casser légèrement les grosses pinces au dos d'un couteau pour faciliter la diffusion des sucs (et conserver précieusement le corail/graisse jaune dans un bol). Mariner les crabes 30 minutes avec le jus d'un citron vert, la moitié de l'ail, du sel et du poivre.", duration: 30 },
+            { order: 2, description: "Saisie des aromates et épices : Dans la grande marmite, chauffer l'huile de rocou. Faire revenir les crabes marinés 5 minutes à feu vif jusqu'à ce que les carapaces rougissent, puis ajouter la cive, l'oignon, le reste d'ail, les piments végétariens, le thym et le persil.", duration: 8 },
+            { order: 3, description: "Le parfum du colombo et du bois d'Inde : Ajouter les tomates concassées, la poudre à colombo, les baies de bois d'Inde écrasées, les clous de girofle et le laurier. Mélanger 3 minutes puis verser la graisse/corail réservée et 850 ml d'eau chaude. Laisser mijoter 12 minutes à couvert pour obtenir un bouillon marin rouge-doré intense.", duration: 15 },
+            { order: 4, description: "Cuisson du riz dans les sucs de crabe : Verser le riz rincé directement dans la marmite autour des crabes, déposer le piment fort entier à la surface sans le crever. Porter à frémissement, couvrir hermétiquement et laisser cuire à feu très doux pendant 18 à 20 minutes jusqu'à absorption complète du bouillon.", duration: 20 },
+            { order: 5, description: "Finition au citron vert : Retirer délicatement le piment entier, arroser du jus du second citron vert et laisser reposer 5 minutes hors du feu avant de servir au centre de la table.", duration: 5 }
+        ],
+        suggestedAccompaniments: ["Avocat frais en tranches (Féroce d'avocat)", "Sauce chien maison", "Quartiers de citron vert et jus local frais"],
+        practicalTips: [
+            "Hors des Antilles, les crabes de terre (mantou) sont introuvables : remplacez-les par des crabes bleus, des étrilles ou des tourteaux frais/surgelés découpés, qui offrent un jus tout aussi parfumé.",
+            "Ne percez pas le piment fort antillais pendant la cuisson : il diffuse son parfum fruité unique dans le riz, et chacun pourra l'écraser dans son assiette selon sa tolérance."
+        ],
+        intro: "Le festin sacré de Pâques en Martinique et en Guadeloupe : crabes parfumés au colombo, bois d'Inde et cive, mijotés directement avec un riz doré au rocou.",
+        description: "Le Matoutou (ou Matété en Guadeloupe) est le plat mythique du dimanche et du lundi de Pâques aux Antilles françaises. Après les quarante jours de Carême, familles et amis se rassemblent sur les plages sous les raisiniers autour d'une marmite fumante de crabes de terre longuement « blanchis » et nourris aux fruits tropicaux avant la fête. Son nom dériverait du kali'na amérindien, tandis que sa technique de riz cuit dans un bouillon épicé au rocou et aux crustacés reflète la rencontre fertile entre les héritages amérindiens, africains (cousin du Thieboudienne) et indiens (colombo).",
+        tags: ["poisson-fruits-de-mer"],
+        aliases: ["Matété de Crabe", "Riz au crabe antillais"]
+    },
+    {
+        id: "dombre-haricot-rouge",
+        title: "Dombré aux Haricots Rouges",
+        origin: "Guadeloupe / Martinique",
+        region: "Caraïbes et Antilles",
+        image: "/images/dombre haricot rouge,.jpg",
+        prepTime: 30,
+        cookTime: 65,
+        servings: 6,
+        difficulty: "Moyen",
+        ingredients: [
+            { name: "Haricots rouges secs (trempés toute une nuit — ou 600g déjà cuits en version rapide)", quantity: "400g secs" },
+            { name: "Queue de cochon salée (groin) dessalée — ou poitrine fumée / jarret demi-sel en équivalent", quantity: "350g" },
+            { name: "Farine de blé (pour les boulettes dombrés)", quantity: "250g" },
+            { name: "Eau tiède (pour la pâte à dombrés)", quantity: "120ml" },
+            { name: "Cive (oignon-pays / ciboule) et oignon jaune ciselés", quantity: "4 tiges + 1 oignon" },
+            { name: "Gousses d'ail écrasées", quantity: "5" },
+            { name: "Piments végétariens antillais (ou poivron doux finement haché)", quantity: "3" },
+            { name: "Tomate mûre concassée et concentré de tomate", quantity: "2 tomates + 1 c.à.s" },
+            { name: "Thym frais, persil plat et 2 feuilles de bois d'Inde (ou 1 laurier + 1 pincée quatre-épices)", quantity: "1 bouquet garni" },
+            { name: "Piment fort antillais entier (facultatif)", quantity: "1" },
+            { name: "Huile végétale, sel marin et poivre noir", quantity: "2 c.à.s huile, au goût" }
+        ],
+        utensils: ["Grande cocotte en fonte", "Saladier pour pétrir les dombrés", "Cuillère en bois"],
+        steps: [
+            { order: 1, description: "Dessalage et pré-cuisson des haricots : Faire blanchir la queue de cochon salée (ou poitrine demi-sel) 10 minutes dans l'eau bouillante puis égoutter. Dans la cocotte, couvrir les haricots rouges trempés et la viande avec 1,5 L d'eau fraîche et le bouquet garni (thym, bois d'Inde). Cuire 40 minutes jusqu'à ce que les haricots soient tendres.", duration: 40 },
+            { order: 2, description: "Façonnage des boulettes « dombrés » : Pendant la cuisson des haricots, mélanger la farine avec 1/2 c.à.c de sel et verser progressivement les 120 ml d'eau tiède. Pétrir 3 minutes jusqu'à obtenir une pâte souple et non collante. Rouler entre vos paumes de petites boules de la taille d'une bille (1,5 à 2 cm), puis les fariner légèrement pour qu'elles ne collent pas.", duration: 15 },
+            { order: 3, description: "Roussi créole aux aromates : Dans une petite poêle avec 2 c.à.s d'huile, faire suer 4 minutes la cive, l'oignon, l'ail, les piments végétariens, les tomates concassées et le concentré de tomate. Verser cette base rouge parfumée directement dans la cocotte de haricots.", duration: 6 },
+            { order: 4, description: "Cuisson des dombrés dans la sauce : Porter le bouillon de haricots à frémissement doux. Plonger les boulettes de pâte une à une dans la marmite, poser le piment fort entier dessus, puis laisser mijoter 20 à 25 minutes à feu doux en remuant délicatement de temps en temps : la farine des dombrés va naturellement épaissir le jus en une sauce veloutée couleur acajou.", duration: 22 },
+            { order: 5, description: "Service convivial : Retirer le piment entier, rectifier l'assaisonnement, parsemer de persil et cive fraîche, et servir fumant dans des assiettes creuses.", duration: 3 }
+        ],
+        suggestedAccompaniments: ["Tranches d'avocat frais", "Chiquetaille de morue ou poisson grillé", "Un trait de citron vert au moment de servir"],
+        practicalTips: [
+            "Pas de queue de cochon salée chez votre boucher ? La poitrine fumée ou un petit jarret demi-sel donne un résultat délicieux — et pour une version 100% végétarienne, remplacez la viande par 1 c.à.c de paprika fumé et des champignons dorés.",
+            "Façonnez les dombrés de petite taille (comme des billes) : ils gonflent en cuisant et cuisent ainsi parfaitement à cœur tout en liant la sauce."
+        ],
+        intro: "Le plat-réconfort absolu de Guadeloupe et de Martinique : petites boulettes de pâte fondantes mijotées dans un ragoût velouté de haricots rouges, cive et bois d'Inde.",
+        description: "Le Dombré aux Haricots Rouges est l'un des trésors les plus tendres de la cuisine familiale antillaise, particulièrement emblématique de la Guadeloupe. Cousin caribéen des dumplings africains-américains et des boulettes de farine cuites au bouillon d'Afrique de l'Ouest, le dombré incarne l'ingéniosité des cuisines créoles capables de transformer des ingrédients simples — farine, haricots rouges, salaisons et herbes du jardin créole — en un plat complet d'une onctuosité royale, partagé les soirs de pluie ou les dimanches en famille.",
+        tags: ["viande"],
+        aliases: ["Dombrés aux pois rouges", "Boulettes créoles aux haricots rouges"]
+    },
+    {
+        id: "blue-drawers-duckunoo",
+        title: "Blue Drawers / Duckunoo (Pudding Jamaïcain)",
+        origin: "Jamaïque",
+        region: "Caraïbes et Antilles",
+        image: "/images/blue drawers duckunoo.avif",
+        prepTime: 35,
+        cookTime: 55,
+        servings: 6,
+        difficulty: "Moyen",
+        ingredients: [
+            { name: "Patate douce fraîchement râpée finement", quantity: "400g" },
+            { name: "Banane verte (ou banane plantain verte) râpée finement (optionnel, ou 100g de patate douce en plus)", quantity: "150g" },
+            { name: "Semoule fine de maïs jaune (Cornmeal)", quantity: "150g" },
+            { name: "Farine de blé (ou farine de riz pour version sans gluten)", quantity: "60g" },
+            { name: "Lait de coco riche", quantity: "350ml" },
+            { name: "Sucre brun (cassonade ou muscovado)", quantity: "140g" },
+            { name: "Beurre fondu (ou huile de coco fondue)", quantity: "50g" },
+            { name: "Raisins secs (idéalement trempés 15 min dans 2 c.à.s de rhum ambré ou jus d'orange)", quantity: "80g" },
+            { name: "Cannelle moulue, noix de muscade fraîchement râpée et piment de la Jamaïque (Allspice)", quantity: "1 c.à.c cannelle + 1/2 c.à.c muscade + 1/2 c.à.c allspice" },
+            { name: "Extrait de vanille pure et pincée de sel fin", quantity: "1.5 c.à.c vanille + 1/2 c.à.c sel" },
+            { name: "Feuilles de bananier assouplies à la flamme (ou papier sulfurisé + papier aluminium)", quantity: "6 carrés de 30x30cm" }
+        ],
+        utensils: ["Râpe fine ou robot râpeur", "Ficelle de cuisine", "Grande marmite d'eau bouillante ou cuit-vapeur"],
+        steps: [
+            { order: 1, description: "Préparation des emballages : Passer rapidement les feuilles de bananier lavées au-dessus d'une flamme ou dans l'eau bouillante 10 secondes pour qu'elles deviennent souples sans casser (si vous n'avez pas de feuilles de bananier, préparez 6 rectangles de papier sulfurisé doublés de papier aluminium).", duration: 10 },
+            { order: 2, description: "La pâte parfumée aux épices : Dans un grand saladier, mélanger la patate douce râpée, la banane verte râpée, la semoule de maïs jaune, la farine, le sucre brun, le sel, la cannelle, la muscade et le piment de la Jamaïque (allspice).", duration: 10 },
+            { order: 3, description: "Hydratation au lait de coco : Verser le lait de coco, le beurre (ou huile de coco) fondu, la vanille et les raisins secs. Bien mélanger jusqu'à obtenir une pâte épaisse, souple et homogène (elle doit tenir sur une cuillère sans couler).", duration: 5 },
+            { order: 4, description: "Façonnage des paquets « Tie-a-Leaf » : Déposer 3 grosses cuillères à soupe de pâte au centre de chaque feuille. Rabattre les côtés en rectangle serré (en laissant un léger espace pour le gonflement) et ficeler solidement comme un petit paquet cadeau (ou bien replier le papier cuisson + alu).", duration: 10 },
+            { order: 5, description: "Cuisson pochée ou vapeur : Plonger les paquets dans une grande marmite d'eau bouillante (ou les déposer dans un panier vapeur) pendant 45 à 55 minutes jusqu'à ce qu'ils soient fermes au toucher. Laisser tiédir 15 minutes avant de déballer et trancher ce pudding fondant aux arômes d'îles !", duration: 50 }
+        ],
+        suggestedAccompaniments: ["Un peu de crème de coco fraîche", "Thé noir jamaïcain à la cannelle ou chocolat chaud épicé", "Fruits tropicaux frais"],
+        practicalTips: [
+            "Pas de feuilles de bananier sous la main ? L'astuce de la diaspora jamaïcaine : enveloppez chaque portion dans du papier sulfurisé puis dans du papier aluminium bien scellé, et cuisez à la vapeur 50 minutes.",
+            "Le piment de la Jamaïque (allspice) se remplace aisément par un mélange quatre-épices (cannelle, muscade, clou de girofle)."
+        ],
+        intro: "Un pudding sucré-épicé à la patate douce, maïs jaune et lait de coco cuit à l'étouffée en feuille de bananier : l'héritage akan vivant de la Jamaïque.",
+        description: "Appelé « Duckunoo », « Tie-a-Leaf » ou affectueusement « Blue Drawers » en Jamaïque, ce gâteau cuit en papillote porte dans son nom même la mémoire de l'Afrique de l'Ouest : il descend directement du « Dokonon » (ou Kenkey / Aboloo) des peuples Akan du Ghana et de Côte d'Ivoire ! Arrivé dans les Caraïbes aux XVIIe-XVIIIe siècles, ce savoir-faire de cuisson à l'étouffée en feuilles a épousé le lait de coco, la cassonade, la patate douce et le piment de la Jamaïque pour devenir l'une des douceurs les plus emblématiques du patrimoine afro-caribéen.",
+        tags: ["sucre", "vegetarien"],
+        aliases: ["Duckunoo", "Tie-a-Leaf", "Dukunoo", "Dokonon (héritage Akan)"]
+    },
+    {
+        id: "fufu-de-platano",
+        title: "Fufú de Plátano (Cuba)",
+        origin: "Cuba",
+        region: "Caraïbes et Antilles",
+        image: "/images/fufu de platano.jpg",
+        prepTime: 15,
+        cookTime: 30,
+        servings: 4,
+        difficulty: "Facile",
+        ingredients: [
+            { name: "Bananes plantains vertes (pour la tenue)", quantity: "3 grandes" },
+            { name: "Banane plantain mi-mûre (pintón, peau jaune ferme pour une touche douce)", quantity: "1 grande" },
+            { name: "Chicharrones de porc croustillants (ou poitrine de porc fraîche/fumée en petits dés grillés)", quantity: "200g" },
+            { name: "Oignon jaune finement émincé", quantity: "1 moyen" },
+            { name: "Gousses d'ail écrasées en purée", quantity: "5" },
+            { name: "Saindoux de porc (Manteca) ou huile d'olive + 1 noix de beurre", quantity: "3 c.à.s" },
+            { name: "Jus de citron vert (ou jus d'orange amère cubaine)", quantity: "2 c.à.s" },
+            { name: "Sel marin et poivre noir", quantity: "Au goût" }
+        ],
+        utensils: ["Grande casserole", "Poêle pour le mojo et les chicharrones", "Pilon ou presse-purée manuel"],
+        steps: [
+            { order: 1, description: "Cuisson des bananes plantains : Éplucher les plantains verts et le plantain mi-mûr, puis les couper en gros tronçons. Les plonger dans une casserole d'eau bouillante salée avec 1 filet de jus de citron vert (pour éviter qu'ils noircissent) et cuire 20 à 25 minutes jusqu'à ce qu'ils s'écrasent facilement à la fourchette.", duration: 25 },
+            { order: 2, description: "Les chicharrones dorés : Pendant ce temps, faire griller lentement dans une poêle les dés de poitrine de porc salés (ou réchauffer des chicharrones) jusqu'à ce qu'ils soient bien dorés et ultra-croustillants. Les retirer à l'écumoire en gardant 3 c.à.s de gras parfumé dans la poêle.", duration: 12 },
+            { order: 3, description: "Le mojo criollo à l'ail : Dans ce gras chaud (ou dans l'huile d'olive), faire fondre à feu doux l'oignon émincé et l'ail écrasé pendant 4 minutes sans les brûler, puis déglacer hors du feu avec le reste de jus de citron vert (ou d'orange amère).", duration: 5 },
+            { order: 4, description: "Écrasage rustique (le Fufú) : Égoutter les plantains bien chauds en gardant 150 ml d'eau de cuisson. Les écraser aussitôt au pilon ou au presse-purée en incorporant le mojo chaud à l'ail et un peu d'eau de cuisson par petites touches jusqu'à obtenir une purée rustique, souple et soyeuse.", duration: 5 },
+            { order: 5, description: "Mariage croustillant : Incorporer les deux tiers des chicharrones concassés dans le fufú chaud, rectifier le sel, mouler en dôme généreux et parsemer du reste des chicharrones croustillants sur le dessus. Servir immédiatement !", duration: 3 }
+        ],
+        suggestedAccompaniments: ["Porc rôti au mojo (Lechón asado)", "Haricots noirs cubains (Frijoles negros)", "Salade d'avocat et oignons rouges au citron vert"],
+        practicalTips: [
+            "L'équilibre 3 plantains verts + 1 plantain mi-mûr (pintón) est le secret des grand-mères de La Havane : le vert donne la tenue et le mi-mûr apporte une douceur subtile.",
+            "Pour une version sans porc ou végétarienne, remplacez les chicharrones par des dés de tofu fumé ou d'oignons frits ultra-croustillants revenus à l'huile d'olive et à l'ail."
+        ],
+        intro: "Le pont vivant entre le Golfe de Guinée et La Havane : purée rustique de plantains chauds arrosée d'un mojo à l'ail et parsemée de chicharrones croustillants.",
+        description: "Le Fufú de Plátano cubain porte fièrement son nom africain inchangé depuis des siècles : hérité directement du Fufu / Foutou des peuples Akan, Yoruba et Kongo arrivés à Cuba, il est le cousin proche du Mangú dominicain et du Mofongo portoricain. À Cuba, les plantains bouillis et pilés rencontrent le « mojo criollo » parfumé à l'ail, à l'oignon et aux agrumes, et la texture irrésistible des chicharrones dorés. C'est un monument de la cuisine afro-cubaine, à la fois humble, généreux et inoubliable.",
+        tags: ["viande"],
+        aliases: ["Fufú Cubano", "Machuquillo"]
+    },
+    {
+        id: "ajiaco-criollo",
+        title: "Ajiaco Criollo (Grand Pot-au-Feu Cubain)",
+        origin: "Cuba",
+        region: "Caraïbes et Antilles",
+        image: "/images/ajiaco criollo.webp",
+        prepTime: 35,
+        cookTime: 90,
+        servings: 8,
+        difficulty: "Moyen",
+        ingredients: [
+            { name: "Viande de bœuf à mijoter (paleron ou plat-de-côtes — ou tasajo dessalé en tradition)", quantity: "500g" },
+            { name: "Travers ou épaule de porc en morceaux (plus 100g de poitrine fumée pour rappeler le tasajo)", quantity: "500g" },
+            { name: "Manioc (Yuca) pelé et coupé en gros tronçons", quantity: "350g" },
+            { name: "Malanga (taro — ou pommes de terre farineuses Bintje en équivalent)", quantity: "350g" },
+            { name: "Boniato (patate douce blanche — ou patate douce classique)", quantity: "300g" },
+            { name: "Courge calabaza (ou potimarron / butternut) en gros cubes", quantity: "350g" },
+            { name: "Bananes plantains vertes et 1 banane plantain mi-mûre en tronçons épais", quantity: "2 vertes + 1 mi-mûre" },
+            { name: "Épis de maïs doux coupés en tronçons de 4 cm", quantity: "2 épis" },
+            { name: "Oignon jaune, poivron vert (ají cachucha ou doux) et gousses d'ail hachés", quantity: "1 oignon + 1 poivron + 5 gousses" },
+            { name: "Purée de tomates (ou tomates concassées)", quantity: "200ml" },
+            { name: "Cumin moulu et origan séché", quantity: "1 c.à.c de chaque" },
+            { name: "Jus de citrons verts frais (indispensable en final)", quantity: "2 citrons verts" },
+            { name: "Huile végétale, eau (2,5 L), sel marin et poivre noir", quantity: "3 c.à.s huile, au goût" }
+        ],
+        utensils: ["Très grande marmite ou faitout (6 L minimum)", "Poêle pour le sofrito", "Louche"],
+        steps: [
+            { order: 1, description: "Bouillon profond des viandes : Dans la grande marmite, couvrir les morceaux de bœuf, de porc et de poitrine fumée avec 2,5 L d'eau froide et un peu de sel. Porter à ébullition, écumer soigneusement, puis laisser mijoter à couvert pendant 40 minutes pour bâtir un bouillon riche et naturel sans aucun cube.", duration: 40 },
+            { order: 2, description: "Le sofrito cubain : Dans une poêle avec 3 c.à.s d'huile, faire revenir l'oignon, le poivron haché et l'ail 5 minutes. Ajouter la purée de tomates, le cumin et l'origan, cuire 5 minutes et verser ce sofrito parfumé dans la marmite de viandes.", duration: 10 },
+            { order: 3, description: "Premier ajout des viandas fermes : Incorporer dans le bouillon frémissant les tronçons de maïs, le manioc (yuca) et les plantains verts. Laisser cuire 15 minutes à feu moyen.", duration: 15 },
+            { order: 4, description: "Second ajout des tubercules fondants : Ajouter la malanga (ou pommes de terre farineuses), le boniato (patate douce), la courge calabaza et le plantain mi-mûr. Poursuivre le mijotage à feu doux 20 à 25 minutes jusqu'à ce que toutes les racines soient tendres.", duration: 25 },
+            { order: 5, description: "Velouté naturel et touche de citron vert : Écraser volontairement 2 ou 3 morceaux de courge et de malanga contre la paroi de la marmite pour épaissir le bouillon en un velouté ambré généreux. Hors du feu, presser le jus des citrons verts pour réveiller toute la marmite. Servir brûlant avec des quartiers de citron vert.", duration: 5 }
+        ],
+        suggestedAccompaniments: ["Riz blanc cubain", "Quartiers de citron vert frais", "Tranches d'avocat mûr"],
+        practicalTips: [
+            "Introuvable hors de Cuba ? Remplacez le tasajo par du bœuf + un peu de poitrine fumée, la malanga par des pommes de terre farineuses (Bintje) et la calabaza par du potimarron ou de la courge butternut : vous obtiendrez exactement le velouté doré traditionnel.",
+            "L'Ajiaco est encore meilleur réchauffé le lendemain, quand tous les amidons des tubercules ont fondu ensemble."
+        ],
+        intro: "La métaphore vivante de la culture cubaine : un pot-au-feu doré où viandes mijotées, maïs, plantains, manioc et courge fondent dans un bouillon parfumé au citron vert.",
+        description: "Pour l'anthropologue cubain Fernando Ortiz, l'Ajiaco Criollo est le symbole même de l'identité cubaine — un « grand chaudron en perpétuelle ébullition » qui unit les racines taïnos (manioc, maïs, courge, piment ají), l'héritage africain (igname, banane plantain, cuisson longue des tubercules ou « viandas ») et les apports espagnols (porc, bœuf, cumin, ail). Préparé dans d'immenses marmites pour les fêtes de quartier et les grandes réunions familiales, l'Ajiaco célèbre le partage, la patience et l'harmonie des saveurs.",
+        tags: ["viande"],
+        aliases: ["Ajiaco Cubano", "Pot-au-feu créole cubain"]
+    },
+    {
+        id: "mote-de-queso",
+        title: "Mote de Queso (Velouté d'Igname au Fromage)",
+        origin: "Colombie (Côte Caraïbe : Córdoba & Sucre)",
+        region: "Amérique du Sud",
+        image: "/images/mote de queso.jpg",
+        prepTime: 25,
+        cookTime: 45,
+        servings: 5,
+        difficulty: "Facile",
+        ingredients: [
+            { name: "Igname fraîche (Ñame espino ou igname blanche — ou pommes de terre farineuses en équivalent)", quantity: "1kg" },
+            { name: "Queso costeño en gros dés (ou feta ferme / halloumi salé en équivalent)", quantity: "350g" },
+            { name: "Oignons rouges finement hachés", quantity: "2 moyens" },
+            { name: "Cebolla larga (oignons nouveaux / ciboule) ciselée", quantity: "3 tiges" },
+            { name: "Gousses d'ail écrasées", quantity: "6" },
+            { name: "Tomate bien mûre concassée (pour le sofrito)", quantity: "1" },
+            { name: "Suero costeño (ou crème fraîche épaisse + 1 c.à.c de jus de citron vert + sel)", quantity: "4 c.à.s" },
+            { name: "Jus de citron vert frais", quantity: "1 citron vert" },
+            { name: "Feuilles d'épinards frais ou bleo de chupa (optionnel, pour une touche verte)", quantity: "1 petite poignée" },
+            { name: "Huile végétale ou beurre, eau (1,4 L), sel marin et poivre noir", quantity: "2 c.à.s, au goût" }
+        ],
+        utensils: ["Grande marmite à fond épais", "Poêle pour le sofrito", "Cuillère en bois"],
+        steps: [
+            { order: 1, description: "Préparation de l'igname : Éplucher l'igname (légèrement huiler vos mains si elle est un peu glissante), la rincer à l'eau citronnée et la couper en cubes moyens de 3 cm.", duration: 10 },
+            { order: 2, description: "Cuisson veloutée de l'igname : Déposer les cubes d'igname dans la marmite avec 1,4 L d'eau, 2 gousses d'ail écrasées et une pincée de sel (attention, le fromage sera salé !). Porter à ébullition puis cuire 30 à 35 minutes à feu moyen en remuant de temps en temps : la moitié de l'igname doit se défaire naturellement pour créer un velouté blanc épais et soyeux, tandis que quelques morceaux restent fondants.", duration: 32 },
+            { order: 3, description: "Le sofrito caribéen : Dans une poêle, chauffer 2 c.à.s d'huile ou de beurre et faire fondre doucement les oignons rouges, la ciboule, les 4 gousses d'ail restantes et la tomate concassée pendant 7 minutes jusqu'à ce qu'ils soient bien dorés et parfumés.", duration: 8 },
+            { order: 4, description: "Union du fromage costeño et du sofrito : Verser les trois quarts du sofrito dans le velouté d'igname brûlant (garder un peu pour garnir les bols). Ajouter les dés de queso costeño (ou feta ferme / halloumi) et les feuilles vertes si utilisées. Laisser frémir 5 minutes à feu très doux : le fromage s'attendrit et libère son sel parfumé sans disparaître.", duration: 6 },
+            { order: 5, description: "Touche acidulée finale : Hors du feu, incorporer le jus de citron vert et le suero costeño (ou crème fraîche citronnée). Rectifier le poivre et servir immédiatement avec le reste du sofrito sur le dessus.", duration: 3 }
+        ],
+        suggestedAccompaniments: ["Riz blanc ou riz au coco (Arroz con coco)", "Banane plantain mûre frite (Tajadas)", "Avocat frais en tranches"],
+        practicalTips: [
+            "Hors de Colombie, l'association igname + feta ferme (ou halloumi en dés) + crème fraîche battue avec un filet de citron vert reproduit avec une fidélité bluffante le mariage queso costeño / suero costeño.",
+            "Salez très légèrement l'eau de cuisson au départ : attendez d'avoir ajouté le fromage avant d'ajuster le sel final !"
+        ],
+        intro: "Le joyau crémeux de la côte Caraïbe colombienne : un velouté soyeux d'igname enrichi de dés fondants de fromage salé et relevé d'un filet de citron vert.",
+        description: "Originaire des plaines côtières de Córdoba et Sucre (vallées du Sinú et des Montes de María), le Mote de Queso est l'un des plats végétariens les plus raffinés et emblématiques d'Amérique du Sud. L'igname (ñame) — introduite sur la côte caraïbe colombienne par les communautés afro-descendantes et cultivée dans les palenques libres — forme la colonne vertébrale veloutée de cette soupe, mariée au fromage salé des plaines d'élevage (queso costeño) et au suero fermenté. C'est un plat réconfortant, profondément enraciné dans l'histoire afro-caribéenne et paysanne de la Colombie.",
+        tags: ["vegetarien"],
+        aliases: ["Mote de Ñame", "Soupe d'igname au fromage costeño"]
+    },
+    {
+        id: "enyucado",
+        title: "Enyucado (Gâteau Fondant au Manioc et Coco)",
+        origin: "Colombie (Côte Caraïbe / Carthagène & Palenque)",
+        region: "Amérique du Sud",
+        image: "/images/enyucado.jpg",
+        prepTime: 25,
+        cookTime: 45,
+        servings: 8,
+        difficulty: "Facile",
+        ingredients: [
+            { name: "Manioc frais ou surgelé (Yuca), épluché, fibre retirée et râpé finement", quantity: "800g" },
+            { name: "Queso costeño râpé (ou feta ferme dessalée / mozzarella ferme râpée + 1/2 c.à.c sel)", quantity: "250g" },
+            { name: "Noix de coco fraîchement râpée (ou noix de coco râpée sèche réhydratée dans un peu de lait)", quantity: "150g" },
+            { name: "Lait de coco", quantity: "250ml" },
+            { name: "Sucre de canne blond ou panela râpée", quantity: "180g" },
+            { name: "Beurre doux fondu (ou huile de coco)", quantity: "80g" },
+            { name: "Graines d'anis vert (Anís en grano) légèrement écrasées", quantity: "1.5 c.à.c" },
+            { name: "Extrait de vanille (facultatif) et pincée de sel", quantity: "1 c.à.c vanille" }
+        ],
+        utensils: ["Râpe fine ou mixeur", "Moule carré ou rectangulaire (22x22 cm)", "Saladier et spatule"],
+        steps: [
+            { order: 1, description: "Préparation du manioc râpé : Préchauffer le four à 180°C et beurrer généreusement un moule carré (ou le chemiser de papier cuisson). Râper finement le manioc (ou le mixer par impulsions avec un peu de lait de coco si vous utilisez du manioc surgelé décongelé) en veillant à retirer la fibre dure centrale.", duration: 15 },
+            { order: 2, description: "Infusion rapide des graines d'anis : Faire tiédir 2 minutes le lait de coco avec les graines d'anis écrasées et le sucre pour bien dissoudre le sucre et libérer tout l'arôme anisé.", duration: 5 },
+            { order: 3, description: "L'appareil fondant sans gluten : Dans un grand saladier, mélanger le manioc râpé, le fromage râpé, la noix de coco râpée et le beurre fondu. Verser le lait de coco tiède parfumé à l'anis et la vanille, puis mélanger longuement jusqu'à obtenir une pâte épaisse et homogène.", duration: 5 },
+            { order: 4, description: "Cuisson dorée et caramélisée : Étaler l'appareil uniformément dans le moule sur 3 à 4 cm d'épaisseur et lisser la surface. Enfourner pendant 40 à 45 minutes jusqu'à ce que le dessus soit joliment doré, légèrement caramélisé sur les bords, et le cœur moelleux-fondant.", duration: 45 },
+            { order: 5, description: "Repos et découpe en carrés : Laisser tiédir au moins 20 minutes avant de découper en beaux carrés généreux : l'enyucado se raffermit en refroidissant et révèle un contraste irrésistible entre croûte dorée et cœur fondant sucré-salé.", duration: 20 }
+        ],
+        suggestedAccompaniments: ["Café noir colombien (Tinto)", "Sorbet ou jus frais de corossol / tamarin", "Crème légère à la vanille"],
+        practicalTips: [
+            "Hors de Colombie, le manioc surgelé décongelé et mixé finement au robot (sans en faire une bouillie liquide) remplace parfaitement le manioc frais râpé à la main — et le gâteau reste 100% naturellement sans gluten !",
+            "Le mariage sucré-salé du fromage et de la noix de coco avec les graines d'anis est la signature des palenqueras de Carthagène : si vous utilisez de la mozzarella douce, ajoutez 1/2 c.à.c de sel fin pour garder cet équilibre magique."
+        ],
+        intro: "La douceur emblématique des palenqueras de Carthagène : un gâteau sans gluten fondant au manioc râpé, noix de coco, fromage salé et graines d'anis doré au four.",
+        description: "L'Enyucado est un trésor pâtissier de la côte Caraïbe colombienne, porté dans les rues colorées de Carthagène des Indes et de Barranquilla sur les plateaux des « palenqueras » (les femmes de San Basilio de Palenque, premier village libre fondé par des Africains marrons en Amérique). Confectionné à partir de manioc râpé (yuca), de lait et pulpe de coco, de fromage costeño et de graines d'anis, ce gâteau dense, parfumé et naturellement sans gluten incarne le génie sucré-salé afro-caribéen.",
+        tags: ["sucre", "vegetarien"],
+        aliases: ["Torta de Yuca costeña", "Gâteau de manioc caribéen"]
     }
 ];

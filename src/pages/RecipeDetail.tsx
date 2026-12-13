@@ -1,17 +1,18 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import { useParams, Link, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useLocalizedRecipe } from '../lib/localizedData';
 import {
-    ArrowLeft, Clock, Users, ChefHat, CheckCircle2, Circle, Play, Pause, RotateCcw, X,
-    ChevronRight, ChevronLeft, Sparkles, Globe, Heart, Share2, Send, Trash2, Check,
-    ShoppingCart, Bookmark, FolderPlus, Bell, BookOpen, ChevronDown, PauseCircle,
-    Leaf, ArrowLeftRight, Store
+    ArrowLeft, Clock, Users, ChefHat, CheckCircle2, Circle, Play, X,
+    ChevronRight, Sparkles, Globe, Heart, Share2, Send, Trash2, Check,
+    ShoppingCart, Bookmark, FolderPlus, BookOpen, ChevronDown, PauseCircle,
+    Leaf, ArrowLeftRight, Store, Lightbulb
 } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../context/AuthContext';
 import { RecipeCelebrationModal } from '../components/ui/RecipeCelebrationModal';
+import { CookingModeModal } from '../components/ui/CookingModeModal';
 import { addIngredientsToShoppingList } from '../lib/shoppingList';
 import { getUserCollections, toggleRecipeInCollection, type RecipeCollection } from '../lib/collections';
 import {
@@ -26,6 +27,11 @@ import {
     ingredientUsesIndustrialBouillon,
     getSubstitutionsForRecipe
 } from '../lib/ingredientAdaptation';
+import {
+    atomizeRecipeSteps,
+    splitHistoricalPreview,
+    type SupportedLang
+} from '../lib/stepAtomizer';
 
 interface RecipeComment {
     id: string;
@@ -78,6 +84,19 @@ export function RecipeDetail() {
     const [comments, setComments] = useState<RecipeComment[]>([]);
     const [newCommentText, setNewCommentText] = useState('');
 
+    const lang = ((i18n.language || 'fr').slice(0, 2).toLowerCase() as SupportedLang);
+    const normalizedLang: SupportedLang = lang === 'en' || lang === 'pt' ? lang : 'fr';
+
+    const atomicSteps = useMemo(() => {
+        if (!recipe) return [];
+        return atomizeRecipeSteps(recipe, normalizedLang);
+    }, [recipe, normalizedLang]);
+
+    const historySegments = useMemo(() => {
+        if (!recipe?.description) return null;
+        return splitHistoricalPreview(recipe.description, 450);
+    }, [recipe?.description]);
+
     useEffect(() => {
         if (!recipe) return;
 
@@ -92,7 +111,7 @@ export function RecipeDetail() {
             if (searchParams.get('resume') === 'true') {
                 restoredTimerRef.current = existingPaused.timerSecondsLeft;
                 setCurrentStepIndex(
-                    Math.min(existingPaused.currentStepIndex, Math.max(0, recipe.steps.length - 1))
+                    Math.min(existingPaused.currentStepIndex, Math.max(0, atomicSteps.length - 1))
                 );
                 setIsCookingMode(true);
                 setSearchParams({}, { replace: true });
@@ -118,7 +137,7 @@ export function RecipeDetail() {
 
         // Load collections
         setCollections(getUserCollections());
-    }, [recipe]);
+    }, [recipe, atomicSteps.length]);
 
     useEffect(() => {
         if (recipe && isRecipeCooked(recipe.id)) {
@@ -130,7 +149,7 @@ export function RecipeDetail() {
     useEffect(() => {
         if (!isCookingMode || !recipe) return;
 
-        const currentStep = recipe.steps[currentStepIndex];
+        const currentStep = atomicSteps[currentStepIndex];
         clearInterval(timerIntervalRef.current);
         setIsTimerRunning(false);
         setTimerFinished(false);
@@ -138,14 +157,14 @@ export function RecipeDetail() {
         if (restoredTimerRef.current !== null) {
             setTimerSecondsLeft(restoredTimerRef.current);
             restoredTimerRef.current = null;
-        } else if (currentStep && currentStep.duration && currentStep.duration > 0) {
-            setTimerSecondsLeft(currentStep.duration * 60);
+        } else if (currentStep && currentStep.durationMinutes && currentStep.durationMinutes > 0) {
+            setTimerSecondsLeft(currentStep.durationMinutes * 60);
         } else {
             setTimerSecondsLeft(0);
         }
 
         return () => clearInterval(timerIntervalRef.current);
-    }, [isCookingMode, currentStepIndex, recipe]);
+    }, [isCookingMode, currentStepIndex, recipe, atomicSteps]);
 
     // Auto-save active cooking session so closing the app mid-recipe preserves progress
     useEffect(() => {
@@ -155,13 +174,13 @@ export function RecipeDetail() {
             recipeTitle: recipe.title,
             recipeImage: recipe.image,
             currentStepIndex,
-            totalSteps: recipe.steps.length,
+            totalSteps: atomicSteps.length,
             timerSecondsLeft,
             pausedAt: new Date().toISOString()
         };
         savePausedCookingSession(sessionData);
         setPausedSession(sessionData);
-    }, [isCookingMode, currentStepIndex, timerSecondsLeft, recipe, showCelebration]);
+    }, [isCookingMode, currentStepIndex, timerSecondsLeft, recipe, showCelebration, atomicSteps.length]);
 
     // Timer Ticking
     useEffect(() => {
@@ -196,8 +215,7 @@ export function RecipeDetail() {
     const isFavorite = effectiveFavorites.includes(recipe.id);
     const savory = isSavoryRecipe(recipe);
     const naturalRec = getNaturalAntiCubeRecommendation(recipe);
-    const lang = (i18n.language || 'fr').slice(0, 2);
-    const activeCountry = user?.country || (lang === 'pt' ? 'Diáspora / Europa' : 'Diaspora / Europe');
+    const activeCountry = user?.country || (normalizedLang === 'pt' ? 'Diáspora / Europa' : 'Diaspora / Europe');
     const { substitutions, isLocalContext } = getSubstitutionsForRecipe(recipe, user?.country);
 
     function showToast(msg: string) {
@@ -343,19 +361,19 @@ export function RecipeDetail() {
         setCheckedIngredients(newChecked);
     };
 
-    const startCooking = () => {
+    const startCooking = (stepIndex = 0) => {
         restoredTimerRef.current = null;
+        setCurrentStepIndex(Math.min(Math.max(0, stepIndex), Math.max(0, atomicSteps.length - 1)));
         setIsCookingMode(true);
-        setCurrentStepIndex(0);
     };
 
     const resumeCooking = () => {
         if (!pausedSession) {
-            startCooking();
+            startCooking(0);
             return;
         }
         restoredTimerRef.current = pausedSession.timerSecondsLeft;
-        setCurrentStepIndex(Math.min(pausedSession.currentStepIndex, Math.max(0, recipe.steps.length - 1)));
+        setCurrentStepIndex(Math.min(pausedSession.currentStepIndex, Math.max(0, atomicSteps.length - 1)));
         setIsCookingMode(true);
     };
 
@@ -365,7 +383,7 @@ export function RecipeDetail() {
             recipeTitle: recipe.title,
             recipeImage: recipe.image,
             currentStepIndex,
-            totalSteps: recipe.steps.length,
+            totalSteps: atomicSteps.length,
             timerSecondsLeft,
             pausedAt: new Date().toISOString()
         };
@@ -373,11 +391,11 @@ export function RecipeDetail() {
         setPausedSession(sessionData);
         setIsTimerRunning(false);
         setIsCookingMode(false);
-        showToast(t('recipe.toast_paused', { step: currentStepIndex + 1, total: recipe.steps.length }));
+        showToast(t('recipe.toast_paused', { step: currentStepIndex + 1, total: atomicSteps.length }));
     };
 
     const nextStep = () => {
-        if (currentStepIndex < recipe.steps.length - 1) {
+        if (currentStepIndex < atomicSteps.length - 1) {
             setCurrentStepIndex(prev => prev + 1);
         }
     };
@@ -388,28 +406,37 @@ export function RecipeDetail() {
         }
     };
 
-    const formatTimerDisplay = (seconds: number) => {
-        const m = Math.floor(seconds / 60);
-        const s = seconds % 60;
-        return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+    const resetActiveTimer = () => {
+        setIsTimerRunning(false);
+        setTimerFinished(false);
+        const stepDuration = atomicSteps[currentStepIndex]?.durationMinutes ?? 0;
+        setTimerSecondsLeft(stepDuration * 60);
+    };
+
+    const finishRecipe = () => {
+        clearPausedCookingSession();
+        setPausedSession(null);
+        markRecipeAsCooked(recipe.id);
+        setHasCompletedRecipe(true);
+        setShowCelebration(true);
     };
 
     return (
         <div className="bg-white min-h-screen pb-32">
-            {/* Header Image & Controls */}
-            <div className="relative h-96 w-full">
+            {/* Header Image & Controls — Fluid min-height so long titles never clip */}
+            <div className="relative min-h-[24rem] h-auto w-full flex flex-col justify-between overflow-hidden">
                 <motion.img
-                    initial={{ scale: 1.08 }}
+                    initial={{ scale: 1.06 }}
                     animate={{ scale: 1 }}
                     transition={{ duration: 0.8 }}
                     src={recipe.image}
                     alt={recipe.title}
-                    className="w-full h-full object-cover"
+                    className="absolute inset-0 w-full h-full object-cover"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-black/40" />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-black/45" />
 
                 {/* Top Nav Action Bar */}
-                <div className="absolute top-6 left-6 right-6 flex items-center justify-between z-20">
+                <div className="relative z-20 pt-6 px-6 flex items-center justify-between">
                     <Link
                         to="/recipes"
                         className="p-3 bg-white/90 backdrop-blur-md rounded-2xl text-gray-900 shadow-xl hover:bg-white transition-all active:scale-95"
@@ -462,7 +489,7 @@ export function RecipeDetail() {
                             initial={{ opacity: 0, y: -20 }}
                             animate={{ opacity: 1, y: 0 }}
                             exit={{ opacity: 0, y: -20 }}
-                            className="absolute top-20 left-1/2 -translate-x-1/2 z-30 px-5 py-3 bg-gray-900/95 backdrop-blur-md text-white rounded-2xl shadow-2xl flex items-center gap-2 text-xs font-bold whitespace-nowrap"
+                            className="fixed top-6 left-1/2 -translate-x-1/2 z-[120] max-w-[90vw] px-5 py-3 bg-gray-900/95 backdrop-blur-md text-white rounded-2xl shadow-2xl flex items-center gap-2 text-xs font-bold leading-snug text-center"
                         >
                             <Check className="w-4 h-4 text-emerald-400 shrink-0" />
                             <span>{toastMessage}</span>
@@ -471,7 +498,7 @@ export function RecipeDetail() {
                 </AnimatePresence>
 
                 {/* Recipe Title & Origin */}
-                <div className="absolute bottom-12 left-8 right-8 text-white">
+                <div className="relative z-10 px-6 sm:px-8 pt-24 pb-14 text-white max-w-xl mx-auto w-full">
                     <motion.span
                         initial={{ opacity: 0, x: -10 }}
                         animate={{ opacity: 1, x: 0 }}
@@ -483,14 +510,14 @@ export function RecipeDetail() {
                         initial={{ opacity: 0, y: 10 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ delay: 0.1 }}
-                        className="text-3xl sm:text-4xl font-serif font-black leading-tight drop-shadow-md"
+                        className="text-3xl sm:text-4xl font-serif font-black leading-tight drop-shadow-md break-words"
                     >
                         {recipe.title}
                     </motion.h1>
                 </div>
             </div>
 
-            <div className="max-w-md mx-auto p-8 -mt-8 bg-white rounded-t-[3rem] shadow-[0_-20px_50px_-20px_rgba(0,0,0,0.1)] relative z-10">
+            <div className="max-w-xl mx-auto px-6 sm:px-8 py-8 -mt-8 bg-white rounded-t-[3rem] shadow-[0_-20px_50px_-20px_rgba(0,0,0,0.1)] relative z-10 h-auto min-h-fit">
                 {/* Cultural Equivalents / Regional Aliases */}
                 {recipe.aliases && recipe.aliases.length > 0 && (
                     <motion.div
@@ -542,58 +569,59 @@ export function RecipeDetail() {
                     </div>
                 </div>
 
-                {/* Evocative Teaser + Collapsible Historical Anecdote Button */}
-                {(recipe.intro || recipe.description) && (
-                    <div className="mb-10 space-y-3">
+                {/* Evocative Teaser + Fluid Cultural & Historical Context (Zero CSS Truncation) */}
+                {(recipe.intro || historySegments) && (
+                    <div className="mb-10 space-y-4 h-auto min-h-fit">
                         {recipe.intro && (
-                            <p className="text-gray-700 font-serif italic text-base leading-relaxed px-1">
+                            <p className="text-gray-800 font-serif italic text-base sm:text-lg leading-relaxed px-1 break-words">
                                 « {recipe.intro} »
                             </p>
                         )}
 
-                        {recipe.description && (
-                            <div>
-                                <button
-                                    type="button"
-                                    onClick={() => setShowHistory(prev => !prev)}
-                                    className={cn(
-                                        "w-full flex items-center justify-between gap-3 px-4 py-3.5 rounded-2xl border text-left transition-all active:scale-[0.99]",
-                                        showHistory
-                                            ? "bg-orange-100/70 border-orange-300 text-orange-950 shadow-xs"
-                                            : "bg-orange-50/60 hover:bg-orange-50 border-orange-200/70 text-gray-900"
-                                    )}
-                                >
-                                    <div className="flex items-center gap-2.5 min-w-0">
-                                        <div className="w-8 h-8 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
-                                            <BookOpen className="w-4 h-4" />
-                                        </div>
-                                        <div className="min-w-0">
-                                            <p className="text-xs font-bold text-gray-900 truncate">
-                                                {showHistory ? t('recipe.history_hide') : t('recipe.history_show')}
-                                            </p>
-                                            <p className="text-[10px] text-gray-500 font-medium truncate">
-                                                {t('recipe.history_sub')}
-                                            </p>
-                                        </div>
+                        {historySegments && (
+                            <div className="p-5 sm:p-6 bg-gradient-to-br from-orange-50/80 to-amber-50/40 rounded-3xl border border-orange-100 h-auto min-h-fit space-y-3">
+                                <div className="flex items-center gap-2.5">
+                                    <div className="w-8 h-8 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                                        <BookOpen className="w-4 h-4" />
                                     </div>
-                                    <ChevronDown className={cn("w-4 h-4 text-primary shrink-0 transition-transform duration-300", showHistory && "rotate-180")} />
-                                </button>
+                                    <div className="min-w-0">
+                                        <h2 className="text-sm font-serif font-bold text-gray-900 leading-snug">
+                                            {t('recipe.history_title')}
+                                        </h2>
+                                        <p className="text-xs text-gray-500 font-medium leading-snug">
+                                            {t('recipe.history_sub')}
+                                        </p>
+                                    </div>
+                                </div>
 
-                                <AnimatePresence>
-                                    {showHistory && (
-                                        <motion.div
-                                            initial={{ opacity: 0, height: 0 }}
-                                            animate={{ opacity: 1, height: "auto" }}
-                                            exit={{ opacity: 0, height: 0 }}
-                                            transition={{ duration: 0.25 }}
-                                            className="overflow-hidden"
-                                        >
-                                            <div className="mt-2 p-5 bg-gradient-to-br from-orange-50/70 to-amber-50/40 rounded-2xl border border-orange-100 text-gray-700 font-serif leading-relaxed text-sm sm:text-base shadow-inner">
-                                                {recipe.description}
-                                            </div>
-                                        </motion.div>
-                                    )}
-                                </AnimatePresence>
+                                <motion.div
+                                    layout
+                                    transition={{ duration: 0.25, ease: 'easeInOut' }}
+                                    className="h-auto min-h-fit text-gray-700 font-serif text-base leading-relaxed break-words"
+                                >
+                                    {historySegments.needsAccordion && !showHistory
+                                        ? historySegments.preview
+                                        : historySegments.fullText}
+                                </motion.div>
+
+                                {historySegments.needsAccordion && (
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowHistory(prev => !prev)}
+                                        aria-expanded={showHistory}
+                                        className="inline-flex items-center gap-1.5 pt-1 text-xs sm:text-sm font-bold text-primary hover:text-orange-700 transition-colors"
+                                    >
+                                        <span>
+                                            {showHistory ? t('recipe.history_collapse') : t('recipe.history_read_more')}
+                                        </span>
+                                        <ChevronDown
+                                            className={cn(
+                                                "w-4 h-4 transition-transform duration-300",
+                                                showHistory && "rotate-180"
+                                            )}
+                                        />
+                                    </button>
+                                )}
                             </div>
                         )}
                     </div>
@@ -664,7 +692,7 @@ export function RecipeDetail() {
                 {/* Guided Cooking Button - Sticky Trigger */}
                 <div className="fixed bottom-28 inset-x-0 flex justify-center z-[60] px-6 pointer-events-none">
                     <button
-                        onClick={pausedSession?.recipeId === recipe.id ? resumeCooking : startCooking}
+                        onClick={() => (pausedSession?.recipeId === recipe.id ? resumeCooking() : startCooking(0))}
                         className={cn(
                             "pointer-events-auto w-full max-w-xs py-4 sm:py-5 rounded-[2rem] font-bold shadow-2xl flex items-center justify-center gap-3 hover:scale-105 active:scale-95 transition-all text-base sm:text-lg group",
                             pausedSession?.recipeId === recipe.id
@@ -751,27 +779,27 @@ export function RecipeDetail() {
                             <AnimatePresence>
                                 {naturalMode && savory && (
                                     <motion.div
-                                        initial={{ opacity: 0, height: 0 }}
-                                        animate={{ opacity: 1, height: 'auto' }}
-                                        exit={{ opacity: 0, height: 0 }}
-                                        className="overflow-hidden"
+                                        initial={{ opacity: 0, y: -6 }}
+                                        animate={{ opacity: 1, y: 0 }}
+                                        exit={{ opacity: 0, y: -6 }}
+                                        className="h-auto min-h-fit"
                                     >
-                                        <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-950 text-xs space-y-1.5">
-                                            <div className="flex items-center justify-between gap-2">
-                                                <span className="font-bold flex items-center gap-1.5">
-                                                    <Leaf className="w-3.5 h-3.5 text-emerald-600" />
+                                        <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-950 text-xs sm:text-sm space-y-2 h-auto min-h-fit">
+                                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                                <span className="font-bold flex items-center gap-1.5 leading-snug break-words">
+                                                    <Leaf className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                                                     {t('recipe.natural_rec_label', { name: naturalRec.baseName })}
                                                 </span>
                                                 <span className="px-2 py-0.5 bg-emerald-600 text-white text-[10px] font-bold rounded-full shrink-0">
                                                     {naturalRec.sodiumReduction}
                                                 </span>
                                             </div>
-                                            <p className="text-[11px] text-emerald-800 leading-relaxed">
+                                            <p className="text-xs text-emerald-800 leading-relaxed break-words">
                                                 {naturalRec.benefit}
                                             </p>
                                             <Link
                                                 to={`/recipe/${naturalRec.baseId}`}
-                                                className="inline-block text-[11px] font-bold text-emerald-700 hover:underline pt-0.5"
+                                                className="inline-block text-xs font-bold text-emerald-700 hover:underline pt-0.5"
                                             >
                                                 {t('recipe.natural_rec_link')}
                                             </Link>
@@ -784,14 +812,14 @@ export function RecipeDetail() {
                             <AnimatePresence>
                                 {showSubstitutions && substitutions.length > 0 && (
                                     <motion.div
-                                        initial={{ opacity: 0, height: 0 }}
-                                        animate={{ opacity: 1, height: 'auto' }}
-                                        exit={{ opacity: 0, height: 0 }}
-                                        className="overflow-hidden"
+                                        initial={{ opacity: 0, y: -6 }}
+                                        animate={{ opacity: 1, y: 0 }}
+                                        exit={{ opacity: 0, y: -6 }}
+                                        className="h-auto min-h-fit"
                                     >
-                                        <div className="p-4 rounded-2xl bg-orange-50/70 border border-orange-200/80 space-y-3">
-                                            <div className="flex items-center justify-between gap-2">
-                                                <p className="text-xs font-bold text-gray-900">
+                                        <div className="p-4 rounded-2xl bg-orange-50/70 border border-orange-200/80 space-y-3 h-auto min-h-fit">
+                                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                                <p className="text-xs sm:text-sm font-bold text-gray-900 leading-snug">
                                                     {t('recipe.adaptations_title', { country: activeCountry })}
                                                 </p>
                                                 {isLocalContext && (
@@ -801,18 +829,18 @@ export function RecipeDetail() {
                                                 )}
                                             </div>
                                             {isLocalContext && (
-                                                <p className="text-[11px] text-gray-600 italic">
+                                                <p className="text-xs text-gray-600 italic leading-relaxed break-words">
                                                     {t('recipe.local_context_note', { country: activeCountry })}
                                                 </p>
                                             )}
                                             <div className="space-y-2.5">
                                                 {substitutions.map((sub) => (
-                                                    <div key={sub.keyTerm} className="bg-white p-3 rounded-xl border border-orange-100 text-xs">
-                                                        <p className="font-bold text-gray-900 mb-0.5">{sub.keyTerm}</p>
-                                                        <p className="text-primary font-semibold mb-1">
+                                                    <div key={sub.keyTerm} className="bg-white p-3.5 rounded-xl border border-orange-100 text-xs sm:text-sm h-auto min-h-fit">
+                                                        <p className="font-bold text-gray-900 mb-1 leading-snug break-words">{sub.keyTerm}</p>
+                                                        <p className="text-primary font-semibold mb-1 leading-relaxed break-words">
                                                             → {sub.substitute}
                                                         </p>
-                                                        <p className="text-[11px] text-gray-500">{sub.tip}</p>
+                                                        <p className="text-xs text-gray-600 leading-relaxed break-words">{sub.tip}</p>
                                                     </div>
                                                 ))}
                                             </div>
@@ -845,16 +873,16 @@ export function RecipeDetail() {
                                         {isChecked ? <CheckCircle2 className="w-5 h-5" /> : <Circle className="w-5 h-5" />}
                                     </div>
                                     <div className="flex-1 min-w-0">
-                                        <span className={cn("font-medium text-sm transition-colors", isBouillon ? "text-emerald-900 font-semibold" : "text-gray-700", isChecked && "text-gray-400 line-through")}>
+                                        <span className={cn("font-medium text-sm sm:text-base leading-relaxed break-words transition-colors", isBouillon ? "text-emerald-900 font-semibold" : "text-gray-700", isChecked && "text-gray-400 line-through")}>
                                             {displayName}
                                         </span>
                                         {isBouillon && (
-                                            <span className="block text-[10px] text-emerald-700 font-medium">
+                                            <span className="block text-xs text-emerald-700 font-medium leading-relaxed break-words mt-0.5">
                                                 {t('recipe.replaces_bouillon', { name: ing.name })}
                                             </span>
                                         )}
                                     </div>
-                                    <span className="text-xs text-gray-400 font-bold uppercase tracking-tight ml-2 shrink-0">
+                                    <span className="text-xs text-gray-500 font-bold uppercase tracking-tight ml-3 shrink-0 text-right max-w-[38%] break-words">
                                         {ing.quantity}
                                     </span>
                                 </div>
@@ -882,10 +910,10 @@ export function RecipeDetail() {
                                     <Store className="w-4 h-4" />
                                 </div>
                                 <div className="min-w-0 text-left">
-                                    <p className="text-xs font-bold text-amber-300 truncate">
+                                    <p className="text-xs font-bold text-amber-300 leading-snug break-words">
                                         {t('partners.recipe_bridge_title')}
                                     </p>
-                                    <p className="text-[11px] text-white/70 truncate">
+                                    <p className="text-[11px] text-white/80 leading-snug break-words mt-0.5">
                                         {t('partners.recipe_bridge_sub')}
                                     </p>
                                 </div>
@@ -895,19 +923,59 @@ export function RecipeDetail() {
                     </div>
                 </section>
 
-                {/* Steps Preview */}
-                <section className="mb-12">
-                    <h2 className="text-2xl font-serif font-bold mb-6">{t('recipe.preparation')}</h2>
-                    <div className="space-y-6 relative">
-                        <div className="absolute left-4 top-4 bottom-4 w-0.5 bg-gray-100" />
-                        {recipe.steps.map((step, idx) => (
-                            <div key={idx} className="relative pl-12">
-                                <span className="absolute left-0 top-0 w-8 h-8 rounded-full bg-white border-2 border-primary text-primary flex items-center justify-center font-serif font-bold text-sm z-10">
-                                    {idx + 1}
+                {/* Atomic Steps Preview — Fluid, Untruncated, Clickable to Jump Straight into Cooking Mode */}
+                <section className="mb-12 h-auto min-h-fit">
+                    <div className="flex flex-wrap items-center justify-between gap-2 mb-6">
+                        <h2 className="text-2xl font-serif font-bold">{t('recipe.preparation')}</h2>
+                        <span className="px-3 py-1 rounded-full bg-orange-50 border border-orange-200/80 text-primary text-xs font-bold">
+                            {t('recipe.steps_count_badge', { count: atomicSteps.length })}
+                        </span>
+                    </div>
+
+                    <div className="space-y-5 relative">
+                        <div className="absolute left-4 top-4 bottom-4 w-0.5 bg-orange-100" />
+                        {atomicSteps.map((step, idx) => (
+                            <div
+                                key={step.stepNumber}
+                                onClick={() => startCooking(idx)}
+                                role="button"
+                                tabIndex={0}
+                                onKeyDown={(e) => {
+                                    if (e.key === 'Enter' || e.key === ' ') {
+                                        e.preventDefault();
+                                        startCooking(idx);
+                                    }
+                                }}
+                                className="relative pl-12 group cursor-pointer h-auto min-h-fit"
+                            >
+                                <span className="absolute left-0 top-1 w-8 h-8 rounded-full bg-white border-2 border-primary text-primary group-hover:bg-primary group-hover:text-white transition-colors flex items-center justify-center font-serif font-bold text-sm z-10 shadow-2xs">
+                                    {step.stepNumber}
                                 </span>
-                                <p className="text-gray-600 leading-relaxed text-sm">
-                                    {step.description}
-                                </p>
+
+                                <div className="p-4 rounded-2xl bg-gray-50/70 group-hover:bg-orange-50/60 border border-gray-100 group-hover:border-orange-200/80 transition-all space-y-2 h-auto min-h-fit">
+                                    <div className="flex flex-wrap items-center justify-between gap-2">
+                                        <h3 className="text-base font-serif font-bold text-gray-900 leading-snug break-words">
+                                            {step.title}
+                                        </h3>
+                                        {step.durationMinutes && step.durationMinutes > 0 && (
+                                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-orange-100/90 text-orange-900 text-xs font-bold shrink-0">
+                                                <Clock className="w-3 h-3" />
+                                                {step.durationMinutes} min
+                                            </span>
+                                        )}
+                                    </div>
+
+                                    <p className="text-gray-700 leading-relaxed text-sm sm:text-base break-words">
+                                        {step.instruction}
+                                    </p>
+
+                                    {step.tip && (
+                                        <div className="flex items-start gap-2 pt-2 mt-1 border-t border-orange-100/80 text-amber-900 text-xs sm:text-sm leading-relaxed">
+                                            <Lightbulb className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                                            <span className="break-words">{step.tip}</span>
+                                        </div>
+                                    )}
+                                </div>
                             </div>
                         ))}
                     </div>
@@ -915,22 +983,24 @@ export function RecipeDetail() {
 
                 {/* Practical Tips / Secrets de Chef */}
                 {recipe.practicalTips && recipe.practicalTips.length > 0 && (
-                    <section className="mb-12">
-                        <div className="bg-gradient-to-br from-orange-50 to-orange-100/50 rounded-[2.5rem] p-6 sm:p-8 border border-orange-100 relative overflow-hidden">
-                            <div className="absolute -top-4 -right-4 w-24 h-24 bg-primary/5 rounded-full blur-2xl" />
-
-                            <div className="flex items-center gap-3 mb-5">
-                                <div className="w-9 h-9 rounded-xl bg-primary text-white flex items-center justify-center shadow-lg shadow-primary/20">
-                                    <Sparkles className="w-4 h-4" />
-                                </div>
-                                <h2 className="text-lg font-serif font-bold text-gray-900">{t('recipe.chef_secrets')}</h2>
+                    <section className="mb-12 h-auto min-h-fit">
+                        <div className="bg-gradient-to-br from-orange-50 to-orange-100/50 rounded-[2.5rem] p-6 sm:p-8 border border-orange-100 relative h-auto min-h-fit">
+                            <div aria-hidden="true" className="absolute inset-0 overflow-hidden rounded-[2.5rem] pointer-events-none">
+                                <div className="absolute -top-4 -right-4 w-24 h-24 bg-primary/5 rounded-full blur-2xl" />
                             </div>
 
-                            <ul className="space-y-3">
+                            <div className="relative flex items-center gap-3 mb-5">
+                                <div className="w-9 h-9 rounded-xl bg-primary text-white flex items-center justify-center shadow-lg shadow-primary/20 shrink-0">
+                                    <Sparkles className="w-4 h-4" />
+                                </div>
+                                <h2 className="text-lg font-serif font-bold text-gray-900 leading-snug">{t('recipe.chef_secrets')}</h2>
+                            </div>
+
+                            <ul className="relative space-y-3">
                                 {recipe.practicalTips.map((tip, idx) => (
                                     <li key={idx} className="flex gap-3">
-                                        <div className="w-1.5 h-1.5 rounded-full bg-primary mt-2 flex-shrink-0" />
-                                        <p className="text-xs sm:text-sm text-gray-700 leading-relaxed font-medium">
+                                        <div className="w-1.5 h-1.5 rounded-full bg-primary mt-2.5 flex-shrink-0" />
+                                        <p className="text-sm sm:text-base text-gray-700 leading-relaxed font-medium break-words">
                                             {tip}
                                         </p>
                                     </li>
@@ -965,7 +1035,7 @@ export function RecipeDetail() {
                                 />
                             </div>
                             <div className="flex-1 min-w-0">
-                                <p className="text-xs font-bold text-gray-900 truncate">
+                                <p className="text-xs font-bold text-gray-900 break-words">
                                     {isAuthenticated ? user?.name : t('recipe.join_discussion')}
                                 </p>
                                 {!isAuthenticated && (
@@ -1005,11 +1075,11 @@ export function RecipeDetail() {
                                         <img src={comment.userAvatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${comment.userName}`} alt={comment.userName} className="w-full h-full object-cover" />
                                     </div>
                                     <div className="flex-1 min-w-0">
-                                        <div className="flex items-center justify-between mb-1">
-                                            <h4 className="font-bold text-xs text-gray-900 truncate">{comment.userName}</h4>
+                                        <div className="flex flex-wrap items-center justify-between gap-1 mb-1">
+                                            <h4 className="font-bold text-xs text-gray-900 break-words">{comment.userName}</h4>
                                             <span className="text-[10px] font-semibold text-gray-400 uppercase tracking-tight">{comment.date}</span>
                                         </div>
-                                        <p className="text-xs sm:text-sm text-gray-600 leading-relaxed">{comment.text}</p>
+                                        <p className="text-sm text-gray-600 leading-relaxed break-words">{comment.text}</p>
 
                                         {(comment.isCurrentUser || user?.isModerator) && (
                                             <button
@@ -1028,149 +1098,23 @@ export function RecipeDetail() {
                 </section>
             </div>
 
-            {/* FULLSCREEN COOKING MODE OVERLAY WITH INTERACTIVE TIMER */}
-            <AnimatePresence>
-                {isCookingMode && (
-                    <motion.div
-                        initial={{ opacity: 0, scale: 1.05 }}
-                        animate={{ opacity: 1, scale: 1 }}
-                        exit={{ opacity: 0, y: 100 }}
-                        className="fixed inset-0 z-[100] bg-white flex flex-col"
-                    >
-                        {/* Header */}
-                        <div className="p-6 flex items-center justify-between gap-2 border-b border-gray-50 bg-white">
-                            <button
-                                onClick={pauseCooking}
-                                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200/80 rounded-xl text-xs font-bold transition-all active:scale-95 shrink-0"
-                                title={t('recipe.pause_btn')}
-                            >
-                                <PauseCircle className="w-4 h-4" />
-                                <span>{t('recipe.pause_btn')}</span>
-                            </button>
-                            <div className="flex-1 px-2">
-                                <div className="h-1 bg-gray-100 rounded-full overflow-hidden">
-                                    <motion.div
-                                        className="h-full bg-primary"
-                                        animate={{ width: `${((currentStepIndex + 1) / recipe.steps.length) * 100}%` }}
-                                    />
-                                </div>
-                            </div>
-                            <span className="text-[10px] font-bold text-gray-400 w-10 text-right uppercase tracking-widest shrink-0">
-                                {currentStepIndex + 1} / {recipe.steps.length}
-                            </span>
-                        </div>
-
-                        {/* Content with Timer */}
-                        <div className="flex-1 px-6 py-6 overflow-y-auto flex flex-col justify-center">
-                            <div className="w-full max-w-xl mx-auto py-4 flex flex-col items-center">
-                                <AnimatePresence mode="wait">
-                                    <motion.div
-                                        key={currentStepIndex}
-                                        initial={{ opacity: 0, x: 20 }}
-                                        animate={{ opacity: 1, x: 0 }}
-                                        exit={{ opacity: 0, x: -20 }}
-                                        className="w-full text-center"
-                                    >
-                                        <span className="inline-block px-4 py-1.5 bg-primary/10 rounded-full text-primary font-bold text-xs uppercase tracking-widest mb-5">
-                                            {t('recipe.step_progress', { current: recipe.steps[currentStepIndex].order, total: recipe.steps.length })}
-                                        </span>
-                                        <h3 className="text-xl sm:text-2xl md:text-3xl font-serif font-bold text-gray-900 leading-relaxed mb-6 max-w-lg mx-auto">
-                                            {recipe.steps[currentStepIndex].description}
-                                        </h3>
-
-                                        {/* Interactive Countdown Timer */}
-                                        {recipe.steps[currentStepIndex].duration && recipe.steps[currentStepIndex].duration > 0 && (
-                                            <div className="my-6 p-6 bg-gradient-to-br from-orange-50 to-amber-50 rounded-3xl border border-orange-200/70 max-w-xs mx-auto shadow-sm">
-                                                <div className="text-[10px] font-bold uppercase tracking-widest text-primary mb-1 flex items-center justify-center gap-1.5">
-                                                    <Clock className="w-3.5 h-3.5" /> {t('recipe.timer_label')}
-                                                </div>
-
-                                                <div className="font-mono text-4xl sm:text-5xl font-black text-gray-900 my-2 tracking-tight">
-                                                    {formatTimerDisplay(timerSecondsLeft)}
-                                                </div>
-
-                                                {timerFinished && (
-                                                    <motion.div
-                                                        initial={{ scale: 0.8, opacity: 0 }}
-                                                        animate={{ scale: 1, opacity: 1 }}
-                                                        className="mb-3 px-3 py-1 bg-emerald-500 text-white rounded-full text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm"
-                                                    >
-                                                        <Bell className="w-3.5 h-3.5 animate-bounce" />
-                                                        <span>{t('recipe.timer_done')}</span>
-                                                    </motion.div>
-                                                )}
-
-                                                <div className="flex items-center justify-center gap-3 mt-3">
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => setIsTimerRunning(r => !r)}
-                                                        className={cn(
-                                                            "px-5 py-2.5 rounded-xl font-bold text-xs flex items-center gap-2 shadow-md transition-all active:scale-95 text-white",
-                                                            isTimerRunning ? "bg-amber-600 hover:bg-amber-700" : "bg-primary hover:bg-orange-600"
-                                                        )}
-                                                    >
-                                                        {isTimerRunning ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5 fill-white" />}
-                                                        <span>{isTimerRunning ? t('recipe.timer_pause') : t('recipe.timer_start')}</span>
-                                                    </button>
-
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => {
-                                                            setIsTimerRunning(false);
-                                                            setTimerFinished(false);
-                                                            setTimerSecondsLeft((recipe.steps[currentStepIndex].duration || 0) * 60);
-                                                        }}
-                                                        className="p-2.5 bg-white border border-gray-200 hover:bg-gray-100 rounded-xl text-gray-700 transition-all active:scale-95"
-                                                        title={t('recipe.timer_reset')}
-                                                    >
-                                                        <RotateCcw className="w-3.5 h-3.5" />
-                                                    </button>
-                                                </div>
-                                            </div>
-                                        )}
-                                    </motion.div>
-                                </AnimatePresence>
-                            </div>
-                        </div>
-
-                        {/* Footer Controls */}
-                        <div className="p-8 grid grid-cols-2 gap-4 border-t border-gray-50 bg-gray-50/50">
-                            <button
-                                onClick={prevStep}
-                                disabled={currentStepIndex === 0}
-                                className={cn(
-                                    "flex items-center justify-center gap-2 py-5 rounded-3xl font-black text-sm uppercase tracking-widest transition-all",
-                                    currentStepIndex === 0 ? "text-gray-300 pointer-events-none" : "bg-white text-gray-500 shadow-sm"
-                                )}
-                            >
-                                <ChevronLeft className="w-5 h-5" /> {t('recipe.prev')}
-                            </button>
-
-                            {currentStepIndex === recipe.steps.length - 1 ? (
-                                <button
-                                    onClick={() => {
-                                        clearPausedCookingSession();
-                                        setPausedSession(null);
-                                        markRecipeAsCooked(recipe.id);
-                                        setHasCompletedRecipe(true);
-                                        setShowCelebration(true);
-                                    }}
-                                    className="flex items-center justify-center gap-2 bg-gradient-to-r from-primary to-orange-500 text-white py-5 rounded-3xl font-black text-sm uppercase tracking-widest shadow-xl shadow-primary/30 hover:scale-[1.02] active:scale-95 transition-all"
-                                >
-                                    {t('recipe.done')} <CheckCircle2 className="w-5 h-5" />
-                                </button>
-                            ) : (
-                                <button
-                                    onClick={nextStep}
-                                    className="flex items-center justify-center gap-2 bg-primary text-white py-5 rounded-3xl font-black text-sm uppercase tracking-widest shadow-lg shadow-primary/20 hover:scale-[1.02] active:scale-95 transition-all"
-                                >
-                                    {t('recipe.next')} <ChevronRight className="w-5 h-5" />
-                                </button>
-                            )}
-                        </div>
-                    </motion.div>
-                )}
-            </AnimatePresence>
+            {/* FULLSCREEN COOKING MODE OVERLAY WITH ATOMIC STEPS, TIMER & OVERVIEW */}
+            <CookingModeModal
+                isOpen={isCookingMode}
+                recipeTitle={recipe.title}
+                steps={atomicSteps}
+                currentStepIndex={currentStepIndex}
+                timerSecondsLeft={timerSecondsLeft}
+                isTimerRunning={isTimerRunning}
+                timerFinished={timerFinished}
+                onSelectStep={(idx) => setCurrentStepIndex(idx)}
+                onPrevStep={prevStep}
+                onNextStep={nextStep}
+                onToggleTimer={() => setIsTimerRunning((r) => !r)}
+                onResetTimer={resetActiveTimer}
+                onPauseCooking={pauseCooking}
+                onFinishRecipe={finishRecipe}
+            />
 
             {/* COLLECTION SELECTOR MODAL */}
             <AnimatePresence>
@@ -1258,6 +1202,7 @@ export function RecipeDetail() {
                 {showCelebration && (
                     <RecipeCelebrationModal
                         recipe={recipe}
+                        totalSteps={atomicSteps.length}
                         onClose={() => {
                             setShowCelebration(false);
                             setIsCookingMode(false);

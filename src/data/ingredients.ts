@@ -192,5 +192,47 @@ export const ingredientsGlossary: IngredientInfo[] = [
         description: 'Poisson séché et fumé, utilisé pour donner de la profondeur aux plats. Très aromatique.',
         alternativeNames: ['Smoked fish', 'Poisson braisé', 'Koobi (Ghana)', 'Kako', 'Adjuevan'],
         commonIn: ['Afrique']
+    },
+    {
+        name: 'Djansang / Akpi',
+        description: 'Graine oléagineuse issue des forêts tropicales d\'Afrique centrale et de Côte d\'Ivoire, torréfiée et moulue pour velouter les sauces. Équivalent accessible ailleurs : noix de cajou crues, macadamia ou amandes mondées légèrement torréfiées et mixées.',
+        alternativeNames: ['Njansang', 'Akpi', 'Njangsa', 'Ricinodendron heudelotii'],
+        commonIn: ['Afrique Centrale', 'Afrique de l\'Ouest']
+    },
+    {
+        name: 'Épice Mbongo',
+        description: 'Mélange forestier camerounais à base d\'écorces et de fruits de Mbongo brûlés, donnant sa couleur ébène et ses notes boisées-fumées au Mbongo Tchobi. Équivalent accessible ailleurs : quatre-épices + cumin torréfié + cacao pur grillé à sec + clou de girofle.',
+        alternativeNames: ['Bongo', 'Poudre de Mbongo', 'Aframomum citratum'],
+        commonIn: ['Afrique Centrale']
+    },
+    {
+        name: 'Pèbè (Ehuru)',
+        description: 'Graine aromatique des forêts d\'Afrique centrale et du Golfe de Guinée (« fausse muscade africaine »), torréfiée avant d\'être pilée. Équivalent accessible ailleurs : noix de muscade fraîchement râpée + pointe de cumin torréfié.',
+        alternativeNames: ['Ehuru', 'Fausse muscade', 'Calabash nutmeg', 'Monodora myristica'],
+        commonIn: ['Afrique Centrale', 'Afrique de l\'Ouest']
+    },
+    {
+        name: 'Rondelle (Arbre à ail)',
+        description: 'Écorce et graines forestières camerounaises au parfum puissant d\'ail sauvage et d\'oignon fumé. Équivalent accessible ailleurs : ail rôti + oignon frit séché + pincée de fenugrec.',
+        alternativeNames: ['Hiomi', 'Country onion', 'Écorce d\'arbre à ail', 'Scorodophloeus zenkeri'],
+        commonIn: ['Afrique Centrale']
+    },
+    {
+        name: 'Poivre de Sélim',
+        description: 'Gousses allongées noires des forêts tropicales africaines, aux notes boisées, fumées et légèrement camphrées. Équivalent accessible ailleurs : poivre noir concassé + cardamome noire (ou clou de girofle + laurier).',
+        alternativeNames: ['Kani', 'Uda', 'Hwentia', 'Souzi', 'Poivre de Guinée', 'Xylopia aethiopica'],
+        commonIn: ['Afrique Centrale', 'Afrique de l\'Ouest']
+    },
+    {
+        name: 'Queso Costeño',
+        description: 'Fromage frais ferme et salé de la côte Caraïbe colombienne, pilier du Mote de Queso et de l\'Enyucado. Équivalent accessible ailleurs : feta ferme, halloumi ou queijo coalho.',
+        alternativeNames: ['Fromage costeño', 'Queijo coalho (équivalent Brésil)', 'Feta ferme (équivalent)'],
+        commonIn: ['Amérique du Sud', 'Caraïbes']
+    },
+    {
+        name: 'Canjiquinha (Quirera)',
+        description: 'Grains de maïs jaune concassés typiques du Minas Gerais brésilien, cuits longuement en ragoût crémeux. Équivalent accessible ailleurs : polenta gros grain ou grits américains.',
+        alternativeNames: ['Quirera de milho', 'Xerém', 'Polenta gros grain (équivalent)'],
+        commonIn: ['Amérique du Sud']
     }
 ];
