@@ -842,6 +842,60 @@ const SUBSTITUTION_RULES: SubstitutionRule[] = [
             tip: 'Para tirar a baba no Frango com Quiabo, seque bem e refogue em fogo alto com gotas de limão.',
         },
     },
+    {
+        patterns: ['panela', 'rapadura', 'piloncillo', 'galabé', 'galabe', 'jaggery', 'sukari nguru', 'vesou', 'guarapo'],
+        fr: {
+            keyTerm: 'Panela / Rapadura / Sucre Galabé (Sucre de canne brut)',
+            substitute: 'Sucre complet de canne non raffiné (Rapadura bio ou Muscovado foncé) ou sirop de canne brut (et jus de canne frais en boutique exotique pour le vesou)',
+            tip: 'Riche en fer, calcium et magnésium : privilégiez toujours un sucre de canne complet non raffiné plutôt que du sucre blanc.',
+        },
+        en: {
+            keyTerm: 'Panela / Rapadura / Galabé / Jaggery (Whole Cane Sugar)',
+            substitute: 'Unrefined organic Rapadura, dark Muscovado sugar, or Asian/East African Jaggery',
+            tip: 'Retains natural molasses, iron, calcium, and magnesium stripped out of refined white sugar.',
+        },
+        pt: {
+            keyTerm: 'Panela / Rapadura / Açúcar Galabé (Cana integral)',
+            substitute: 'Rapadura brasileira tradicional, açúcar mascavo escuro não refinado ou melado de cana',
+            tip: 'Preserva todo o ferro, cálcio, magnésio e antioxidantes naturais da cana.',
+        },
+    },
+    {
+        patterns: ['hibiscus', 'hibisco', 'bissap', 'sorrel', 'flor de jamaica', 'karkadé', 'karkade', 'foléré', 'folere', 'zobo', 'sobolo'],
+        fr: {
+            keyTerm: 'Fleurs d’Hibiscus séchées (Bissap / Sorrel / Foléré / Karkadé)',
+            substitute: 'Calices d’hibiscus vendus sous le nom « Bissap » (épicerie africaine), « Karkadé » (épicerie orientale/magasin bio), « Sorrel » (épicerie caribéenne) ou « Flor de Jamaica » (épicerie latino)',
+            tip: 'C’est exactement la même fleur (Hibiscus sabdariffa) sous des noms différents selon les rayons !',
+        },
+        en: {
+            keyTerm: 'Dried Hibiscus Calyces (Bissap / Sorrel / Zobo / Karkadé)',
+            substitute: 'Sold worldwide as "Bissap" (West African markets), "Sorrel" (Caribbean shops), "Flor de Jamaica" (Latin grocers), or "Hibiscus / Karkadé" (Middle Eastern & organic stores)',
+            tip: 'Every one of those names refers to the exact same Hibiscus sabdariffa flower!',
+        },
+        pt: {
+            keyTerm: 'Flores de Hibisco Secas (Bissap / Sorrel / Vinagreira)',
+            substitute: 'Encontrado como "Flor de Hibisco" em lojas naturais/mercados, "Vinagreira", "Flor de Jamaica" ou "Karkadé"',
+            tip: 'É exatamente a mesma flor (Hibiscus sabdariffa) com nomes diferentes conforme a região!',
+        },
+    },
+    {
+        patterns: ['couscous de mil', 'millet couscous', 'cuscuz de milheto', 'thiakry', 'dèguè', 'degue'],
+        fr: {
+            keyTerm: 'Couscous de mil roulé (Dèguè / Thiakry)',
+            substitute: 'Couscous de fonio précuit, semoule fine de blé complet ou semoule fine de maïs cuite à la vapeur',
+            tip: 'Hors d’Afrique de l’Ouest, le couscous de mil (aussi appelé thiakry/araw) est courant en épicerie africaine ou magasin bio.',
+        },
+        en: {
+            keyTerm: 'Rolled Millet Couscous (Dèguè / Thiakry)',
+            substitute: 'Steamed fonio, fine whole-wheat couscous, or fine steamed corn semolina',
+            tip: 'Look for "Thiakry" or "Dèguè millet couscous" in West African markets or organic grocers.',
+        },
+        pt: {
+            keyTerm: 'Cuscuz de Milheto (Dèguè / Thiakry)',
+            substitute: 'Cuscuz de fônio, cuscuz marroquino fino ou milharina cozida no vapor',
+            tip: 'Deixe sempre esfriar por completo antes de misturar ao leite fermentado ou iogurte.',
+        },
+    },
 ];
 
 export function isSavoryRecipe(recipe: Recipe): boolean {

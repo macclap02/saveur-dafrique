@@ -64,7 +64,7 @@ export const recipes: Recipe[] = [
         title: 'Poulet Yassa',
         origin: 'Sénégal',
         region: 'Afrique',
-        image: '/images/yassa.png',
+        image: '/images/yassa.jpg',
         prepTime: 30,
         cookTime: 45,
         servings: 4,
@@ -4769,42 +4769,95 @@ export const recipes: Recipe[] = [
     },
     {
         id: 'thiakry',
-        title: 'Thiakry',
-        origin: "Afrique de l'Ouest",
-        aliases: ["Dèguè","Dégué","Chakery"],
+        title: 'Dèguè / Thiakry (Mil & Lait Caillé)',
+        origin: "Afrique de l'Ouest (Côte d'Ivoire, Sénégal, Mali, Burkina Faso, Bénin)",
+        aliases: [
+            "Dèguè (Côte d'Ivoire / Mali / Burkina / Bénin)",
+            "Thiakry (Sénégal)",
+            "Chakery (Gambie)",
+            "Fura da Nono (Nigeria / Niger)",
+            "Dégué",
+            "Lakh"
+        ],
         region: 'Afrique',
-        image: '/images/thiakry.jpg',
+        image: '/images/dèguè.jpg',
         prepTime: 15,
         cookTime: 20,
         servings: 6,
         difficulty: 'Facile',
         ingredients: [
-            { name: 'Couscous de mil (ou semoule fine)', quantity: '300g' },
-            { name: 'Lait caillé (ou yaourt nature épais)', quantity: '500ml' },
-            { name: 'Lait concentré sucré', quantity: '200ml' },
-            { name: 'Sucre', quantity: '3 c.à.s' },
-            { name: 'Noix de coco râpée', quantity: '50g' },
-            { name: 'Raisins secs', quantity: '50g' },
-            { name: 'Vanille', quantity: '1 c.à.c' },
-            { name: 'Eau (pour la cuisson)', quantity: '400ml' }
+            { name: 'Couscous de mil roulé (grains moyens ou fins — ou semoule de maïs / blé complet en équivalent)', quantity: '300g' },
+            { name: 'Lait caillé fermier ou yaourt nature brassé bien onctueux', quantity: '700ml' },
+            { name: 'Lait concentré sucré (ou miel / sucre de canne brut Panela)', quantity: '180ml' },
+            { name: 'Sucre de canne brut (Panela / cassonade) ou sucre vanillé', quantity: '3 c.à.s' },
+            { name: 'Extrait ou gousse de vanille Bourbon', quantity: '1 c.à.c' },
+            { name: 'Noix de muscade fraîchement râpée', quantity: '1/2 c.à.c' },
+            { name: 'Fleur d\'oranger (optionnel traditionnel) et feuilles de menthe fraîche', quantity: '1 c.à.c + quelques feuilles' },
+            { name: 'Raisins secs et noix de coco râpée (pour la version dessert Thiakry à la cuillère)', quantity: '50g (facultatif)' },
+            { name: 'Eau tiède légèrement salée (pour hydrater le mil)', quantity: '250ml' }
         ],
-        utensils: ['Couscoussier (ou casserole)', 'Grand bol de service', 'Cuillère en bois'],
+        utensils: ['Couscoussier ou panier vapeur doublé d\'un linge fin', 'Grand saladier', 'Fouet et verres ou bols'],
         steps: [
-            { order: 1, description: 'Arroser le couscous de mil d\'eau tiède légèrement salée, laisser gonfler 10 minutes, égrener à la main.', duration: 10 },
-            { order: 2, description: 'Cuire à la vapeur dans un couscoussier 15-20 minutes. Doit être tendre mais pas collant. Laisser refroidir complètement.', duration: 20 },
-            { order: 3, description: 'Dans un grand bol, mélanger le lait caillé, le lait concentré, le sucre et la vanille.', duration: 3 },
-            { order: 4, description: 'Ajouter le couscous refroidi en l\'émiettant bien. Mélanger délicatement.', duration: 3 },
-            { order: 5, description: 'Incorporer la noix de coco et les raisins secs. Goûter et ajuster le sucre.', duration: 2 },
-            { order: 6, description: 'Réfrigérer au moins 1 heure. Servir très frais, décoré de noix de coco et raisins secs.' }
+            {
+                order: 1,
+                stepNumber: 1,
+                title: 'Hydrater et égrener le couscous de mil',
+                description: 'Verser le couscous de mil dans un saladier, arroser progressivement avec l\'eau tiède légèrement salée puis laisser gonfler 10 minutes avant d\'égrener délicatement entre les paumes.',
+                instruction: 'Verser le couscous de mil dans un saladier, arroser progressivement avec l\'eau tiède légèrement salée puis laisser gonfler 10 minutes avant d\'égrener délicatement entre les paumes.',
+                duration: 10,
+                durationMinutes: 10,
+                tip: 'Ne noyez jamais le mil : les grains doivent rester souples et bien séparés avant la vapeur.'
+            },
+            {
+                order: 2,
+                stepNumber: 2,
+                title: 'Cuire les grains de mil à la vapeur',
+                description: 'Déposer le mil dans le haut d\'un couscoussier (ou un panier vapeur chemisé d\'étamine) et cuire 15 à 20 minutes jusqu\'à ce que les grains soient tendres et moelleux à cœur.',
+                instruction: 'Déposer le mil dans le haut d\'un couscoussier (ou un panier vapeur chemisé d\'étamine) et cuire 15 à 20 minutes jusqu\'à ce que les grains soient tendres et moelleux à cœur.',
+                duration: 18,
+                durationMinutes: 18,
+                tip: 'Une noisette de beurre fondu incorporée au mil chaud empêche les grains de s\'agglomérer.'
+            },
+            {
+                order: 3,
+                stepNumber: 3,
+                title: 'Refroidir complètement le mil',
+                description: 'Étaler le couscous de mil cuit dans un grand plat et le laisser revenir totalement à température ambiante (environ 15 minutes).',
+                instruction: 'Étaler le couscous de mil cuit dans un grand plat et le laisser revenir totalement à température ambiante (environ 15 minutes).',
+                duration: 15,
+                durationMinutes: 15,
+                tip: 'Étape cruciale : du mil encore chaud ferait trancher et tourner le lait caillé.'
+            },
+            {
+                order: 4,
+                stepNumber: 4,
+                title: 'Préparer la crème de lait caillé parfumée',
+                description: 'Dans un grand bol, fouetter vivement le lait caillé (ou yaourt brassé) avec le lait concentré sucré, le sucre de canne brut, la vanille, la muscade râpée et la fleur d\'oranger.',
+                instruction: 'Dans un grand bol, fouetter vivement le lait caillé (ou yaourt brassé) avec le lait concentré sucré, le sucre de canne brut, la vanille, la muscade râpée et la fleur d\'oranger.',
+                duration: 4,
+                durationMinutes: 4,
+                tip: 'Pour une version Dèguè à boire en verre comme à Abidjan ou Bamako, détendez la base avec 100 ml de lait frais ou de lait fermenté liquide.'
+            },
+            {
+                order: 5,
+                stepNumber: 5,
+                title: 'Assembler et glacer longuement',
+                description: 'Incorporer le couscous de mil refroidi (et, pour la version Thiakry sénégalaise, les raisins secs et la noix de coco) en mélangeant doucement. Placer au réfrigérateur au moins 1 heure et servir très frais décoré de menthe.',
+                instruction: 'Incorporer le couscous de mil refroidi (et, pour la version Thiakry sénégalaise, les raisins secs et la noix de coco) en mélangeant doucement. Placer au réfrigérateur au moins 1 heure et servir très frais décoré de menthe.',
+                duration: 60,
+                durationMinutes: 60,
+                tip: 'Encore meilleur préparé la veille : les grains de mil s\'imprègnent des arômes de vanille et de muscade.'
+            }
         ],
         practicalTips: [
-            'Le couscous DOIT être complètement refroidi avant d\'être mélangé au lait caillé.',
-            'Le thiakry se déguste très froid : préparez-le la veille pour un résultat optimal.',
-            'En l\'absence de couscous de mil, de la semoule de blé fine fonctionne très bien.'
+            'Même recette, deux textures phares : plus fluide en grand verre ou en bouteille pour le « Dèguè » de Côte d\'Ivoire, Mali, Burkina Faso et Bénin ; plus riche et garni de raisins secs, coco ou fruits frais pour le « Thiakry » sénégalais et le « Chakery » gambien.',
+            'Hors d\'Afrique de l\'Ouest, le couscous de mil se trouve en épicerie africaine ou magasin bio ; en dépannage, le couscous de fonio ou une semoule de blé/maïs fine reproduit la texture perlée.',
+            'Pour une version 100 % végétale, remplacez le lait caillé par du yaourt de coco ou de soja fermenté sucré au sucre de canne brut (Panela).'
         ],
-        intro: 'Un nuage de douceur et de fraîcheur — le Thiakry est le dessert le plus élégant du Sénégal, celui que l\'on sert aux invités d\'honneur.',
-        description: 'Le Thiakry est le roi des desserts sénégalais. Ce couscous de mil nappé de lait caillé sucré est un symbole de générosité et de partage, servi frais dans les grandes occasions.',
-        relatedRecipes: ['puff-puff']
+        intro: 'Dèguè d\'Abidjan et Bamako ou Thiakry de Dakar : le grand élixir lacté aux perles de mil cuites à la vapeur, parfumé à la vanille et à la noix de muscade.',
+        description: 'Appelé « Dèguè » en Côte d\'Ivoire, au Mali, au Burkina Faso, en Guinée et au Bénin, « Thiakry » au Sénégal, « Chakery » en Gambie et cousin direct du « Fura da Nono » des Peuls et Haoussas du Nigeria et du Niger, ce mets-boisson millénaire raconte l\'alliance historique du Sahel entre les agriculteurs du mil et les éleveurs peuls maîtres du lait caillé. Servi glacé en verre dans les rues chaudes de Bamako ou d\'Abidjan aux côtés du Bissap et du Gnamakoudji, ou présenté en coupe généreuse lors des grandes fêtes familiales et de la rupture du jeûne, le Dèguè / Thiakry est un monument vivant d\'unité ouest-africaine.',
+        tags: ['sucre', 'vegetarien'],
+        relatedRecipes: ['bissap-sorrel', 'gnamakoudji', 'akpan']
     },
     {
         id: 'malva-pudding',
@@ -5252,7 +5305,7 @@ export const recipes: Recipe[] = [
         origin: "La Réunion / Maurice",
         region: "Océan Indien",
         aliases: ["rougaille morue","rougay mori","morue safranee","rougail piment"],
-        image: "/images/rougail-morue.webp",
+        image: "/images/rougail de  morue.jpg",
         prepTime: 30,
         cookTime: 25,
         servings: 4,
@@ -6713,8 +6766,8 @@ export const recipes: Recipe[] = [
     },
     {
         id: "tchakpalo",
-        title: "Tchakpalo (Boisson au Sorgho Malté)",
-        origin: "Bénin / Togo",
+        title: "Tchakpalo / Bili-Bili / Dolo (Boisson au Sorgho Malté)",
+        origin: "Afrique de l'Ouest & Centrale (Bénin, Togo, Cameroun, Burkina Faso, Côte d'Ivoire)",
         region: "Afrique",
         image: "/images/tchakpalo.jpg",
         prepTime: 30,
@@ -6723,7 +6776,7 @@ export const recipes: Recipe[] = [
         difficulty: "Moyen",
         ingredients: [
             { name: "Grains de sorgho rouge (ou mil malté moulu)", quantity: "500g" },
-            { name: "Sucre de canne complet ou cassonade", quantity: "180g" },
+            { name: "Sucre de canne brut (Panela / Rapadura) ou cassonade", quantity: "180g" },
             { name: "Eau pure", quantity: "3 litres" },
             { name: "Gousses de vanille ou zeste de citron vert (facultatif)", quantity: "1" },
             { name: "Graines de gombo sec ou un peu de mucilage de tige de gombo (optionnel traditionnel pour clarifier)", quantity: "1 pincée" }
@@ -6738,13 +6791,22 @@ export const recipes: Recipe[] = [
         ],
         suggestedAccompaniments: ["Brochettes de bœuf ou porc grillé", "Cacahuètes grillées", "Pâte et sauce pimentée"],
         practicalTips: [
+            "Une seule tradition panafricaine aux mille noms : Tchakpalo (Bénin/Togo), Tchapalo (Côte d'Ivoire), Tchoukoutou (Nord-Bénin/Togo), Bili-Bili (Cameroun & Tchad), Dolo (Burkina Faso & Mali), Pito (Ghana & Nigeria) et cousine de l'Umqombothi d'Afrique du Sud.",
             "Le passage par le caramel brun apporte non seulement cette couleur ambrée profonde typique du tchakpalo, mais aussi une saveur maltée torréfiée irrésistible.",
-            "Pour une version sans alcool 100% familiale et rafraîchissante, conservez au frais dès refroidissement ; pour les amateurs de fermentation douce, laissez reposer une nuit hors du frigo."
+            "Pour une version sans alcool 100% familiale et rafraîchissante, conservez au frais dès refroidissement ; pour les amateurs de fermentation douce traditionnelle (dolo / bili-bili), laissez reposer une nuit hors du frigo."
         ],
-        intro: "L'élixir cuivré d'Afrique de l'Ouest : breuvage ancestral de sorgho rouge germé et caramélisé, mousse onctueuse et arômes maltés.",
-        description: "Le Tchakpalo (également écrit Tchapalo en Côte d'Ivoire et Tchoukoutou dans le Nord-Bénin/Togo sous sa forme traditionnelle) est une boisson millénaire préparée par les maîtresses brasseuses d'Afrique de l'Ouest. Fabriqué à partir de sorgho rouge ou de mil soigneusement germé, séché au soleil puis brassé dans de grands chaudrons en terre ou en fonte, le tchakpalo accompagne les grandes retrouvailles villageoises, les marchés animés de Cotonou, Lomé et Parakou, ainsi que les cérémonies de bienvenue. Dans sa version douce caramélisée sans alcool, c'est un nectar nutritif, riche en minéraux et profondément désaltérant.",
+        intro: "L'élixir cuivré d'Afrique : breuvage ancestral de sorgho rouge germé et caramélisé, connu sous les noms de Tchakpalo, Bili-Bili, Dolo, Pito ou Tchoukoutou.",
+        description: "Le Tchakpalo est la grande boisson céréalière millénaire des maîtresses brasseuses d'Afrique, portant un nom différent à chaque frontière pour un même savoir-faire ancestral autour du sorgho rouge ou du mil malté : « Tchakpalo » au Bénin et au Togo, « Tchapalo » en Côte d'Ivoire, « Tchoukoutou » dans le Nord-Bénin, « Bili-Bili » au Cameroun et au Tchad, « Dolo » au Burkina Faso et au Mali, « Pito » au Ghana et au Nigeria, jusqu'à sa cousine australe « Umqombothi » en Afrique du Sud. Brassé dans de grands canaris en terre ou chaudrons en fonte, cet élixir ambré accompagne les retrouvailles villageoises et cérémonies de bienvenue. Dans sa version douce caramélisée sans alcool, c'est un nectar nutritif, riche en minéraux et profondément désaltérant.",
         tags: ["vegetarien", "vegan", "sucre"],
-        aliases: ["Tchapalo", "Tchoukoutou doux", "Bière douce de sorgho"]
+        aliases: [
+            "Bili-Bili (Cameroun / Tchad)",
+            "Dolo (Burkina Faso / Mali)",
+            "Pito (Ghana / Nigeria)",
+            "Tchoukoutou (Bénin / Togo)",
+            "Tchapalo (Côte d'Ivoire)",
+            "Umqombothi (Afrique du Sud)"
+        ],
+        relatedRecipes: ["bissap-sorrel", "gnamakoudji", "panela-aguapanela"]
     },
     {
         id: "pastels-poisson",
@@ -7431,5 +7493,283 @@ export const recipes: Recipe[] = [
         description: "L'Enyucado est un trésor pâtissier de la côte Caraïbe colombienne, porté dans les rues colorées de Carthagène des Indes et de Barranquilla sur les plateaux des « palenqueras » (les femmes de San Basilio de Palenque, premier village libre fondé par des Africains marrons en Amérique). Confectionné à partir de manioc râpé (yuca), de lait et pulpe de coco, de fromage costeño et de graines d'anis, ce gâteau dense, parfumé et naturellement sans gluten incarne le génie sucré-salé afro-caribéen.",
         tags: ["sucre", "vegetarien"],
         aliases: ["Torta de Yuca costeña", "Gâteau de manioc caribéen"]
+    },
+    {
+        id: "bissap-sorrel",
+        title: "Bissap / Sorrel / Foléré (Élixir d'Hibiscus)",
+        origin: "Afrique & Caraïbes (Sénégal, Cameroun, Nigeria, Égypte, Jamaïque)",
+        region: "Afrique",
+        image: "/images/sorrel.webp",
+        prepTime: 15,
+        cookTime: 25,
+        servings: 8,
+        difficulty: "Facile",
+        ingredients: [
+            { name: "Calices séchés d'hibiscus rouge (Fleurs de Bissap / Flor de Jamaica / Sorrel)", quantity: "120g" },
+            { name: "Eau filtrée pure", quantity: "2 litres" },
+            { name: "Sucre de canne brut (Panela / Rapadura) ou sucre roux, ajusté au goût", quantity: "140g à 180g" },
+            { name: "Feuilles de menthe fraîche (signature ouest-africaine)", quantity: "1 beau bouquet" },
+            { name: "Gingembre frais râpé ou en fines tranches", quantity: "4cm" },
+            { name: "Jus de citron vert frais (ou jus d'ananas naturel pour la variante Zobo / Côte d'Ivoire)", quantity: "1 citron vert (ou 250ml jus d'ananas)" },
+            { name: "Gousse de vanille ou sucre vanillé (option Dakar / Abidjan)", quantity: "1 gousse" },
+            { name: "Clous de girofle, bâton de cannelle et baies de piment de la Jamaïque (option caribéenne Sorrel / Zobo)", quantity: "4 clous + 1 bâton + 4 baies" }
+        ],
+        utensils: ["Grande casserole en inox ou émail (éviter l'aluminium nu)", "Passoire fine ou étamine", "Grande carafe en verre"],
+        steps: [
+            {
+                order: 1,
+                stepNumber: 1,
+                title: "Rincer rapidement les fleurs d'hibiscus",
+                description: "Déposer les calices séchés d'hibiscus dans une passoire et les rincer brièvement à l'eau froide pour retirer la poussière naturelle du séchage au soleil.",
+                instruction: "Déposer les calices séchés d'hibiscus dans une passoire et les rincer brièvement à l'eau froide pour retirer la poussière naturelle du séchage au soleil.",
+                duration: 2,
+                durationMinutes: 2,
+                tip: "Ne les laissez pas tremper pendant le rinçage afin de ne pas perdre leurs précieux pigments rouge rubis."
+            },
+            {
+                order: 2,
+                stepNumber: 2,
+                title: "Infuser l'hibiscus et le gingembre",
+                description: "Porter les 2 litres d'eau à frémissement avec le gingembre en tranches (et, pour la version caribéenne Sorrel ou nigériane Zobo, le bâton de cannelle, les clous de girofle et le bois d'Inde). Ajouter les fleurs d'hibiscus, laisser frémir doucement 10 minutes puis couper le feu.",
+                instruction: "Porter les 2 litres d'eau à frémissement avec le gingembre en tranches (et, pour la version caribéenne Sorrel ou nigériane Zobo, le bâton de cannelle, les clous de girofle et le bois d'Inde). Ajouter les fleurs d'hibiscus, laisser frémir doucement 10 minutes puis couper le feu.",
+                duration: 10,
+                durationMinutes: 10,
+                tip: "Évitez une ébullition trop longue et violente : une infusion douce préserve la vitamine C, les antioxydants et évite toute astringence amère."
+            },
+            {
+                order: 3,
+                stepNumber: 3,
+                title: "Parfumer hors du feu à la menthe et vanille",
+                description: "Ajouter hors du feu le bouquet de menthe fraîche légèrement froissée et la gousse de vanille fendue. Couvrir la casserole et laisser infuser encore 20 à 30 minutes pour libérer toute la richesse florale.",
+                instruction: "Ajouter hors du feu le bouquet de menthe fraîche légèrement froissée et la gousse de vanille fendue. Couvrir la casserole et laisser infuser encore 20 à 30 minutes pour libérer toute la richesse florale.",
+                duration: 25,
+                durationMinutes: 25,
+                tip: "Pour une version ultra-parfumée façon Sorrel de Noël en Jamaïque, laissez macérer toute une nuit au frais avant de filtrer."
+            },
+            {
+                order: 4,
+                stepNumber: 4,
+                title: "Filtrer et sucrer au sucre de canne brut",
+                description: "Filtrer l'infusion rubis à travers une passoire fine ou une étamine en pressant bien les fleurs. Tant que le jus est encore tiède, dissoudre le sucre de canne brut (Panela ou cassonade) en goûtant pour équilibrer l'acidité naturelle de l'hibiscus.",
+                instruction: "Filtrer l'infusion rubis à travers une passoire fine ou une étamine en pressant bien les fleurs. Tant que le jus est encore tiède, dissoudre le sucre de canne brut (Panela ou cassonade) en goûtant pour équilibrer l'acidité naturelle de l'hibiscus.",
+                duration: 5,
+                durationMinutes: 5,
+                tip: "Les fleurs infusées ne se jettent pas : hachées et revenues avec oignon et épices, elles font une excellente garniture végétale façon tacos ou confiture !"
+            },
+            {
+                order: 5,
+                stepNumber: 5,
+                title: "Ajouter le citron vert et servir glacé",
+                description: "Une fois le bissap refroidi, incorporer le jus de citron vert (ou le jus d'ananas frais) et placer au réfrigérateur au moins 2 heures. Servir sur de gros glaçons avec un quartier de citron vert.",
+                instruction: "Une fois le bissap refroidi, incorporer le jus de citron vert (ou le jus d'ananas frais) et placer au réfrigérateur au moins 2 heures. Servir sur de gros glaçons avec un quartier de citron vert.",
+                duration: 120,
+                durationMinutes: 120,
+                tip: "Le jus de citron vert réveille instantanément la brillance pourpre de l'hibiscus et rehausse sa fraîcheur."
+            }
+        ],
+        suggestedAccompaniments: ["Pastels au poisson ou Accras de morue", "Alloco et brochettes Suya", "Mofogasy ou Chin-Chin"],
+        practicalTips: [
+            "Même fleur, dix noms à travers le monde : demandez « Bissap » en épicerie ouest-africaine, « Foléré » au Cameroun, « Zobo » au Nigeria, « Sobolo » au Ghana, « Karkadé » en épicerie orientale/égyptienne, « Sorrel » en boutique caribéenne, « Groseille-pays » aux Antilles ou « Flor de Jamaica » en épicerie latino-américaine !",
+            "Pour la variante caribéenne (Jamaïque / Trinité), privilégiez gingembre + clou de girofle + cannelle + bois d'Inde ; pour la variante Dakar / Abidjan, privilégiez menthe fraîche + vanille + jus d'ananas.",
+            "En sucrant à la Panela (sucre de canne brut non raffiné), vous ajoutez des minéraux naturels et une profondeur caramélisée irrésistible."
+        ],
+        intro: "Le grand rubis liquide qui unit l'Afrique aux Caraïbes et à l'Amérique latine : Bissap, Foléré, Zobo, Sobolo, Karkadé, Sorrel et Agua de Jamaica en un même héritage.",
+        description: "Originaire d'Afrique de l'Ouest et de la vallée du Nil où les pharaons buvaient déjà le « Karkadé », l'oseille de Guinée (Hibiscus sabdariffa) est la reine absolue des boissons du monde noir et de sa diaspora. Appelée « Bissap » au Sénégal et en Côte d'Ivoire, « Dabileni » au Mali, « Wonjo » en Gambie, « Foléré » au Cameroun et au Tchad, « Zobo » au Nigeria et « Sobolo » au Ghana, la fleur rouge a traversé l'Atlantique dans les poches et la mémoire des Africains déportés pour devenir l'indispensable « Sorrel Drink » de Noël en Jamaïque et à Trinité, le sirop de « Groseille-pays » en Guadeloupe, Martinique et Haïti, et l'emblématique « Agua de Jamaica » au Mexique et en Colombie. Riche en antioxydants et désaltérante, chaque gorgée relie quatre continents.",
+        tags: ["sucre", "vegetarien", "vegan"],
+        aliases: [
+            "Sorrel (Jamaïque & Caraïbes)",
+            "Foléré (Cameroun / Tchad)",
+            "Zobo (Nigeria)",
+            "Sobolo (Ghana)",
+            "Karkadé (Égypte / Soudan)",
+            "Agua de Jamaica (Mexique / Colombie)",
+            "Groseille-pays (Antilles / Haïti)",
+            "Dabileni (Mali)",
+            "Wonjo (Gambie)"
+        ],
+        relatedRecipes: ["gnamakoudji", "thiakry", "panela-aguapanela"]
+    },
+    {
+        id: "gnamakoudji",
+        title: "Gnamakoudji / Tangawisi / Ginger Beer (Jus de Gingembre)",
+        origin: "Afrique & Caraïbes (Côte d'Ivoire, Mali, Sénégal, RDC, Jamaïque)",
+        region: "Afrique",
+        image: "/images/gnamakoudji.webp",
+        prepTime: 25,
+        cookTime: 0,
+        servings: 8,
+        difficulty: "Facile",
+        ingredients: [
+            { name: "Racines de gingembre frais bien fermes et juteuses", quantity: "300g" },
+            { name: "Eau filtrée bien fraîche", quantity: "1.8 litre" },
+            { name: "Jus de citrons verts frais (et 1 zeste bio non traité)", quantity: "4 citrons verts" },
+            { name: "Jus d'ananas frais (ou 200g d'ananas bien mûr mixé — secret d'Abidjan et Kinshasa)", quantity: "300ml" },
+            { name: "Sucre de canne brut (Panela / Rapadura) ou miel naturel", quantity: "130g à 160g" },
+            { name: "Feuilles de menthe fraîche", quantity: "1/2 bouquet" },
+            { name: "Sucre vanillé ou extrait de vanille (facultatif)", quantity: "1 c.à.c" },
+            { name: "Clous de girofle ou 1 pointe de poivre noir (option Ginger Beer jamaïcaine)", quantity: "2 clous (facultatif)" }
+        ],
+        utensils: ["Mixeur puissant (blender)", "Tamis très fin et étamine / sac à lait végétal", "Grande carafe en verre"],
+        steps: [
+            {
+                order: 1,
+                stepNumber: 1,
+                title: "Nettoyer et découper le gingembre",
+                description: "Brosser soigneusement les racines de gingembre sous l'eau fraîche. Les peler légèrement à la petite cuillère (inutile d'enlever toute la peau si le gingembre est bio) puis les couper en rondelles fines.",
+                instruction: "Brosser soigneusement les racines de gingembre sous l'eau fraîche. Les peler légèrement à la petite cuillère (inutile d'enlever toute la peau si le gingembre est bio) puis les couper en rondelles fines.",
+                duration: 8,
+                durationMinutes: 8,
+                tip: "Plus les rondelles sont fines, plus le mixeur extrait facilement le jus ardent sans chauffer."
+            },
+            {
+                order: 2,
+                stepNumber: 2,
+                title: "Mixer le gingembre à froid",
+                description: "Placer le gingembre dans le blender avec 500 ml d'eau froide (et l'ananas frais en morceaux si vous utilisez le fruit entier). Mixer à pleine puissance pendant 1 à 2 minutes jusqu'à obtenir une purée fine et fibreuse.",
+                instruction: "Placer le gingembre dans le blender avec 500 ml d'eau froide (et l'ananas frais en morceaux si vous utilisez le fruit entier). Mixer à pleine puissance pendant 1 à 2 minutes jusqu'à obtenir une purée fine et fibreuse.",
+                duration: 3,
+                durationMinutes: 3,
+                tip: "Le mixage à froid préserve toute la fraîcheur piquante du gingérol, contrairement au gingembre bouilli qui devient plus doux."
+            },
+            {
+                order: 3,
+                stepNumber: 3,
+                title: "Laisser macérer pour concentrer l'arôme",
+                description: "Verser la purée de gingembre dans un grand récipient avec le reste de l'eau froide (1,3 L) et les feuilles de menthe froissées. Laisser macérer 30 minutes à température ambiante (ou 2 heures au frais pour une force maximale).",
+                instruction: "Verser la purée de gingembre dans un grand récipient avec le reste de l'eau froide (1,3 L) et les feuilles de menthe froissées. Laisser macérer 30 minutes à température ambiante (ou 2 heures au frais pour une force maximale).",
+                duration: 30,
+                durationMinutes: 30,
+                tip: "Ajustez la durée de macération selon votre amour du piquant : 20 minutes pour un jus doux, 2 heures pour un vrai Gnamakoudji d'Abidjan !"
+            },
+            {
+                order: 4,
+                stepNumber: 4,
+                title: "Filtrer finement et presser la pulpe",
+                description: "Passer le mélange à travers un tamis fin puis une étamine propre (ou un sac à lait végétal) en pressant fermement la pulpe avec les mains pour extraire jusqu'à la dernière goutte dorée.",
+                instruction: "Passer le mélange à travers un tamis fin puis une étamine propre (ou un sac à lait végétal) en pressant fermement la pulpe avec les mains pour extraire jusqu'à la dernière goutte dorée.",
+                duration: 6,
+                durationMinutes: 6,
+                tip: "Zéro gaspillage : congelez la pulpe de gingembre pressée en petits glaçons pour parfumer vos marinades (Poulet Yassa, Kédjénou) ou infusions chaudes."
+            },
+            {
+                order: 5,
+                stepNumber: 5,
+                title: "Assembler agrumes, ananas et sucre brut",
+                description: "Incorporer le jus des citrons verts, le jus d'ananas, la vanille et le sucre de canne brut (Panela ou miel). Remuer jusqu'à dissolution complète et mettre en bouteille bien fraîche.",
+                instruction: "Incorporer le jus des citrons verts, le jus d'ananas, la vanille et le sucre de canne brut (Panela ou miel). Remuer jusqu'à dissolution complète et mettre en bouteille bien fraîche.",
+                duration: 5,
+                durationMinutes: 5,
+                tip: "Pensez à secouer doucement la bouteille avant de servir : l'amidon blanc naturel du gingembre se dépose toujours au fond, preuve d'un jus 100 % artisanal !"
+            }
+        ],
+        suggestedAccompaniments: ["Garba ou Attiéké poisson braisé", "Alloco croustillant", "Brochettes Suya ou Grillades Braai"],
+        practicalTips: [
+            "Le gingembre frais est l'un des ingrédients les plus accessibles au monde : vous pouvez réussir un Gnamakoudji / Tangawisi authentique sur n'importe quel continent sans aucun ingrédient introuvable !",
+            "Pour transformer votre Gnamakoudji en véritable « Jamaican Ginger Beer » pétillante, ajoutez un peu d'eau pétillante au service ou laissez fermenter 24–48h avec 1 pincée de levure et de sucre de canne brut.",
+            "Si le jus vous semble trop corsé pour les enfants, allongez simplement avec davantage de jus d'ananas frais ou d'eau fraîche."
+        ],
+        intro: "Le coup de fouet doré qui traverse les continents : Gnamakoudji d'Abidjan, Tangawisi de Kinshasa, Djin-djin de Douala et Ginger Beer de Kingston.",
+        description: "« Gnamakoudji » en Côte d'Ivoire, au Mali, au Burkina Faso et au Sénégal (littéralement « eau de gingembre / eau piquante » en dioula et bambara), « Tangawisi » en RD Congo et au Congo-Brazzaville, « Tangawizi » en Afrique de l'Est swahilie, « Djin-djin » au Cameroun, au Togo et au Bénin, jusqu'à la célèbre « Ginger Beer » jamaïcaine et au « Gemmerbier » sud-africain : ce nectar ardent de gingembre frais incarne la vitalité des tropiques. Vendu glacé dans les maquis, les marchés et lors des fêtes familiales, ce tonique naturel digestif et stimulant marie la fougue du gingembre à la douceur solaire de l'ananas, du citron vert et de la menthe.",
+        tags: ["sucre", "vegetarien", "vegan"],
+        aliases: [
+            "Gnamankoudji (Côte d'Ivoire / Mali / Sénégal)",
+            "Tangawisi (RD Congo / Congo)",
+            "Tangawizi (Afrique de l'Est)",
+            "Djin-djin / Djindja (Cameroun / Togo / Bénin)",
+            "Ginger Beer (Jamaïque & Caraïbes)",
+            "Gemmerbier (Afrique du Sud)"
+        ],
+        relatedRecipes: ["bissap-sorrel", "thiakry", "panela-aguapanela"]
+    },
+    {
+        id: "panela-aguapanela",
+        title: "Panela / Rapadura & Aguapanela (Or Brut de la Canne à Sucre)",
+        origin: "Colombie, Brésil, Afrique & Océan Indien (Valorisation de la Canne à Sucre)",
+        region: "Amérique du Sud",
+        image: "/images/panela.jpg",
+        prepTime: 15,
+        cookTime: 60,
+        servings: 8,
+        difficulty: "Moyen",
+        ingredients: [
+            { name: "Option A (Fabrication de la Panela brute) : Jus de canne à sucre frais pur (Vesou / Guarapo)", quantity: "2 litres (donne env. 250g de panela)" },
+            { name: "Option B (Boisson Aguapanela directe) : Panela / Rapadura en bloc ou râpée (ou Sucre Galabé / Jaggery / Muscovado)", quantity: "200g" },
+            { name: "Eau filtrée pure (pour l'Aguapanela con Limón)", quantity: "1.5 litre" },
+            { name: "Citrons verts frais bien juteux (pour l'Aguapanela glacée ou chaude)", quantity: "3 citrons verts" },
+            { name: "Bâton de cannelle et 2 clous de girofle (option chaude andine ou sirop épicé)", quantity: "1 bâton + 2 clous" },
+            { name: "Tranche de gingembre frais (option tonique afro-caribéenne)", quantity: "2cm (facultatif)" }
+        ],
+        utensils: ["Grande casserole large à fond épais (ou bassine en cuivre/inox)", "Écumoire fine", "Spatule en bois robuste", "Moules rectangulaires ou carafe en verre"],
+        steps: [
+            {
+                order: 1,
+                stepNumber: 1,
+                title: "Filtrer et porter le jus de canne frais à frémissement (Fabrication Panela)",
+                description: "Si vous transformez du jus de canne fraîchement pressé (vesou / guarapo), passez-le dans une étamine fine puis versez-le dans une grande casserole large. Portez doucement à ébullition à feu moyen.",
+                instruction: "Si vous transformez du jus de canne fraîchement pressé (vesou / guarapo), passez-le dans une étamine fine puis versez-le dans une grande casserole large. Portez doucement à ébullition à feu moyen.",
+                duration: 10,
+                durationMinutes: 10,
+                tip: "Si vous partez déjà d'un pain de Panela, Rapadura ou Sucre Galabé du commerce, passez directement à l'étape 4 pour préparer l'Aguapanela con Limón !"
+            },
+            {
+                order: 2,
+                stepNumber: 2,
+                title: "Écumer et réduire en miel de canne (Miel de caña)",
+                description: "Retirez patiemment la mousse verdâtre (cachaza) à l'écumoire dès qu'elle remonte pour clarifier le jus naturellement. Laissez évaporer à découvert 35 à 40 minutes jusqu'à obtenir un sirop ambré épais et brillant (le fameux miel de canne ou sirop la cuite).",
+                instruction: "Retirez patiemment la mousse verdâtre (cachaza) à l'écumoire dès qu'elle remonte pour clarifier le jus naturellement. Laissez évaporer à découvert 35 à 40 minutes jusqu'à obtenir un sirop ambré épais et brillant (le fameux miel de canne ou sirop la cuite).",
+                duration: 38,
+                durationMinutes: 38,
+                tip: "Contrairement au sucre blanc industriel raffiné, cette évaporation douce conserve 100 % de la mélasse, du fer, du calcium, du magnésium, du potassium et des antioxydants."
+            },
+            {
+                order: 3,
+                stepNumber: 3,
+                title: "Battre au point de cristallisation et mouler la Panela",
+                description: "Poursuivez la réduction 10 minutes à feu doux en remuant sans cesse jusqu'au stade où une goutte plongée dans l'eau froide forme une bille souple (env. 122–125°C). Retirez du feu, battez vigoureusement 3 minutes à la spatule en bois pour aérer la pâte dorée puis tassez dans un moule huilé — ou continuez de remuer jusqu'à obtenir une poudre cristallisée dorée (panela granulée).",
+                instruction: "Poursuivez la réduction 10 minutes à feu doux en remuant sans cesse jusqu'au stade où une goutte plongée dans l'eau froide forme une bille souple (env. 122–125°C). Retirez du feu, battez vigoureusement 3 minutes à la spatule en bois pour aérer la pâte dorée puis tassez dans un moule huilé — ou continuez de remuer jusqu'à obtenir une poudre cristallisée dorée (panela granulée).",
+                duration: 15,
+                durationMinutes: 15,
+                tip: "Démoulez dès que le pain de panela est tiède et ferme : il se conserve des mois à l'abri de l'humidité et remplace le sucre blanc dans toutes vos boissons et pâtisseries !"
+            },
+            {
+                order: 4,
+                stepNumber: 4,
+                title: "Préparer l'Aguapanela (Infusion dorée de Panela)",
+                description: "Concassez ou râpez 200 g de Panela (ou Rapadura / Galabé / Jaggery). Faites chauffer 1,5 L d'eau avec la panela, le bâton de cannelle et les clous de girofle (et le gingembre si désiré) pendant 8 minutes jusqu'à dissolution complète en un nectar ambré parfumé.",
+                instruction: "Concassez ou râpez 200 g de Panela (ou Rapadura / Galabé / Jaggery). Faites chauffer 1,5 L d'eau avec la panela, le bâton de cannelle et les clous de girofle (et le gingembre si désiré) pendant 8 minutes jusqu'à dissolution complète en un nectar ambré parfumé.",
+                duration: 8,
+                durationMinutes: 8,
+                tip: "Dans les Andes colombiennes, l'Aguapanela se boit fumante avec un morceau de fromage frais (queso campesino) fondu dans la tasse !"
+            },
+            {
+                order: 5,
+                stepNumber: 5,
+                title: "Réveiller au citron vert et servir glacé (Papelón con Limón)",
+                description: "Laissez refroidir le nectar de panela, filtrez les épices puis pressez généreusement le jus des 3 citrons verts frais. Servez dans de grands verres remplis de glaçons avec des rondelles de citron vert.",
+                instruction: "Laissez refroidir le nectar de panela, filtrez les épices puis pressez généreusement le jus des 3 citrons verts frais. Servez dans de grands verres remplis de glaçons avec des rondelles de citron vert.",
+                duration: 5,
+                durationMinutes: 5,
+                tip: "Idéal comme boisson isotonique 100 % naturelle après l'effort ou sous forte chaleur — et base parfaite pour sucrer sainement votre Bissap, votre Gnamakoudji ou votre Dèguè !"
+            }
+        ],
+        suggestedAccompaniments: ["Enyucado ou Arepa au fromage", "Beignets Puff-Puff ou Mofogasy", "Base sucrante naturelle pour Bissap, Gnamakoudji et Tchakpalo"],
+        practicalTips: [
+            "Valorisation majeure en Afrique : l'Afrique cultive abondamment la canne à sucre (Côte d'Ivoire, Sénégal, Cameroun, Bénin, Nigeria, Kenya, Ouganda, Madagascar, La Réunion), mais elle est trop souvent mâchée brute ou vendue à bas prix aux sucreries raffinant un sucre blanc appauvri. Transformer localement le jus de canne en Panela / Rapadura / Galabé / Sukari Nguru crée une filière artisanale africaine à forte valeur ajoutée, nutritive et souveraine !",
+            "Même or brut de canne, plusieurs noms selon les continents : « Panela » en Colombie et Équateur, « Rapadura » au Brésil et au Cap-Vert, « Sucre Galabé » à La Réunion, « Sukari Nguru / Jaggery » en Afrique de l'Est (Kenya, Tanzanie, Ouganda) et Océan Indien, « Papelón » au Venezuela, « Piloncillo » au Mexique et « Chancaca » au Pérou.",
+            "Si vous n'avez pas de pain de Panela sous la main, le sucre complet non raffiné (Rapadura bio ou Muscovado foncé) est rigoureusement le même produit sous forme granulée."
+        ],
+        intro: "L'or brut non raffiné de la canne à sucre : de la Panela colombienne et Rapadura brésilienne au Sucre Galabé réunionnais et au Sukari Nguru d'Afrique de l'Est.",
+        description: "La Panela (appelée « Rapadura » au Brésil et au Cap-Vert, « Sucre Galabé » à La Réunion, « Sukari Nguru / Jaggery » en Afrique de l'Est, « Papelón » au Venezuela, « Piloncillo » au Mexique et « Chancaca » au Pérou) est du pur jus de canne à sucre lentement évaporé sans raffinage, sans blanchiment chimique et sans centrifugation. Si la canne à sucre fut tragiquement au cœur de l'économie esclavagiste transatlantique, les artisans afro-descendants d'Amérique latine et des îles ont su détourner cette plante pour créer un aliment populaire complet, riche en fer, calcium, potassium et magnésium. En Afrique, où la canne pousse généreusement des vallées du Sénégal et de Côte d'Ivoire jusqu'au Cameroun, au Kenya et à Madagascar, développer la transformation artisanale en panela représente un formidable levier d'autonomie agricole, économique et de santé publique face au sucre blanc raffiné — à déguster en bloc, en poudre dans le Bissap et le Dèguè, ou infusée en délicieuse « Aguapanela con Limón ».",
+        tags: ["sucre", "vegetarien", "vegan"],
+        aliases: [
+            "Rapadura (Brésil / Cap-Vert)",
+            "Sucre Galabé (La Réunion)",
+            "Sukari Nguru / Jaggery (Afrique de l'Est)",
+            "Aguapanela con Limón (Colombie)",
+            "Papelón con Limón (Venezuela)",
+            "Piloncillo (Mexique)",
+            "Chancaca (Pérou / Chili)"
+        ],
+        relatedRecipes: ["bissap-sorrel", "gnamakoudji", "tchakpalo", "enyucado"]
     }
 ];

@@ -31,6 +31,7 @@ export function HomePage() {
     const desserts = useMemo(() => getRecipesByCategoryFrom(localizedRecipes, 'desserts'), [localizedRecipes]);
     const diaspora = useMemo(() => getRecipesByCategoryFrom(localizedRecipes, 'diaspora'), [localizedRecipes]);
     const grillades = useMemo(() => getRecipesByCategoryFrom(localizedRecipes, 'grillades'), [localizedRecipes]);
+    const drinks = useMemo(() => getRecipesByCategoryFrom(localizedRecipes, 'boissons'), [localizedRecipes]);
 
     // Live search results
     const searchResults = searchQuery.trim().length >= 2
@@ -359,6 +360,13 @@ export function HomePage() {
                     subtitle={t('home.collections.grillades_sub')}
                     recipes={grillades}
                     viewAllLink="/recipes?category=grillades"
+                />
+
+                <ThematicCarousel
+                    title={t('home.collections.drinks')}
+                    subtitle={t('home.collections.drinks_sub')}
+                    recipes={drinks}
+                    viewAllLink="/recipes?category=boissons"
                 />
 
                 <ThematicCarousel

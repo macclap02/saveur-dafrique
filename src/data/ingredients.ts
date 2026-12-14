@@ -234,5 +234,23 @@ export const ingredientsGlossary: IngredientInfo[] = [
         description: 'Grains de maïs jaune concassés typiques du Minas Gerais brésilien, cuits longuement en ragoût crémeux. Équivalent accessible ailleurs : polenta gros grain ou grits américains.',
         alternativeNames: ['Quirera de milho', 'Xerém', 'Polenta gros grain (équivalent)'],
         commonIn: ['Amérique du Sud']
+    },
+    {
+        name: 'Panela (Rapadura / Sucre Galabé)',
+        description: 'Jus de canne à sucre pur évaporé artisanalement sans raffinage ni blanchiment, conservant toute sa mélasse, son fer, son calcium et son magnésium. En Afrique, où la canne abonde (Côte d\'Ivoire, Cameroun, Sénégal, Kenya, Madagascar, La Réunion), sa transformation locale en panela / rapadura / sukari nguru représente un enjeu majeur de valorisation agricole, économique et nutritionnelle face au sucre blanc raffiné.',
+        alternativeNames: ['Rapadura (Brésil / Cap-Vert)', 'Sucre Galabé (La Réunion)', 'Sukari Nguru / Jaggery (Afrique de l\'Est)', 'Piloncillo (Mexique)', 'Papelón (Venezuela)', 'Chancaca (Pérou)'],
+        commonIn: ['Afrique', 'Océan Indien', 'Amérique du Sud', 'Caraïbes']
+    },
+    {
+        name: 'Fleurs d\'Hibiscus (Bissap / Sorrel)',
+        description: 'Calices rouges séchés d\'oseille de Guinée (Hibiscus sabdariffa), originaire d\'Afrique de l\'Ouest et de la vallée du Nil. Base du rubis liquide partagé entre l\'Afrique, les Caraïbes et l\'Amérique latine, riche en vitamine C et antioxydants.',
+        alternativeNames: ['Bissap (Sénégal / Côte d\'Ivoire)', 'Foléré (Cameroun)', 'Zobo (Nigeria)', 'Sobolo (Ghana)', 'Karkadé (Égypte / Soudan)', 'Sorrel (Jamaïque & Caraïbes)', 'Groseille-pays (Antilles)', 'Flor de Jamaica (Amérique latine)', 'Dabileni (Mali)'],
+        commonIn: ['Afrique', 'Caraïbes', 'Amérique du Sud']
+    },
+    {
+        name: 'Gingembre frais (Gnamakoudji / Tangawisi)',
+        description: 'Rhizome aromatique et piquant incontournable des boissons toniques et marinades afro-caribéennes. Mixé à froid avec citron vert, ananas et menthe, il donne le célèbre Gnamakoudji, Tangawisi ou Ginger Beer.',
+        alternativeNames: ['Gnamakoudji (Côte d\'Ivoire / Mali)', 'Tangawisi (RDC / Congo)', 'Tangawizi (Afrique de l\'Est)', 'Djin-djin (Cameroun / Togo / Bénin)', 'Ginger Beer (Jamaïque)'],
+        commonIn: ['Afrique', 'Caraïbes', 'Océan Indien', 'Global']
     }
 ];

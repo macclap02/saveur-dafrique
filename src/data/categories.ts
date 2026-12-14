@@ -9,6 +9,15 @@ export interface CategoryDef {
     filter: (recipe: Recipe) => boolean;
 }
 
+export const DRINK_RECIPE_IDS = [
+    'bissap-sorrel',
+    'gnamakoudji',
+    'thiakry',
+    'tchakpalo',
+    'akpan',
+    'panela-aguapanela',
+];
+
 export const DESSERT_RECIPE_IDS = [
     'puff-puff',
     'chin-chin',
@@ -29,6 +38,8 @@ export const DESSERT_RECIPE_IDS = [
     'mofogasy',
     'blue-drawers-duckunoo',
     'enyucado',
+    'bissap-sorrel',
+    'gnamakoudji',
 ];
 
 export const BBQ_RECIPE_IDS = [
@@ -67,6 +78,9 @@ export const STREET_FOOD_RECIPE_IDS = [
     'mofogasy',
     'blue-drawers-duckunoo',
     'enyucado',
+    'bissap-sorrel',
+    'gnamakoudji',
+    'thiakry',
 ];
 
 export const CLASSIC_RECIPE_IDS = [
@@ -139,6 +153,13 @@ export const CATEGORIES: CategoryDef[] = [
         subtitle: "L'influence et l'héritage culinaire africain à travers les continents",
         badge: '🌍',
         filter: (r) => r.region !== 'Afrique' && !DESSERT_RECIPE_IDS.includes(r.id),
+    },
+    {
+        id: 'boissons',
+        title: 'Boissons & Élixirs',
+        subtitle: 'Bissap, Gnamakoudji, Dèguè, Tchakpalo, Panela : nos boissons entre continents',
+        badge: '🍹',
+        filter: (r) => DRINK_RECIPE_IDS.includes(r.id),
     },
     {
         id: 'desserts',

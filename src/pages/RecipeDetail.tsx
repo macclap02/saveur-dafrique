@@ -530,10 +530,10 @@ export function RecipeDetail() {
                             <span>{t('recipe.aliases_title')}</span>
                         </div>
                         <div className="flex flex-wrap gap-1.5">
-                            {recipe.aliases.slice(0, 6).map((alias, i) => (
+                            {recipe.aliases.map((alias, i) => (
                                 <span
                                     key={i}
-                                    className="text-xs font-medium text-orange-950 bg-white/90 border border-orange-200/60 px-2.5 py-1 rounded-full capitalize shadow-xs"
+                                    className="text-xs font-medium text-orange-950 bg-white/90 border border-orange-200/60 px-2.5 py-1 rounded-full shadow-xs break-words"
                                 >
                                     {alias}
                                 </span>

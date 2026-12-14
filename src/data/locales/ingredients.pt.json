@@ -587,5 +587,63 @@
     "commonIn": [
       "América do Sul"
     ]
+  },
+  {
+    "name": "Panela (Rapadura / Sucre Galabé)",
+    "displayName": "Panela / Rapadura / Açúcar Galabé (Cana Integral)",
+    "description": "Puro caldo de cana-de-açúcar evaporado artesanalmente sem refino nem branqueamento, preservando ferro, cálcio, magnésio e melaço. Na África — onde a cana abunda da Costa do Marfim e Camarões ao Quênia, Madagascar e Reunião — a transformação local em panela / rapadura / sukari nguru representa uma enorme valorização agrícola, econômica e nutricional frente ao açúcar branco refinado.",
+    "alternativeNames": [
+      "Rapadura (Brasil / Cabo Verde)",
+      "Sucre Galabé (Reunião)",
+      "Sukari Nguru / Jaggery (África Oriental)",
+      "Piloncillo (México)",
+      "Papelón (Venezuela)",
+      "Chancaca (Peru)"
+    ],
+    "commonIn": [
+      "África",
+      "Oceano Índico",
+      "América do Sul",
+      "Caribe"
+    ]
+  },
+  {
+    "name": "Fleurs d'Hibiscus (Bissap / Sorrel)",
+    "displayName": "Flores de Hibisco (Bissap / Sorrel / Vinagreira)",
+    "description": "Cálices vermelhos secos de Hibiscus sabdariffa, nativo da África Ocidental e do Vale do Nilo. Base rica em vitamina C e antioxidantes do rubi líquido que une África, Caribe e América Latina.",
+    "alternativeNames": [
+      "Bissap (Senegal / Costa do Marfim)",
+      "Foléré (Camarões)",
+      "Zobo (Nigéria)",
+      "Sobolo (Gana)",
+      "Karkadé (Egito / Sudão)",
+      "Sorrel (Jamaica & Caribe)",
+      "Groseille-pays (Antilhas)",
+      "Flor de Jamaica (América Latina)",
+      "Vinagreira (Brasil)"
+    ],
+    "commonIn": [
+      "África",
+      "Caribe",
+      "América do Sul"
+    ]
+  },
+  {
+    "name": "Gingembre frais (Gnamakoudji / Tangawisi)",
+    "displayName": "Gengibre Fresco (Gnamakoudji / Tangawisi)",
+    "description": "Rizoma aromático e picante essencial nas bebidas tônicas e marinadas afro-caribenhas. Batido a frio com limão, abacaxi e hortelã, cria os célebres Gnamakoudji, Tangawisi e Ginger Beer.",
+    "alternativeNames": [
+      "Gnamakoudji (Costa do Marfim / Mali)",
+      "Tangawisi (RD Congo / Congo)",
+      "Tangawizi (África Oriental)",
+      "Djin-djin (Camarões / Togo / Benim)",
+      "Ginger Beer (Jamaica)"
+    ],
+    "commonIn": [
+      "África",
+      "Caribe",
+      "Oceano Índico",
+      "Global"
+    ]
   }
 ]
