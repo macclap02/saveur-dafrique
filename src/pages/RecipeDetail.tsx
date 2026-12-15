@@ -3,10 +3,10 @@ import { useParams, Link, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useLocalizedRecipe } from '../lib/localizedData';
 import {
-    ArrowLeft, Clock, Users, ChefHat, CheckCircle2, Circle, Play, X,
+    ArrowLeft, Clock, Users, ChefHat, CheckCircle2, Play, X,
     ChevronRight, Sparkles, Globe, Heart, Share2, Send, Trash2, Check,
     ShoppingCart, Bookmark, FolderPlus, BookOpen, ChevronDown, PauseCircle,
-    Leaf, ArrowLeftRight, Store, Lightbulb
+    Leaf, ArrowLeftRight, Store, Lightbulb, CheckSquare, Square
 } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -48,7 +48,7 @@ export function RecipeDetail() {
     const [searchParams, setSearchParams] = useSearchParams();
     const recipe = useLocalizedRecipe(id);
     const { user, isAuthenticated, effectiveFavorites, toggleFavorite, markRecipeAsCooked, isRecipeCooked } = useAuth();
-    const [checkedIngredients, setCheckedIngredients] = useState<Set<string>>(new Set());
+    const [selectedIngredients, setSelectedIngredients] = useState<Set<string>>(new Set());
 
     // Collapsible historical anecdote
     const [showHistory, setShowHistory] = useState(false);
@@ -100,9 +100,18 @@ export function RecipeDetail() {
     useEffect(() => {
         if (!recipe) return;
 
-        // Reset collapsible panels
+        // Reset collapsible panels & ingredient selection when switching recipes
         setShowHistory(false);
         setShowSubstitutions(false);
+        setSelectedIngredients(new Set());
+
+        // Check if launched directly in "Recuisiner" mode from Profile
+        if (searchParams.get('cook') === 'true') {
+            restoredTimerRef.current = null;
+            setCurrentStepIndex(0);
+            setIsCookingMode(true);
+            setSearchParams({}, { replace: true });
+        }
 
         // Check if there is a paused session for this recipe
         const existingPaused = getPausedCookingSession();
@@ -302,8 +311,27 @@ export function RecipeDetail() {
         }
     };
 
+    const allIngredientsSelected =
+        recipe.ingredients.length > 0 && selectedIngredients.size === recipe.ingredients.length;
+
+    const handleToggleSelectAllIngredients = () => {
+        if (allIngredientsSelected) {
+            setSelectedIngredients(new Set());
+        } else {
+            setSelectedIngredients(new Set(recipe.ingredients.map((i) => i.name)));
+        }
+    };
+
     const handleAddToShoppingList = () => {
-        const adaptedIngredients = recipe.ingredients.map((ing) => {
+        if (selectedIngredients.size === 0) {
+            showToast(t('recipe.toast_select_first'));
+            return;
+        }
+
+        const chosenIngredients = recipe.ingredients.filter((ing) =>
+            selectedIngredients.has(ing.name)
+        );
+        const adaptedIngredients = chosenIngredients.map((ing) => {
             if (naturalMode && savory && ingredientUsesIndustrialBouillon(ing.name)) {
                 return {
                     name: `${naturalRec.baseName} (${ing.name})`,
@@ -313,6 +341,7 @@ export function RecipeDetail() {
             return ing;
         });
         const count = addIngredientsToShoppingList(recipe.title, recipe.id, adaptedIngredients);
+        setSelectedIngredients(new Set());
         showToast(
             naturalMode && savory
                 ? t('recipe.toast_added_natural', { count })
@@ -352,13 +381,13 @@ export function RecipeDetail() {
     };
 
     const toggleIngredient = (name: string) => {
-        const newChecked = new Set(checkedIngredients);
-        if (newChecked.has(name)) {
-            newChecked.delete(name);
+        const next = new Set(selectedIngredients);
+        if (next.has(name)) {
+            next.delete(name);
         } else {
-            newChecked.add(name);
+            next.add(name);
         }
-        setCheckedIngredients(newChecked);
+        setSelectedIngredients(next);
     };
 
     const startCooking = (stepIndex = 0) => {
@@ -716,24 +745,48 @@ export function RecipeDetail() {
                     </button>
                 </div>
 
-                {/* Ingredients & Shopping List Action */}
+                {/* Ingredients & Selective Shopping List Action */}
                 <section className="mb-12">
-                    <div className="flex items-center justify-between mb-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                         <h2 className="text-2xl font-serif font-bold flex items-center gap-2">
                             {t('recipe.ingredients')}
                         </h2>
                         <div className="flex items-center gap-2">
-                            <div className="h-1.5 w-20 bg-gray-100 rounded-full overflow-hidden">
-                                <motion.div
-                                    className="h-full bg-primary"
-                                    initial={{ width: 0 }}
-                                    animate={{ width: `${(checkedIngredients.size / recipe.ingredients.length) * 100}%` }}
-                                />
-                            </div>
-                            <span className="text-[10px] font-sans font-bold text-gray-400 uppercase tracking-widest">
-                                {checkedIngredients.size}/{recipe.ingredients.length}
+                            <span className="text-[11px] font-sans font-bold text-primary bg-orange-50 border border-orange-200/70 px-2.5 py-1 rounded-full">
+                                {t('recipe.selected_count', {
+                                    selected: selectedIngredients.size,
+                                    total: recipe.ingredients.length,
+                                })}
                             </span>
                         </div>
+                    </div>
+
+                    {/* Selection Bar: Clear prompt + dedicated Select All / Deselect All toggle */}
+                    <div className="mb-4 p-3 rounded-2xl bg-gray-50 border border-gray-100 flex flex-wrap items-center justify-between gap-2">
+                        <p className="text-xs text-gray-600 leading-snug break-words flex-1 min-w-[180px]">
+                            {t('recipe.select_ingredients_hint')}
+                        </p>
+                        <button
+                            type="button"
+                            onClick={handleToggleSelectAllIngredients}
+                            className={cn(
+                                'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border transition-all active:scale-95 shrink-0',
+                                allIngredientsSelected
+                                    ? 'bg-gray-900 text-white border-gray-900'
+                                    : 'bg-white text-gray-800 border-gray-200 hover:border-primary/40 hover:text-primary'
+                            )}
+                        >
+                            {allIngredientsSelected ? (
+                                <CheckSquare className="w-3.5 h-3.5" />
+                            ) : (
+                                <Square className="w-3.5 h-3.5" />
+                            )}
+                            <span>
+                                {allIngredientsSelected
+                                    ? t('recipe.deselect_all_ingredients')
+                                    : t('recipe.select_all_ingredients')}
+                            </span>
+                        </button>
                     </div>
 
                     {/* Smart Ingredient Controls: 100% Natural Anti-Cube + Country Substitutions */}
@@ -853,27 +906,48 @@ export function RecipeDetail() {
 
                     <div className="space-y-2.5">
                         {recipe.ingredients.map((ing) => {
-                            const isChecked = checkedIngredients.has(ing.name);
+                            const isSelected = selectedIngredients.has(ing.name);
                             const isBouillon = naturalMode && savory && ingredientUsesIndustrialBouillon(ing.name);
                             const displayName = isBouillon ? naturalRec.baseName : ing.name;
                             return (
-                                <div
+                                <button
                                     key={ing.name}
+                                    type="button"
+                                    role="checkbox"
+                                    aria-checked={isSelected}
                                     onClick={() => toggleIngredient(ing.name)}
                                     className={cn(
-                                        "flex items-center p-3 rounded-2xl border transition-all cursor-pointer",
-                                        isChecked
-                                            ? "bg-primary/5 border-primary/20 scale-98"
+                                        'w-full text-left flex items-center p-3.5 rounded-2xl border transition-all cursor-pointer active:scale-[0.99]',
+                                        isSelected
+                                            ? 'bg-orange-50/80 border-primary/50 shadow-2xs ring-1 ring-primary/15'
                                             : isBouillon
-                                            ? "bg-emerald-50/50 border-emerald-200 hover:border-emerald-300"
-                                            : "bg-white border-gray-100 hover:border-primary/30"
+                                            ? 'bg-emerald-50/50 border-emerald-200 hover:border-emerald-300'
+                                            : 'bg-white border-gray-100 hover:border-primary/30'
                                     )}
                                 >
-                                    <div className={cn("mr-3 transition-all duration-300", isChecked ? "text-primary rotate-0 scale-110" : isBouillon ? "text-emerald-500" : "text-gray-200")}>
-                                        {isChecked ? <CheckCircle2 className="w-5 h-5" /> : <Circle className="w-5 h-5" />}
-                                    </div>
+                                    <span
+                                        className={cn(
+                                            'mr-3 w-6 h-6 rounded-lg border-2 flex items-center justify-center shrink-0 transition-all',
+                                            isSelected
+                                                ? 'bg-primary border-primary text-white shadow-xs scale-105'
+                                                : isBouillon
+                                                ? 'border-emerald-400 bg-white text-transparent'
+                                                : 'border-gray-300 bg-white text-transparent'
+                                        )}
+                                    >
+                                        <Check className="w-3.5 h-3.5 stroke-[3]" />
+                                    </span>
                                     <div className="flex-1 min-w-0">
-                                        <span className={cn("font-medium text-sm sm:text-base leading-relaxed break-words transition-colors", isBouillon ? "text-emerald-900 font-semibold" : "text-gray-700", isChecked && "text-gray-400 line-through")}>
+                                        <span
+                                            className={cn(
+                                                'font-medium text-sm sm:text-base leading-relaxed break-words transition-colors block',
+                                                isSelected
+                                                    ? 'text-gray-900 font-semibold'
+                                                    : isBouillon
+                                                    ? 'text-emerald-900 font-semibold'
+                                                    : 'text-gray-700'
+                                            )}
+                                        >
                                             {displayName}
                                         </span>
                                         {isBouillon && (
@@ -882,23 +956,42 @@ export function RecipeDetail() {
                                             </span>
                                         )}
                                     </div>
-                                    <span className="text-xs text-gray-500 font-bold uppercase tracking-tight ml-3 shrink-0 text-right max-w-[38%] break-words">
+                                    <span
+                                        className={cn(
+                                            'text-xs font-bold uppercase tracking-tight ml-3 shrink-0 text-right max-w-[38%] break-words',
+                                            isSelected ? 'text-primary' : 'text-gray-500'
+                                        )}
+                                    >
                                         {ing.quantity}
                                     </span>
-                                </div>
+                                </button>
                             );
                         })}
                     </div>
 
-                    {/* Add to Shopping List Button */}
+                    {/* Add Selected Ingredients to Shopping List Button */}
                     <div className="mt-4 space-y-2.5">
                         <button
                             type="button"
                             onClick={handleAddToShoppingList}
-                            className="w-full py-3.5 px-4 bg-orange-50 hover:bg-orange-100 border border-orange-200/80 text-primary text-xs font-bold rounded-2xl flex items-center justify-center gap-2 transition-all active:scale-98 shadow-xs"
+                            className={cn(
+                                'w-full py-3.5 px-4 border text-xs sm:text-sm font-bold rounded-2xl flex items-center justify-center gap-2 transition-all active:scale-98 shadow-xs',
+                                selectedIngredients.size > 0
+                                    ? 'bg-primary hover:bg-orange-600 border-primary text-white shadow-md shadow-primary/20'
+                                    : 'bg-gray-100 hover:bg-orange-50 border-gray-200 text-gray-500 hover:text-primary'
+                            )}
                         >
-                            <ShoppingCart className="w-4 h-4" />
-                            {t('recipe.add_to_shopping')}
+                            <ShoppingCart className="w-4 h-4 shrink-0" />
+                            <span>
+                                {selectedIngredients.size > 0
+                                    ? t(
+                                          selectedIngredients.size === 1
+                                              ? 'recipe.add_selected_shopping_one'
+                                              : 'recipe.add_selected_shopping_other',
+                                          { count: selectedIngredients.size }
+                                      )
+                                    : t('recipe.add_selected_empty')}
+                            </span>
                         </button>
 
                         <Link
@@ -917,7 +1010,11 @@ export function RecipeDetail() {
                                 </div>
                                 <div className="min-w-0 text-left">
                                     <p className="text-xs font-bold text-amber-300 leading-snug break-words">
-                                        {t('partners.recipe_bridge_title')}
+                                        {selectedIngredients.size > 0
+                                            ? t('partners.recipe_bridge_selected_title', {
+                                                  count: selectedIngredients.size,
+                                              })
+                                            : t('partners.recipe_bridge_title')}
                                     </p>
                                     <p className="text-[11px] text-white/80 leading-snug break-words mt-0.5">
                                         {t('partners.recipe_bridge_sub')}

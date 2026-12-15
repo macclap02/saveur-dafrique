@@ -2,13 +2,18 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 import { recipes } from '../data/recipes';
 import { computeUnlockedBadges } from '../data/badges';
 
+export type SpiceLevel = 'mild' | 'medium' | 'hot' | 'volcano';
+
 export interface CookedRecipeRecord {
     recipeId: string;
     completedAt: string;
+    satisfaction?: number; // 0-100 satisfaction percentage
+    personalNote?: string; // self-reminder for next time
+    cookCount?: number;
 }
 
 export interface UserPreferences {
-    spiceLevel: 'mild' | 'medium' | 'hot' | 'volcano';
+    spiceLevel: SpiceLevel;
     diets: string[];
     favoriteRegion: string;
 }
@@ -45,20 +50,25 @@ interface AuthContextType {
     effectiveFavorites: string[];
     effectiveCooked: CookedRecipeRecord[];
     effectiveBadges: string[];
+    effectiveSpiceLevel: SpiceLevel;
+    effectiveDiets: string[];
+    setSpiceLevel: (level: SpiceLevel) => void;
+    setDiets: (diets: string[]) => void;
     login: (email: string, password?: string) => { success: boolean; error?: string };
     loginDemo: () => void;
     logout: () => void;
     register: (data: Partial<User> & { password?: string }) => { success: boolean; error?: string };
     updateUser: (data: Partial<User>) => void;
     toggleFavorite: (recipeId: string) => void;
-    markRecipeAsCooked: (recipeId: string) => void;
+    markRecipeAsCooked: (recipeId: string, feedback?: { satisfaction?: number; personalNote?: string }) => void;
+    updateCookedRecipeFeedback: (recipeId: string, feedback: { satisfaction?: number; personalNote?: string }) => void;
     isRecipeCooked: (recipeId: string) => boolean;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 const DEFAULT_PREFERENCES: UserPreferences = {
-    spiceLevel: 'hot',
+    spiceLevel: 'medium',
     diets: ['Halal'],
     favoriteRegion: 'Afrique de l’Ouest',
 };
@@ -79,8 +89,20 @@ const INITIAL_DEMO_USER: RegisteredUserRecord = {
     diets: ['Halal', 'Fait Maison'],
     favorites: ['jollof-rice', 'poulet-dg'],
     cookedRecipes: [
-        { recipeId: 'jollof-rice', completedAt: new Date(Date.now() - 86400000 * 2).toISOString() },
-        { recipeId: 'puff-puff', completedAt: new Date(Date.now() - 86400000).toISOString() },
+        {
+            recipeId: 'jollof-rice',
+            completedAt: new Date(Date.now() - 86400000 * 2).toISOString(),
+            satisfaction: 92,
+            personalNote: 'Goût fumé parfait ! Réduire légèrement le piment la prochaine fois pour les enfants.',
+            cookCount: 2,
+        },
+        {
+            recipeId: 'puff-puff',
+            completedAt: new Date(Date.now() - 86400000).toISOString(),
+            satisfaction: 96,
+            personalNote: 'Laisser reposer la pâte 1h complète pour un moelleux aérien.',
+            cookCount: 1,
+        },
     ],
     preferences: {
         spiceLevel: 'hot',
@@ -116,6 +138,29 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const [user, setUser] = useState<User | null>(null);
     const [guestFavorites, setGuestFavorites] = useState<string[]>([]);
     const [guestCooked, setGuestCooked] = useState<CookedRecipeRecord[]>([]);
+    const [guestSpiceLevel, setGuestSpiceLevel] = useState<SpiceLevel>(() => {
+        try {
+            const saved = localStorage.getItem('guest_spice_level') as SpiceLevel | null;
+            if (saved && ['mild', 'medium', 'hot', 'volcano'].includes(saved)) {
+                return saved;
+            }
+        } catch {
+            // ignore
+        }
+        return 'medium';
+    });
+    const [guestDiets, setGuestDiets] = useState<string[]>(() => {
+        try {
+            const saved = localStorage.getItem('guest_diets');
+            if (saved) {
+                const parsed = JSON.parse(saved);
+                if (Array.isArray(parsed)) return parsed;
+            }
+        } catch {
+            // ignore
+        }
+        return [];
+    });
 
     // Initial check (session & guest data)
     useEffect(() => {
@@ -158,6 +203,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const effectiveCooked = user ? user.cookedRecipes || [] : guestCooked;
     const cookedIds = effectiveCooked.map((c) => c.recipeId);
     const effectiveBadges = computeUnlockedBadges(cookedIds, effectiveFavorites, recipes);
+    const effectiveSpiceLevel: SpiceLevel = user?.preferences?.spiceLevel || guestSpiceLevel;
+    const effectiveDiets: string[] = user ? user.preferences?.diets || user.diets || [] : guestDiets;
 
     const login = (email: string, password?: string): { success: boolean; error?: string } => {
         const cleanEmail = email.trim().toLowerCase();
@@ -280,7 +327,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             cookedRecipes: mergedCooked,
             preferences: {
                 ...DEFAULT_PREFERENCES,
-                diets: data.diets || DEFAULT_PREFERENCES.diets,
+                spiceLevel: guestSpiceLevel || DEFAULT_PREFERENCES.spiceLevel,
+                diets: data.diets || (guestDiets.length > 0 ? guestDiets : DEFAULT_PREFERENCES.diets),
             },
             createdAt: nowIso,
         };
@@ -354,10 +402,59 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
     };
 
-    const markRecipeAsCooked = (recipeId: string) => {
+    const setSpiceLevel = (level: SpiceLevel) => {
+        setGuestSpiceLevel(level);
+        try {
+            localStorage.setItem('guest_spice_level', level);
+        } catch {
+            // ignore
+        }
+        if (user) {
+            updateUser({
+                preferences: {
+                    ...(user.preferences || DEFAULT_PREFERENCES),
+                    spiceLevel: level,
+                },
+            });
+        }
+    };
+
+    const setDiets = (diets: string[]) => {
+        setGuestDiets(diets);
+        try {
+            localStorage.setItem('guest_diets', JSON.stringify(diets));
+        } catch {
+            // ignore
+        }
+        if (user) {
+            updateUser({
+                diets,
+                preferences: {
+                    ...(user.preferences || DEFAULT_PREFERENCES),
+                    diets,
+                },
+            });
+        }
+    };
+
+    const markRecipeAsCooked = (
+        recipeId: string,
+        feedback?: { satisfaction?: number; personalNote?: string }
+    ) => {
+        const list = user ? user.cookedRecipes || [] : guestCooked;
+        const previous = list.find((c) => c.recipeId === recipeId);
         const newRecord: CookedRecipeRecord = {
             recipeId,
             completedAt: new Date().toISOString(),
+            satisfaction:
+                feedback?.satisfaction !== undefined
+                    ? feedback.satisfaction
+                    : previous?.satisfaction,
+            personalNote:
+                feedback?.personalNote !== undefined
+                    ? feedback.personalNote
+                    : previous?.personalNote,
+            cookCount: (previous?.cookCount || 0) + 1,
         };
 
         if (user) {
@@ -381,6 +478,49 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
     };
 
+    const updateCookedRecipeFeedback = (
+        recipeId: string,
+        feedback: { satisfaction?: number; personalNote?: string }
+    ) => {
+        const applyUpdate = (records: CookedRecipeRecord[]): CookedRecipeRecord[] => {
+            const exists = records.some((c) => c.recipeId === recipeId);
+            if (!exists) {
+                return [
+                    {
+                        recipeId,
+                        completedAt: new Date().toISOString(),
+                        satisfaction: feedback.satisfaction,
+                        personalNote: feedback.personalNote,
+                        cookCount: 1,
+                    },
+                    ...records,
+                ];
+            }
+            return records.map((c) =>
+                c.recipeId === recipeId
+                    ? {
+                          ...c,
+                          ...(feedback.satisfaction !== undefined
+                              ? { satisfaction: Math.min(100, Math.max(0, Math.round(feedback.satisfaction))) }
+                              : {}),
+                          ...(feedback.personalNote !== undefined
+                              ? { personalNote: feedback.personalNote }
+                              : {}),
+                      }
+                    : c
+            );
+        };
+
+        if (user) {
+            const updated = applyUpdate(user.cookedRecipes || []);
+            updateUser({ cookedRecipes: updated });
+        } else {
+            const updated = applyUpdate(guestCooked);
+            setGuestCooked(updated);
+            localStorage.setItem('guest_cooked', JSON.stringify(updated));
+        }
+    };
+
     const isRecipeCooked = (recipeId: string) => {
         return effectiveCooked.some((c) => c.recipeId === recipeId);
     };
@@ -395,6 +535,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 effectiveFavorites,
                 effectiveCooked,
                 effectiveBadges,
+                effectiveSpiceLevel,
+                effectiveDiets,
+                setSpiceLevel,
+                setDiets,
                 login,
                 loginDemo,
                 logout,
@@ -402,6 +546,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 updateUser,
                 toggleFavorite,
                 markRecipeAsCooked,
+                updateCookedRecipeFeedback,
                 isRecipeCooked,
             }}
         >

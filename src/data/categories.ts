@@ -24,22 +24,17 @@ export const DESSERT_RECIPE_IDS = [
     'mandazi',
     'kakro',
     'cocada',
-    'thiakry',
     'malva-pudding',
     'tablet-kokoye',
     'tembleque',
     'gizzada',
     'koeksisters',
     'sweet-potato-pie',
-    'akpan',
-    'tchakpalo',
     'quindim',
     'ducana',
     'mofogasy',
     'blue-drawers-duckunoo',
     'enyucado',
-    'bissap-sorrel',
-    'gnamakoudji',
 ];
 
 export const BBQ_RECIPE_IDS = [
@@ -166,7 +161,7 @@ export const CATEGORIES: CategoryDef[] = [
         title: 'Douceurs & Desserts',
         subtitle: 'De la cocada brésilienne au malva pudding sud-africain',
         badge: '🍮',
-        filter: (r) => DESSERT_RECIPE_IDS.includes(r.id),
+        filter: (r) => DESSERT_RECIPE_IDS.includes(r.id) && !DRINK_RECIPE_IDS.includes(r.id),
     },
 ];
 

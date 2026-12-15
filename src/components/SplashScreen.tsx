@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 
@@ -7,14 +7,50 @@ interface SplashScreenProps {
     onFinish: () => void;
 }
 
+const FIRST_LOAD_DURATION_MS = 2280; // +20% vs previous 1900ms to comfortably read the slogan
+const RELOAD_DURATION_MS = 1850; // Shortened duration on page refresh for snappy perceived speed
+const SPLASH_SEEN_KEY = 'tonoo_splash_seen';
+
+function detectQuickReload(): boolean {
+    try {
+        const navEntry = performance.getEntriesByType?.('navigation')?.[0] as
+            | PerformanceNavigationTiming
+            | undefined;
+        if (navEntry?.type === 'reload') return true;
+        return sessionStorage.getItem(SPLASH_SEEN_KEY) === '1';
+    } catch {
+        return false;
+    }
+}
+
 export function SplashScreen({ visible, onFinish }: SplashScreenProps) {
     const { t } = useTranslation();
 
+    const isQuickReload = useMemo(() => detectQuickReload(), []);
+    const durationMs = isQuickReload ? RELOAD_DURATION_MS : FIRST_LOAD_DURATION_MS;
+    const barDurationSec = isQuickReload ? 1.7 : 2.12;
+
     useEffect(() => {
         if (!visible) return;
-        const timer = setTimeout(onFinish, 1900);
+        const timer = setTimeout(() => {
+            try {
+                sessionStorage.setItem(SPLASH_SEEN_KEY, '1');
+            } catch {
+                // ignore storage errors
+            }
+            onFinish();
+        }, durationMs);
         return () => clearTimeout(timer);
-    }, [visible, onFinish]);
+    }, [visible, onFinish, durationMs]);
+
+    const handleDismissEarly = () => {
+        try {
+            sessionStorage.setItem(SPLASH_SEEN_KEY, '1');
+        } catch {
+            // ignore
+        }
+        onFinish();
+    };
 
     return (
         <AnimatePresence>
@@ -23,7 +59,7 @@ export function SplashScreen({ visible, onFinish }: SplashScreenProps) {
                     initial={{ opacity: 1 }}
                     exit={{ opacity: 0 }}
                     transition={{ duration: 0.45, ease: 'easeInOut' }}
-                    onClick={onFinish}
+                    onClick={handleDismissEarly}
                     role="status"
                     aria-label="Tonoo"
                     className="fixed inset-0 z-[100] flex flex-col items-center justify-center px-8 text-center select-none cursor-pointer"
@@ -54,11 +90,11 @@ export function SplashScreen({ visible, onFinish }: SplashScreenProps) {
                         </motion.p>
 
                         {/* Subtle loading bar */}
-                        <div className="mt-8 w-32 h-1 rounded-full bg-white/10 overflow-hidden">
+                        <div className="mt-8 w-36 h-1 rounded-full bg-white/10 overflow-hidden">
                             <motion.div
                                 initial={{ x: '-100%' }}
                                 animate={{ x: '0%' }}
-                                transition={{ duration: 1.75, ease: 'easeInOut' }}
+                                transition={{ duration: barDurationSec, ease: 'easeInOut' }}
                                 className="h-full w-full rounded-full bg-gradient-to-r from-amber-600 via-amber-400 to-amber-200"
                             />
                         </div>

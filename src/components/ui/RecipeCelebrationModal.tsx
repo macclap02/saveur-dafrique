@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { ChefHat, Sparkles, CheckCircle2, Clock, Users, Share2, X, Utensils } from 'lucide-react';
+import { ChefHat, Sparkles, CheckCircle2, Clock, Users, Share2, X, Utensils, StickyNote } from 'lucide-react';
 import type { Recipe } from '../../types';
 import { Confetti } from './Confetti';
 import { useTranslation } from 'react-i18next';
+import { useAuth } from '../../context/AuthContext';
 
 interface RecipeCelebrationModalProps {
     recipe: Recipe;
@@ -41,8 +42,26 @@ function playCelebrationChime() {
 
 export function RecipeCelebrationModal({ recipe, totalSteps, onClose }: RecipeCelebrationModalProps) {
     const { t } = useTranslation();
+    const { effectiveCooked, updateCookedRecipeFeedback } = useAuth();
+    const existingRecord = effectiveCooked.find((c) => c.recipeId === recipe.id);
     const [copied, setCopied] = useState(false);
+    const [satisfaction, setSatisfaction] = useState<number>(existingRecord?.satisfaction ?? 90);
+    const [personalNote, setPersonalNote] = useState<string>(existingRecord?.personalNote ?? '');
     const stepCount = totalSteps ?? recipe.steps.length;
+
+    const quickSuggestions = [
+        t('profile.note_suggestion_1'),
+        t('profile.note_suggestion_2'),
+        t('profile.note_suggestion_5'),
+    ];
+
+    const handleCloseAndSave = () => {
+        updateCookedRecipeFeedback(recipe.id, {
+            satisfaction,
+            personalNote: personalNote.trim(),
+        });
+        onClose();
+    };
 
     useEffect(() => {
         playCelebrationChime();
@@ -77,7 +96,7 @@ export function RecipeCelebrationModal({ recipe, totalSteps, onClose }: RecipeCe
     const totalTime = recipe.prepTime + recipe.cookTime;
 
     return (
-        <div className="fixed inset-0 z-[130] flex items-center justify-center p-4 bg-black/70 backdrop-blur-md">
+        <div className="fixed inset-0 z-[130] flex items-center justify-center p-4 bg-black/70 backdrop-blur-md overflow-y-auto">
             <Confetti />
 
             <motion.div
@@ -85,7 +104,7 @@ export function RecipeCelebrationModal({ recipe, totalSteps, onClose }: RecipeCe
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.85, y: 30 }}
                 transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-                className="relative w-full max-w-md bg-white rounded-[2.5rem] p-6 sm:p-8 shadow-2xl border border-orange-100 overflow-hidden text-center"
+                className="relative w-full max-w-md max-h-[92vh] overflow-y-auto bg-white rounded-[2.5rem] p-6 sm:p-7 shadow-2xl border border-orange-100 text-center my-auto"
             >
                 {/* Decorative warm aura */}
                 <div className="absolute -top-20 -left-20 w-44 h-44 bg-primary/20 rounded-full blur-3xl pointer-events-none" />
@@ -93,7 +112,7 @@ export function RecipeCelebrationModal({ recipe, totalSteps, onClose }: RecipeCe
 
                 {/* Close Button */}
                 <button
-                    onClick={onClose}
+                    onClick={handleCloseAndSave}
                     className="absolute top-5 right-5 p-2 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-500 transition-colors z-20"
                     aria-label={t('common.close')}
                 >
@@ -195,6 +214,63 @@ export function RecipeCelebrationModal({ recipe, totalSteps, onClose }: RecipeCe
                     </div>
                 </motion.div>
 
+                {/* Satisfaction % & Self-Reminder Memo */}
+                <motion.div
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.35 }}
+                    className="bg-amber-50/70 border border-amber-200/70 rounded-2xl p-4 mb-5 text-left space-y-2.5"
+                >
+                    <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-bold text-gray-900 flex items-center gap-1.5">
+                            <StickyNote className="w-3.5 h-3.5 text-amber-600" />
+                            {t('profile.satisfaction_label')}
+                        </span>
+                        <span className="text-xs font-black px-2 py-0.5 rounded-full bg-white text-primary border border-orange-200">
+                            {satisfaction}%
+                        </span>
+                    </div>
+
+                    <input
+                        type="range"
+                        min={0}
+                        max={100}
+                        step={5}
+                        value={satisfaction}
+                        onChange={(e) => setSatisfaction(Number(e.target.value))}
+                        className="w-full accent-primary cursor-pointer"
+                    />
+
+                    <textarea
+                        rows={2}
+                        value={personalNote}
+                        onChange={(e) => setPersonalNote(e.target.value)}
+                        placeholder={t('profile.memo_input_placeholder')}
+                        className="w-full bg-white border border-amber-200 rounded-xl p-2.5 text-xs text-gray-800 outline-none focus:border-primary resize-none leading-relaxed"
+                    />
+
+                    <div className="flex flex-wrap gap-1.5">
+                        {quickSuggestions.map((sug) => (
+                            <button
+                                key={sug}
+                                type="button"
+                                onClick={() =>
+                                    setPersonalNote((prev) =>
+                                        prev.trim()
+                                            ? prev.toLowerCase().includes(sug.toLowerCase())
+                                                ? prev
+                                                : `${prev.trim()} • ${sug}`
+                                            : sug
+                                    )
+                                }
+                                className="px-2 py-1 rounded-full bg-white hover:bg-amber-100 border border-amber-200 text-[10px] font-semibold text-amber-950 transition-colors"
+                            >
+                                + {sug}
+                            </button>
+                        ))}
+                    </div>
+                </motion.div>
+
                 {/* Actions */}
                 <motion.div
                     initial={{ opacity: 0, y: 10 }}
@@ -203,7 +279,7 @@ export function RecipeCelebrationModal({ recipe, totalSteps, onClose }: RecipeCe
                     className="space-y-3"
                 >
                     <button
-                        onClick={onClose}
+                        onClick={handleCloseAndSave}
                         className="w-full bg-primary hover:bg-primary/95 text-white py-4 rounded-2xl font-bold shadow-lg shadow-primary/25 hover:scale-[1.02] active:scale-95 transition-all text-sm flex items-center justify-center gap-2"
                     >
                         <Utensils className="w-4 h-4" /> {t('celebration.button_done')}

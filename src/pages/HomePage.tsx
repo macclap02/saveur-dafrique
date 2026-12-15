@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { getRecipesByCategoryFrom } from '../data/categories';
 import { Users, Search, Sparkles, UtensilsCrossed, Globe2, BookOpen, X, ArrowRight, Clock } from 'lucide-react';
 import { ThematicCarousel } from '../components/ui/ThematicCarousel';
+import { Pimentometre } from '../components/ui/Pimentometre';
 import { LanguageSwitcher } from '../components/ui/LanguageSwitcher';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
@@ -15,14 +16,30 @@ export function HomePage() {
     const { t } = useTranslation();
     const navigate = useNavigate();
     const localizedRecipes = useLocalizedRecipes();
-    const { user, effectiveFavorites, effectiveCooked } = useAuth();
+    const {
+        user,
+        effectiveFavorites,
+        effectiveCooked,
+        effectiveSpiceLevel,
+        effectiveDiets,
+        setSpiceLevel,
+    } = useAuth();
     const [searchQuery, setSearchQuery] = useState('');
     const [isFocused, setIsFocused] = useState(false);
     const inputRef = useRef<HTMLInputElement>(null);
 
     const personalized = useMemo(
-        () => getPersonalizedRecommendations(localizedRecipes, user, effectiveFavorites, effectiveCooked, 10),
-        [localizedRecipes, user, effectiveFavorites, effectiveCooked]
+        () =>
+            getPersonalizedRecommendations(
+                localizedRecipes,
+                user,
+                effectiveFavorites,
+                effectiveCooked,
+                10,
+                effectiveSpiceLevel,
+                effectiveDiets
+            ),
+        [localizedRecipes, user, effectiveFavorites, effectiveCooked, effectiveSpiceLevel, effectiveDiets]
     );
 
     // Featured collections
@@ -291,8 +308,14 @@ export function HomePage() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.5 }}
             >
-                {/* Personalized Recommendations Carousel */}
+                {/* Personalized Recommendations + Highlighted Interactive Pimentomètre */}
                 <div className="pt-5">
+                    <Pimentometre
+                        variant="compact"
+                        value={effectiveSpiceLevel}
+                        onChange={setSpiceLevel}
+                        recipes={localizedRecipes}
+                    />
                     <ThematicCarousel
                         title={t('home.recommended_title')}
                         subtitle={personalized.subtitle}

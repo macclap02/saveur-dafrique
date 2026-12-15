@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
     ChefHat,
@@ -14,23 +14,37 @@ import {
     X,
     Camera,
     Lock,
-    ArrowRight,
     LogIn,
     Share2,
     BookOpen,
     MapPin,
     Upload,
+    RotateCcw,
+    StickyNote,
+    SlidersHorizontal,
+    Sparkles,
+    ChevronRight,
 } from 'lucide-react';
 import { cn } from '../lib/utils';
-import { useAuth } from '../context/AuthContext';
+import { useAuth, type CookedRecipeRecord } from '../context/AuthContext';
 import { Link } from 'react-router-dom';
 import { PRESET_AVATARS } from '../data/avatars';
 import { POPULAR_COUNTRIES, compressAvatarFile } from '../lib/imageUtils';
 import { getLocalizedBadges, computeChefLevel, type Badge } from '../data/badges';
 import { RecipeCard } from '../components/ui/RecipeCard';
+import { Pimentometre } from '../components/ui/Pimentometre';
 import { useTranslation } from 'react-i18next';
 import { useLocalizedRecipes } from '../lib/localizedData';
 import type { Recipe } from '../types';
+
+type CookedRecipeWithMeta = Recipe & {
+    completedAt: string;
+    satisfaction?: number;
+    personalNote?: string;
+    cookCount?: number;
+};
+
+const SATISFACTION_PRESETS = [60, 75, 85, 95, 100];
 
 export function ProfilePage() {
     const {
@@ -39,7 +53,12 @@ export function ProfilePage() {
         effectiveFavorites,
         effectiveCooked,
         effectiveBadges,
+        effectiveSpiceLevel,
+        effectiveDiets,
+        setSpiceLevel,
+        setDiets,
         updateUser,
+        updateCookedRecipeFeedback,
         logout,
         loginDemo,
     } = useAuth();
@@ -52,9 +71,38 @@ export function ProfilePage() {
     const [activeTab, setActiveTab] = useState<'cooked' | 'favorites'>('cooked');
     const [copiedLink, setCopiedLink] = useState(false);
     const [photoError, setPhotoError] = useState<string | null>(null);
+    const [editingFeedbackId, setEditingFeedbackId] = useState<string | null>(null);
+    const [draftSatisfaction, setDraftSatisfaction] = useState<number>(90);
+    const [draftNote, setDraftNote] = useState<string>('');
     const fileInputRef = useRef<HTMLInputElement>(null);
+    const badgesScrollRef = useRef<HTMLDivElement>(null);
+    const inProgressBadgeRef = useRef<HTMLButtonElement>(null);
 
-    const localizedBadges = getLocalizedBadges(lang);
+    const localizedBadges = useMemo(() => getLocalizedBadges(lang), [lang]);
+
+    // Order badges in a single timeline row: [unlocked...] -> [current in-progress (centered)] -> [upcoming locked...]
+    const { orderedBadges, inProgressBadgeId } = useMemo(() => {
+        const unlocked = localizedBadges.filter((b) => effectiveBadges.includes(b.id));
+        const locked = localizedBadges.filter((b) => !effectiveBadges.includes(b.id));
+        const currentFocus = locked[0] || unlocked[unlocked.length - 1] || localizedBadges[0];
+        const ordered = [...unlocked, ...locked];
+        return {
+            orderedBadges: ordered,
+            inProgressBadgeId: currentFocus?.id || null,
+        };
+    }, [localizedBadges, effectiveBadges]);
+
+    // Horizontally center the in-progress badge on mount / badge change (without hijacking vertical page scroll)
+    useEffect(() => {
+        const container = badgesScrollRef.current;
+        const target = inProgressBadgeRef.current;
+        if (!container || !target) return;
+        const raf = requestAnimationFrame(() => {
+            const left = target.offsetLeft - container.clientWidth / 2 + target.clientWidth / 2;
+            container.scrollTo({ left: Math.max(0, left), behavior: 'auto' });
+        });
+        return () => cancelAnimationFrame(raf);
+    }, [inProgressBadgeId, effectiveBadges.length]);
 
     // Edit form state
     const [editData, setEditData] = useState({
@@ -125,13 +173,55 @@ export function ProfilePage() {
     // Calculate chef level & progression
     const chefLevelInfo = computeChefLevel(effectiveCooked.length, lang);
 
-    // Recipes cooked
+    // Recipes cooked with satisfaction & personal reminder notes
     const cookedRecipeObjects = effectiveCooked
-        .map((entry) => {
+        .map((entry: CookedRecipeRecord) => {
             const recipe = localizedRecipes.find((r) => r.id === entry.recipeId);
-            return recipe ? { ...recipe, completedAt: entry.completedAt } : null;
+            return recipe
+                ? {
+                      ...recipe,
+                      completedAt: entry.completedAt,
+                      satisfaction: entry.satisfaction,
+                      personalNote: entry.personalNote,
+                      cookCount: entry.cookCount,
+                  }
+                : null;
         })
-        .filter(Boolean) as (Recipe & { completedAt: string })[];
+        .filter(Boolean) as CookedRecipeWithMeta[];
+
+    const openFeedbackEditor = (recipe: CookedRecipeWithMeta) => {
+        setEditingFeedbackId(recipe.id);
+        setDraftSatisfaction(recipe.satisfaction ?? 90);
+        setDraftNote(recipe.personalNote ?? '');
+    };
+
+    const handleSaveFeedback = (recipeId: string) => {
+        updateCookedRecipeFeedback(recipeId, {
+            satisfaction: draftSatisfaction,
+            personalNote: draftNote.trim(),
+        });
+        setEditingFeedbackId(null);
+    };
+
+    const noteSuggestions = useMemo(
+        () => [
+            t('profile.note_suggestion_1'),
+            t('profile.note_suggestion_2'),
+            t('profile.note_suggestion_3'),
+            t('profile.note_suggestion_4'),
+            t('profile.note_suggestion_5'),
+        ],
+        [t]
+    );
+
+    const handleAppendSuggestion = (suggestion: string) => {
+        setDraftNote((prev) => {
+            const clean = prev.trim();
+            if (!clean) return suggestion;
+            if (clean.toLowerCase().includes(suggestion.toLowerCase())) return prev;
+            return `${clean} • ${suggestion}`;
+        });
+    };
 
     // Recipes favorited
     const favoriteRecipeObjects = localizedRecipes.filter((r) => effectiveFavorites.includes(r.id));
@@ -177,41 +267,18 @@ export function ProfilePage() {
         },
     ];
 
-    const spiceLabels: Record<string, { label: string; icon: string }> = {
-        mild: { label: t('profile.spice.mild'), icon: '🟢' },
-        medium: { label: t('profile.spice.medium'), icon: '🟡' },
-        hot: { label: t('profile.spice.hot'), icon: '🔴' },
-        volcano: { label: t('profile.spice.volcano'), icon: '🔥' },
-    };
-
-    const currentSpiceLevel = user?.preferences?.spiceLevel || editData.spiceLevel || 'hot';
-
     const handleQuickSpiceChange = (level: 'mild' | 'medium' | 'hot' | 'volcano') => {
         setEditData((prev) => ({ ...prev, spiceLevel: level }));
-        if (user) {
-            updateUser({
-                preferences: {
-                    ...(user.preferences || { favoriteRegion: 'Afrique de l’Ouest', diets: ['Halal'] }),
-                    spiceLevel: level,
-                },
-            });
-        }
+        setSpiceLevel(level);
     };
 
     const handleDietToggle = (diet: string) => {
-        const currentDiets = editData.diets || [];
+        const currentDiets = effectiveDiets || [];
         const nextDiets = currentDiets.includes(diet)
             ? currentDiets.filter((d) => d !== diet)
             : [...currentDiets, diet];
         setEditData((prev) => ({ ...prev, diets: nextDiets }));
-        if (user) {
-            updateUser({
-                preferences: {
-                    ...(user.preferences || { spiceLevel: 'hot', favoriteRegion: 'Afrique de l’Ouest' }),
-                    diets: nextDiets,
-                },
-            });
-        }
+        setDiets(nextDiets);
     };
 
     const handleShareProfile = async () => {
@@ -397,9 +464,9 @@ export function ProfilePage() {
                 </div>
             </div>
 
-            {/* Badges Section */}
-            <section className="px-6 mt-8">
-                <div className="flex items-center justify-between mb-4">
+            {/* Badges Section — Single-row horizontal timeline with in-progress badge centered */}
+            <section className="mt-8">
+                <div className="px-6 flex items-center justify-between mb-2">
                     <div className="flex items-center gap-2">
                         <Award className="w-5 h-5 text-primary" />
                         <h2 className="text-xl font-serif font-bold text-gray-900">{t('profile.badges_title')}</h2>
@@ -409,98 +476,139 @@ export function ProfilePage() {
                     </span>
                 </div>
 
-                <div className="grid grid-cols-4 gap-3 bg-white p-5 rounded-[2rem] border border-gray-100 shadow-sm">
-                    {localizedBadges.map((badge) => {
-                        const isUnlocked = effectiveBadges.includes(badge.id);
-                        return (
-                            <button
-                                key={badge.id}
-                                onClick={() => setSelectedBadge(badge)}
-                                className={cn(
-                                    'flex flex-col items-center p-2 rounded-2xl transition-all relative group',
-                                    isUnlocked
-                                        ? 'hover:scale-105 active:scale-95'
-                                        : 'opacity-40 hover:opacity-75'
-                                )}
-                            >
-                                <div
+                <p className="px-6 text-[11px] text-gray-500 mb-3 flex items-center gap-1.5">
+                    <span>{t('profile.badges_swipe_hint')}</span>
+                </p>
+
+                <div className="bg-white py-4 border-y border-gray-100 shadow-xs">
+                    <div
+                        ref={badgesScrollRef}
+                        className="flex items-stretch gap-3 overflow-x-auto snap-x snap-mandatory px-[18%] sm:px-[28%] py-2 scrollbar-hide"
+                    >
+                        {orderedBadges.map((badge) => {
+                            const isUnlocked = effectiveBadges.includes(badge.id);
+                            const isInProgress = badge.id === inProgressBadgeId && !isUnlocked;
+                            const isCenteredSpotlight = badge.id === inProgressBadgeId;
+
+                            return (
+                                <button
+                                    key={badge.id}
+                                    ref={isCenteredSpotlight ? inProgressBadgeRef : undefined}
+                                    type="button"
+                                    onClick={() => setSelectedBadge(badge)}
                                     className={cn(
-                                        'w-14 h-14 rounded-2xl flex items-center justify-center text-2xl shadow-sm mb-1.5 relative border transition-colors',
-                                        isUnlocked
-                                            ? 'bg-gradient-to-tr from-orange-100 via-amber-50 to-orange-50 border-orange-200 shadow-orange-500/10'
-                                            : 'bg-gray-100 border-gray-200 grayscale'
+                                        'snap-center shrink-0 flex flex-col items-center justify-between rounded-3xl p-4 transition-all text-center relative border',
+                                        isInProgress
+                                            ? 'w-48 sm:w-52 bg-gradient-to-b from-orange-50/90 via-amber-50/40 to-white border-2 border-primary shadow-lg shadow-orange-500/15 scale-[1.02]'
+                                            : isUnlocked
+                                            ? 'w-36 sm:w-40 bg-gradient-to-b from-emerald-50/60 to-white border-emerald-200/80 shadow-xs hover:scale-[1.02]'
+                                            : 'w-36 sm:w-40 bg-gray-50/90 border-gray-200/70 opacity-60 grayscale hover:opacity-85'
                                     )}
                                 >
-                                    <span>{badge.emoji}</span>
-                                    {!isUnlocked && (
-                                        <div className="absolute -top-1 -right-1 w-4 h-4 bg-gray-600 text-white rounded-full flex items-center justify-center text-[9px]">
-                                            <Lock className="w-2.5 h-2.5" />
-                                        </div>
-                                    )}
-                                </div>
-                                <span className="text-[10px] font-bold text-center leading-tight line-clamp-1 text-gray-800">
-                                    {badge.title}
-                                </span>
-                            </button>
-                        );
-                    })}
+                                    {/* Status Pill */}
+                                    <span
+                                        className={cn(
+                                            'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider mb-2.5',
+                                            isInProgress
+                                                ? 'bg-primary text-white shadow-xs'
+                                                : isUnlocked
+                                                ? 'bg-emerald-100 text-emerald-700'
+                                                : 'bg-gray-200 text-gray-600'
+                                        )}
+                                    >
+                                        {isInProgress
+                                            ? t('profile.badge_in_progress')
+                                            : isUnlocked
+                                            ? t('profile.badge_acquired_short')
+                                            : t('profile.badge_to_unlock_short')}
+                                    </span>
+
+                                    {/* Badge Icon */}
+                                    <div
+                                        className={cn(
+                                            'rounded-2xl flex items-center justify-center shadow-sm mb-2.5 relative border transition-colors',
+                                            isInProgress
+                                                ? 'w-16 h-16 text-3xl bg-white border-orange-200 ring-4 ring-primary/15'
+                                                : isUnlocked
+                                                ? 'w-14 h-14 text-2xl bg-gradient-to-tr from-orange-100 via-amber-50 to-orange-50 border-orange-200'
+                                                : 'w-14 h-14 text-2xl bg-gray-100 border-gray-200'
+                                        )}
+                                    >
+                                        <span>{badge.emoji}</span>
+                                        {isUnlocked && (
+                                            <div className="absolute -bottom-1 -right-1 w-5 h-5 bg-emerald-500 text-white rounded-full flex items-center justify-center border-2 border-white shadow-xs">
+                                                <Check className="w-3 h-3" />
+                                            </div>
+                                        )}
+                                        {!isUnlocked && !isInProgress && (
+                                            <div className="absolute -top-1 -right-1 w-5 h-5 bg-gray-600 text-white rounded-full flex items-center justify-center border-2 border-white">
+                                                <Lock className="w-2.5 h-2.5" />
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    {/* Full Title & Goal Hint (zero truncation) */}
+                                    <div className="w-full space-y-1">
+                                        <p
+                                            className={cn(
+                                                'font-serif font-bold leading-snug break-words',
+                                                isInProgress ? 'text-sm text-gray-900' : 'text-xs text-gray-800'
+                                            )}
+                                        >
+                                            {badge.title}
+                                        </p>
+                                        {isInProgress && (
+                                            <p className="text-[11px] text-orange-900/80 leading-snug break-words font-medium">
+                                                {badge.hint}
+                                            </p>
+                                        )}
+                                    </div>
+                                </button>
+                            );
+                        })}
+                    </div>
                 </div>
             </section>
 
             {/* Préférences Culinaires & Pimentomètre */}
             <section className="px-6 mt-8">
                 <div className="bg-white p-6 rounded-[2rem] border border-gray-100 shadow-sm">
-                    <div className="flex items-center justify-between mb-4">
+                    <div className="flex items-center justify-between mb-3">
                         <div className="flex items-center gap-2">
                             <Flame className="w-5 h-5 text-orange-500" />
                             <h2 className="text-lg font-serif font-bold text-gray-900">{t('profile.spice_title')}</h2>
                         </div>
-                        <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">
+                        <span className="text-[10px] font-bold text-primary bg-primary/10 px-2.5 py-1 rounded-full uppercase tracking-wider">
                             {t('profile.personalized')}
                         </span>
                     </div>
 
-                    <p className="text-xs text-gray-500 mb-4">
+                    <p className="text-xs text-gray-500 mb-4 leading-relaxed">
                         {t('profile.spice_desc')}
                     </p>
 
-                    {/* Spice Level Selector */}
-                    <div className="grid grid-cols-4 gap-2 mb-6">
-                        {(['mild', 'medium', 'hot', 'volcano'] as const).map((lvl) => {
-                            const isSelected = currentSpiceLevel === lvl;
-                            const info = spiceLabels[lvl];
-                            return (
-                                <button
-                                    key={lvl}
-                                    onClick={() => handleQuickSpiceChange(lvl)}
-                                    className={cn(
-                                        'flex flex-col items-center p-2.5 rounded-2xl border transition-all text-center',
-                                        isSelected
-                                            ? 'bg-orange-50/80 border-primary shadow-sm scale-105'
-                                            : 'bg-gray-50/50 border-gray-100 hover:border-gray-200'
-                                    )}
-                                >
-                                    <span className="text-xl mb-1">{info.icon}</span>
-                                    <span className="text-[11px] font-bold text-gray-900 leading-tight">
-                                        {info.label}
-                                    </span>
-                                </button>
-                            );
-                        })}
-                    </div>
+                    {/* Redesigned Interactive Pimentomètre */}
+                    <Pimentometre
+                        variant="full"
+                        value={effectiveSpiceLevel}
+                        onChange={handleQuickSpiceChange}
+                        recipes={localizedRecipes}
+                        className="mb-6"
+                    />
 
                     {/* Diets & Preferences Tags */}
-                    <div>
+                    <div className="pt-4 border-t border-gray-100">
                         <p className="text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-2">
                             {t('profile.diets_title')}
                         </p>
                         <div className="flex flex-wrap gap-2">
-                            {['100% Naturel (Sans Cubes)', 'Halal', 'Végétarien', 'Sans Gluten', 'Pescétarien', 'Fait Maison'].map(
+                            {['100% Naturel (Sans Cubes)', 'Halal', 'Végétarien', 'Sans Piment', 'Sans Gluten', 'Pescétarien', 'Fait Maison'].map(
                                 (diet) => {
-                                    const active = (user?.preferences?.diets || editData.diets || []).includes(diet);
+                                    const active = (effectiveDiets || []).includes(diet);
                                     return (
                                         <button
                                             key={diet}
+                                            type="button"
                                             onClick={() => handleDietToggle(diet)}
                                             className={cn(
                                                 'px-3 py-1.5 rounded-xl text-xs font-bold transition-all border',
@@ -523,6 +631,7 @@ export function ProfilePage() {
             <section className="px-6 mt-8">
                 <div className="flex gap-2 mb-4 bg-gray-100/80 p-1.5 rounded-2xl">
                     <button
+                        type="button"
                         onClick={() => setActiveTab('cooked')}
                         className={cn(
                             'flex-1 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5',
@@ -535,6 +644,7 @@ export function ProfilePage() {
                         <span>{t('profile.tab_cooked')} ({cookedRecipeObjects.length})</span>
                     </button>
                     <button
+                        type="button"
                         onClick={() => setActiveTab('favorites')}
                         className={cn(
                             'flex-1 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5',
@@ -551,41 +661,243 @@ export function ProfilePage() {
                 {activeTab === 'cooked' ? (
                     cookedRecipeObjects.length > 0 ? (
                         <div className="grid grid-cols-1 gap-4">
-                            {cookedRecipeObjects.map((recipe) => (
-                                <Link
-                                    key={recipe.id}
-                                    to={`/recipe/${recipe.id}`}
-                                    className="bg-white p-3.5 rounded-2xl border border-gray-100 shadow-sm flex items-center gap-4 hover:border-primary/30 transition-all group"
-                                >
-                                    <img
-                                        src={recipe.image}
-                                        alt={recipe.title}
-                                        className="w-16 h-16 rounded-xl object-cover shadow-sm group-hover:scale-105 transition-transform"
-                                    />
-                                    <div className="flex-1 min-w-0">
-                                        <div className="flex items-center gap-2 mb-0.5">
-                                            <span className="text-[9px] font-bold px-2 py-0.5 bg-emerald-50 text-emerald-600 rounded-md uppercase tracking-wider">
-                                                {t('profile.success_badge')}
-                                            </span>
-                                            <span className="text-[10px] text-gray-400">
-                                                {recipe.completedAt
-                                                    ? new Date(recipe.completedAt).toLocaleDateString(dateLocale, {
-                                                          day: 'numeric',
-                                                          month: 'short',
-                                                      })
-                                                    : t('profile.recently')}
-                                            </span>
+                            {cookedRecipeObjects.map((recipe) => {
+                                const isEditingThis = editingFeedbackId === recipe.id;
+                                const sat = recipe.satisfaction;
+                                const satColorClass =
+                                    sat === undefined
+                                        ? 'text-gray-500 bg-gray-100'
+                                        : sat >= 80
+                                        ? 'text-emerald-700 bg-emerald-100'
+                                        : sat >= 55
+                                        ? 'text-amber-800 bg-amber-100'
+                                        : 'text-rose-700 bg-rose-100';
+                                const satBarClass =
+                                    sat === undefined
+                                        ? 'bg-gray-300'
+                                        : sat >= 80
+                                        ? 'from-emerald-400 to-emerald-600'
+                                        : sat >= 55
+                                        ? 'from-amber-400 to-orange-500'
+                                        : 'from-rose-400 to-rose-600';
+
+                                return (
+                                    <div
+                                        key={recipe.id}
+                                        className="bg-white p-4 rounded-3xl border border-gray-100 shadow-sm space-y-3.5"
+                                    >
+                                        {/* Recipe Top Info */}
+                                        <Link
+                                            to={`/recipe/${recipe.id}`}
+                                            className="flex items-start gap-3.5 group"
+                                        >
+                                            <img
+                                                src={recipe.image}
+                                                alt={recipe.title}
+                                                className="w-16 h-16 rounded-2xl object-cover shadow-sm shrink-0 group-hover:scale-105 transition-transform"
+                                            />
+                                            <div className="flex-1 min-w-0">
+                                                <div className="flex flex-wrap items-center gap-1.5 mb-1">
+                                                    <span className="text-[10px] font-bold px-2 py-0.5 bg-emerald-50 text-emerald-700 rounded-md uppercase tracking-wider">
+                                                        {t('profile.success_badge')}
+                                                    </span>
+                                                    {recipe.cookCount && recipe.cookCount > 1 && (
+                                                        <span className="text-[10px] font-bold px-2 py-0.5 bg-orange-50 text-primary rounded-md">
+                                                            ×{recipe.cookCount}
+                                                        </span>
+                                                    )}
+                                                    <span className="text-[11px] text-gray-400">
+                                                        {recipe.completedAt
+                                                            ? new Date(recipe.completedAt).toLocaleDateString(dateLocale, {
+                                                                  day: 'numeric',
+                                                                  month: 'short',
+                                                              })
+                                                            : t('profile.recently')}
+                                                    </span>
+                                                </div>
+                                                <h3 className="font-serif font-bold text-gray-900 text-base leading-snug break-words group-hover:text-primary transition-colors">
+                                                    {recipe.title}
+                                                </h3>
+                                                <p className="text-xs text-gray-400 mt-0.5">
+                                                    {recipe.prepTime + recipe.cookTime} {t('common.minutes')} • {recipe.origin}
+                                                </p>
+                                            </div>
+                                            <ChevronRight className="w-4 h-4 text-gray-300 group-hover:text-primary transition-colors shrink-0 mt-1" />
+                                        </Link>
+
+                                        {/* Satisfaction % Display & Self-Reminder Memo */}
+                                        {!isEditingThis ? (
+                                            <div className="space-y-2.5 pt-2 border-t border-gray-100">
+                                                {/* Satisfaction Bar */}
+                                                <div className="flex items-center justify-between gap-3">
+                                                    <div className="flex-1 space-y-1.5">
+                                                        <div className="flex items-center justify-between gap-2">
+                                                            <span className="text-[11px] font-bold text-gray-600">
+                                                                {t('profile.satisfaction_label')}
+                                                            </span>
+                                                            <span
+                                                                className={cn(
+                                                                    'text-xs font-black px-2 py-0.5 rounded-full',
+                                                                    satColorClass
+                                                                )}
+                                                            >
+                                                                {sat !== undefined
+                                                                    ? `${sat}%`
+                                                                    : t('profile.satisfaction_unrated')}
+                                                            </span>
+                                                        </div>
+                                                        <div className="h-2 w-full rounded-full bg-gray-100 overflow-hidden">
+                                                            <div
+                                                                style={{ width: `${sat ?? 0}%` }}
+                                                                className={cn(
+                                                                    'h-full rounded-full bg-gradient-to-r transition-all duration-300',
+                                                                    satBarClass
+                                                                )}
+                                                            />
+                                                        </div>
+                                                    </div>
+
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => openFeedbackEditor(recipe)}
+                                                        className="px-2.5 py-1.5 rounded-xl bg-gray-50 hover:bg-orange-50 text-gray-600 hover:text-primary border border-gray-200/80 text-[11px] font-bold inline-flex items-center gap-1 shrink-0 transition-colors"
+                                                    >
+                                                        <SlidersHorizontal className="w-3 h-3" />
+                                                        {t('profile.edit_memo_btn')}
+                                                    </button>
+                                                </div>
+
+                                                {/* Personal Self-Reminder Note */}
+                                                {recipe.personalNote ? (
+                                                    <div className="p-3 rounded-2xl bg-amber-50/70 border border-amber-200/70 flex items-start gap-2.5">
+                                                        <StickyNote className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                                                        <div className="min-w-0 flex-1">
+                                                            <p className="text-[10px] font-bold uppercase tracking-wider text-amber-800/80 mb-0.5">
+                                                                {t('profile.next_time_memo')}
+                                                            </p>
+                                                            <p className="text-xs text-amber-950 leading-relaxed break-words">
+                                                                {recipe.personalNote}
+                                                            </p>
+                                                        </div>
+                                                    </div>
+                                                ) : (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => openFeedbackEditor(recipe)}
+                                                        className="w-full p-2.5 rounded-2xl bg-gray-50/80 hover:bg-amber-50/60 border border-dashed border-gray-200 hover:border-amber-300 text-left flex items-center gap-2 text-xs text-gray-500 hover:text-amber-900 transition-colors"
+                                                    >
+                                                        <StickyNote className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                                                        <span>{t('profile.add_memo_placeholder')}</span>
+                                                    </button>
+                                                )}
+                                            </div>
+                                        ) : (
+                                            /* Inline Satisfaction % + Auto-Suggestion Reminder Editor */
+                                            <div className="p-3.5 rounded-2xl bg-orange-50/60 border border-orange-200/80 space-y-3">
+                                                <div className="flex items-center justify-between">
+                                                    <span className="text-xs font-bold text-gray-900">
+                                                        {t('profile.satisfaction_label')}
+                                                    </span>
+                                                    <span className="text-sm font-black text-primary">
+                                                        {draftSatisfaction}%
+                                                    </span>
+                                                </div>
+
+                                                <input
+                                                    type="range"
+                                                    min={0}
+                                                    max={100}
+                                                    step={5}
+                                                    value={draftSatisfaction}
+                                                    onChange={(e) => setDraftSatisfaction(Number(e.target.value))}
+                                                    className="w-full accent-primary cursor-pointer"
+                                                />
+
+                                                <div className="flex flex-wrap gap-1.5">
+                                                    {SATISFACTION_PRESETS.map((pct) => (
+                                                        <button
+                                                            key={pct}
+                                                            type="button"
+                                                            onClick={() => setDraftSatisfaction(pct)}
+                                                            className={cn(
+                                                                'px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-all',
+                                                                draftSatisfaction === pct
+                                                                    ? 'bg-primary text-white border-primary'
+                                                                    : 'bg-white text-gray-600 border-gray-200 hover:border-primary/40'
+                                                            )}
+                                                        >
+                                                            {pct}%
+                                                        </button>
+                                                    ))}
+                                                </div>
+
+                                                <div className="space-y-1.5 pt-1">
+                                                    <label className="text-[11px] font-bold text-gray-700 flex items-center gap-1.5">
+                                                        <Sparkles className="w-3.5 h-3.5 text-primary" />
+                                                        {t('profile.next_time_memo')}
+                                                    </label>
+                                                    <textarea
+                                                        rows={2}
+                                                        value={draftNote}
+                                                        onChange={(e) => setDraftNote(e.target.value)}
+                                                        placeholder={t('profile.memo_input_placeholder')}
+                                                        className="w-full bg-white border border-orange-200 rounded-xl p-2.5 text-xs text-gray-800 outline-none focus:border-primary resize-none leading-relaxed"
+                                                    />
+
+                                                    {/* Quick Auto-Suggestion Chips */}
+                                                    <div className="flex flex-wrap gap-1.5 pt-1">
+                                                        {noteSuggestions.map((sug) => (
+                                                            <button
+                                                                key={sug}
+                                                                type="button"
+                                                                onClick={() => handleAppendSuggestion(sug)}
+                                                                className="px-2.5 py-1 rounded-full bg-white hover:bg-amber-100/80 border border-amber-200/80 text-[10px] font-semibold text-amber-950 transition-colors"
+                                                            >
+                                                                + {sug}
+                                                            </button>
+                                                        ))}
+                                                    </div>
+                                                </div>
+
+                                                <div className="flex items-center justify-end gap-2 pt-1">
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => setEditingFeedbackId(null)}
+                                                        className="px-3 py-2 rounded-xl text-xs font-bold text-gray-500 hover:text-gray-800"
+                                                    >
+                                                        {t('common.cancel')}
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => handleSaveFeedback(recipe.id)}
+                                                        className="px-4 py-2 rounded-xl bg-gray-900 hover:bg-gray-800 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-sm active:scale-95 transition-all"
+                                                    >
+                                                        <Check className="w-3.5 h-3.5" />
+                                                        {t('common.save')}
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        )}
+
+                                        {/* Prominent "Recuisiner cette recette" CTA */}
+                                        <div className="flex items-center gap-2 pt-1">
+                                            <Link
+                                                to={`/recipe/${recipe.id}?cook=true`}
+                                                className="flex-1 py-2.5 px-4 rounded-2xl bg-primary hover:bg-orange-600 text-white text-xs font-bold flex items-center justify-center gap-2 shadow-sm shadow-primary/20 active:scale-98 transition-all"
+                                            >
+                                                <RotateCcw className="w-3.5 h-3.5" />
+                                                <span>{t('profile.recook_btn')}</span>
+                                            </Link>
+                                            <Link
+                                                to={`/recipe/${recipe.id}`}
+                                                className="py-2.5 px-3.5 rounded-2xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold transition-colors shrink-0"
+                                            >
+                                                {t('profile.view_recipe_btn')}
+                                            </Link>
                                         </div>
-                                        <h3 className="font-serif font-bold text-gray-900 truncate text-sm group-hover:text-primary transition-colors">
-                                            {recipe.title}
-                                        </h3>
-                                        <p className="text-[11px] text-gray-400">
-                                            {recipe.prepTime + recipe.cookTime} {t('common.minutes')} • {recipe.origin}
-                                        </p>
                                     </div>
-                                    <ArrowRight className="w-4 h-4 text-gray-300 group-hover:text-primary transition-colors flex-shrink-0" />
-                                </Link>
-                            ))}
+                                );
+                            })}
                         </div>
                     ) : (
                         <div className="bg-white rounded-3xl p-8 border border-gray-100 text-center">

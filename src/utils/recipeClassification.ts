@@ -1,5 +1,5 @@
 import type { Recipe } from '../types';
-import { DESSERT_RECIPE_IDS, BBQ_RECIPE_IDS } from '../data/categories';
+import { DESSERT_RECIPE_IDS, DRINK_RECIPE_IDS, BBQ_RECIPE_IDS } from '../data/categories';
 
 export type CompositionFilter =
     | 'all'
@@ -33,9 +33,9 @@ const RED_MEAT_KEYWORDS = [
 export function matchesComposition(recipe: Recipe, filter: CompositionFilter): boolean {
     if (filter === 'all') return true;
 
-    // Dessert
+    // Dessert (exclude drinks so Boissons & Desserts stay distinct)
     if (filter === 'dessert') {
-        return DESSERT_RECIPE_IDS.includes(recipe.id) || (recipe.tags?.includes('sucre') ?? false);
+        return !DRINK_RECIPE_IDS.includes(recipe.id) && (DESSERT_RECIPE_IDS.includes(recipe.id) || (recipe.tags?.includes('sucre') ?? false));
     }
 
     // Grillades / BBQ

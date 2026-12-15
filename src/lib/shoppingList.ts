@@ -89,10 +89,10 @@ export function formatShoppingListForShare(items: ShoppingItem[]): string {
     const miscLabel = lang === 'en' ? 'Misc' : lang === 'pt' ? 'Diversos' : 'Divers';
     const header =
         lang === 'en'
-            ? "🛒 *My Shopping List - Saveurs d'Afrique*\n\n"
+            ? "🛒 *My Shopping List - Tonoo*\n\n"
             : lang === 'pt'
-            ? "🛒 *Minha Lista de Compras - Saveurs d'Afrique*\n\n"
-            : "🛒 *Ma Liste de Courses - Saveurs d'Afrique*\n\n";
+            ? "🛒 *Minha Lista de Compras - Tonoo*\n\n"
+            : "🛒 *Ma Liste de Courses - Tonoo*\n\n";
 
     // Group by recipe
     const groups: Record<string, ShoppingItem[]> = {};
@@ -112,6 +112,12 @@ export function formatShoppingListForShare(items: ShoppingItem[]): string {
         text += `\n`;
     }
 
-    text += `Partagé depuis l'application Saveurs d'Afrique 🍲`;
+    const footer =
+        lang === 'en'
+            ? 'Shared from Tonoo 🍲'
+            : lang === 'pt'
+            ? 'Compartilhado do app Tonoo 🍲'
+            : "Partagé depuis l'application Tonoo 🍲";
+    text += footer;
     return text;
 }
