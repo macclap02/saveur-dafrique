@@ -44,7 +44,9 @@ export interface Recipe {
     aliases?: string[]; // Regional names and cultural equivalents (e.g., Atassi, Ayimolou, Agoun)
 }
 
-export type PartnerType = 'grocery' | 'restaurant';
+export type PartnerType = 'grocery' | 'restaurant' | 'online';
+
+export type CulinaryUniverse = 'afrique' | 'antilles-ocean-indien' | 'bresil-latino';
 
 export interface Partner {
     id: string;
@@ -63,4 +65,12 @@ export interface Partner {
     image: string;
     isOfficialPartner: boolean;
     tonooBadge?: string;
+    // E-commerce & monetization fields
+    website?: string;
+    deliveryZones?: string[];
+    deliveryModes?: string[];
+    hasFreshDelivery?: boolean;
+    culinaryUniverse?: CulinaryUniverse[];
+    promoCode?: string;
+    promoLabel?: string;
 }

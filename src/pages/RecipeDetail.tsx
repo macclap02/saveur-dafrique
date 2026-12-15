@@ -902,7 +902,13 @@ export function RecipeDetail() {
                         </button>
 
                         <Link
-                            to="/partners?type=grocery"
+                            to={`/partners?recipe=${encodeURIComponent(recipe.title)}&universe=${
+                                recipe.region === 'Amérique du Sud'
+                                    ? 'bresil-latino'
+                                    : recipe.region === 'Caraïbes et Antilles' || recipe.region === 'Océan Indien'
+                                    ? 'antilles-ocean-indien'
+                                    : 'afrique'
+                            }`}
                             className="w-full py-3 px-4 bg-gray-900 hover:bg-gray-800 text-white rounded-2xl flex items-center justify-between gap-3 transition-all shadow-sm group"
                         >
                             <div className="flex items-center gap-3 min-w-0">
