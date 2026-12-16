@@ -1,8 +1,8 @@
-import { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { useState, useEffect, useMemo } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
     Heart, ShoppingBag, FolderHeart, Plus, Trash2, CheckCircle2,
-    Circle, Share2, Copy, Check, X, ChefHat
+    Circle, Share2, Copy, Check, X, ChefHat, Store, ChevronRight
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { RecipeCard } from '../components/ui/RecipeCard';
@@ -19,12 +19,24 @@ import {
     getUserCollections, createCollection, deleteCollection,
     type RecipeCollection
 } from '../lib/collections';
+import { analyzeShoppingList } from '../lib/ingredientPartnerMatcher';
 
 export function FavoritesPage() {
     const { t } = useTranslation();
+    const [searchParams] = useSearchParams();
     const localizedRecipes = useLocalizedRecipes();
     const { isAuthenticated, effectiveFavorites } = useAuth();
-    const [activeTab, setActiveTab] = useState<'favorites' | 'shopping' | 'collections'>('favorites');
+    const initialTab = searchParams.get('tab');
+    const [activeTab, setActiveTab] = useState<'favorites' | 'shopping' | 'collections'>(
+        initialTab === 'shopping' || initialTab === 'collections' ? initialTab : 'favorites'
+    );
+
+    useEffect(() => {
+        const paramTab = searchParams.get('tab');
+        if (paramTab === 'favorites' || paramTab === 'shopping' || paramTab === 'collections') {
+            setActiveTab(paramTab);
+        }
+    }, [searchParams]);
 
     // Shopping List State
     const [shoppingItems, setShoppingItems] = useState<ShoppingItem[]>([]);
@@ -124,6 +136,7 @@ export function FavoritesPage() {
     }, {} as Record<string, ShoppingItem[]>);
 
     const checkedShoppingCount = shoppingItems.filter(i => i.checked).length;
+    const analyzedShopping = useMemo(() => analyzeShoppingList(shoppingItems), [shoppingItems]);
 
     // Active collection details
     const activeCollection = collections.find(c => c.id === selectedCollectionId);
@@ -245,6 +258,31 @@ export function FavoritesPage() {
                 <div className="p-6 max-w-2xl mx-auto">
                     {shoppingItems.length > 0 ? (
                         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+                            {/* Smart Bridge to Matched Partners & Buying Assistant */}
+                            <Link
+                                to="/partners?list=1"
+                                className="mb-5 p-4 rounded-3xl bg-gray-900 hover:bg-gray-800 text-white flex items-center justify-between gap-3 shadow-md transition-all group"
+                            >
+                                <div className="flex items-center gap-3 min-w-0">
+                                    <div className="w-10 h-10 rounded-2xl bg-amber-500/20 text-amber-400 flex items-center justify-center shrink-0">
+                                        <Store className="w-5 h-5" />
+                                    </div>
+                                    <div className="min-w-0">
+                                        <p className="text-xs sm:text-sm font-bold text-amber-300 leading-snug break-words">
+                                            {t('favorites.find_partners_cta_title')}
+                                        </p>
+                                        <p className="text-[11px] text-white/80 mt-0.5 leading-snug break-words">
+                                            {analyzedShopping.specialized.length > 0
+                                                ? t('favorites.find_partners_cta_sub_specialized', {
+                                                      count: analyzedShopping.specialized.length,
+                                                  })
+                                                : t('favorites.find_partners_cta_sub')}
+                                        </p>
+                                    </div>
+                                </div>
+                                <ChevronRight className="w-5 h-5 text-amber-400 shrink-0 group-hover:translate-x-0.5 transition-transform" />
+                            </Link>
+
                             {/* Action Toolbar */}
                             <div className="bg-white p-4 rounded-3xl border border-gray-100 mb-6 shadow-2xs flex flex-wrap items-center justify-between gap-3">
                                 <div className="text-xs text-gray-500 font-semibold">

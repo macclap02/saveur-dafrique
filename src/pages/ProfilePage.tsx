@@ -24,6 +24,9 @@ import {
     SlidersHorizontal,
     Sparkles,
     ChevronRight,
+    Info,
+    Mail,
+    ShieldAlert,
 } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { useAuth, type CookedRecipeRecord } from '../context/AuthContext';
@@ -990,6 +993,59 @@ export function ProfilePage() {
                             🇧🇷 PT
                         </button>
                     </div>
+                </div>
+            </section>
+
+            {/* À propos, Contact & Mentions légales (Discret & léger) */}
+            <section className="px-6 mt-5">
+                <div className="bg-white rounded-[2rem] border border-gray-100 shadow-sm divide-y divide-gray-100 overflow-hidden">
+                    <Link
+                        to="/about"
+                        className="p-4 flex items-center justify-between gap-3 hover:bg-orange-50/40 transition-colors group"
+                    >
+                        <div className="flex items-center gap-3 min-w-0">
+                            <div className="w-9 h-9 rounded-xl bg-orange-50 text-primary flex items-center justify-center shrink-0">
+                                <Info className="w-4 h-4" />
+                            </div>
+                            <div className="min-w-0">
+                                <p className="text-xs font-bold text-gray-900">{t('about.profile_link_about')}</p>
+                                <p className="text-[11px] text-gray-400 leading-snug">{t('about.profile_link_about_sub')}</p>
+                            </div>
+                        </div>
+                        <ChevronRight className="w-4 h-4 text-gray-300 group-hover:text-primary shrink-0" />
+                    </Link>
+
+                    <Link
+                        to="/about?section=contact"
+                        className="p-4 flex items-center justify-between gap-3 hover:bg-orange-50/40 transition-colors group"
+                    >
+                        <div className="flex items-center gap-3 min-w-0">
+                            <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+                                <Mail className="w-4 h-4" />
+                            </div>
+                            <div className="min-w-0">
+                                <p className="text-xs font-bold text-gray-900">{t('about.profile_link_contact')}</p>
+                                <p className="text-[11px] text-gray-400 leading-snug">{t('about.profile_link_contact_sub')}</p>
+                            </div>
+                        </div>
+                        <ChevronRight className="w-4 h-4 text-gray-300 group-hover:text-primary shrink-0" />
+                    </Link>
+
+                    <Link
+                        to="/about?section=legal"
+                        className="p-4 flex items-center justify-between gap-3 hover:bg-orange-50/40 transition-colors group"
+                    >
+                        <div className="flex items-center gap-3 min-w-0">
+                            <div className="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+                                <ShieldAlert className="w-4 h-4" />
+                            </div>
+                            <div className="min-w-0">
+                                <p className="text-xs font-bold text-gray-900">{t('about.profile_link_legal')}</p>
+                                <p className="text-[11px] text-gray-400 leading-snug">{t('about.profile_link_legal_sub')}</p>
+                            </div>
+                        </div>
+                        <ChevronRight className="w-4 h-4 text-gray-300 group-hover:text-primary shrink-0" />
+                    </Link>
                 </div>
             </section>
 

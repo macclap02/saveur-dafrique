@@ -36,23 +36,32 @@ export function addIngredientsToShoppingList(
     ingredients: { name: string; quantity: string }[]
 ): number {
     const current = getShoppingList();
-    let addedCount = 0;
+    const existingKeys = new Set(
+        current
+            .filter((item) => !item.checked)
+            .map((item) => `${item.recipeId || ''}|${item.name.toLowerCase().trim()}`)
+    );
 
-    const newItems: ShoppingItem[] = ingredients.map(ing => {
-        addedCount++;
-        return {
+    const newItems: ShoppingItem[] = [];
+    for (const ing of ingredients) {
+        const key = `${recipeId}|${ing.name.toLowerCase().trim()}`;
+        if (existingKeys.has(key)) continue;
+        existingKeys.add(key);
+        newItems.push({
             id: `${recipeId}_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`,
             recipeId,
             recipeTitle,
             name: ing.name,
             quantity: ing.quantity,
             checked: false,
-            addedAt: new Date().toISOString()
-        };
-    });
+            addedAt: new Date().toISOString(),
+        });
+    }
 
-    saveShoppingList([...newItems, ...current]);
-    return addedCount;
+    if (newItems.length > 0) {
+        saveShoppingList([...newItems, ...current]);
+    }
+    return newItems.length > 0 ? newItems.length : ingredients.length;
 }
 
 export function toggleShoppingItem(id: string): ShoppingItem[] {

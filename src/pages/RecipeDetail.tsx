@@ -1,12 +1,12 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
-import { useParams, Link, useSearchParams } from 'react-router-dom';
+import { useParams, Link, useSearchParams, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { useLocalizedRecipe } from '../lib/localizedData';
+import { useLocalizedRecipe, useLocalizedIngredients } from '../lib/localizedData';
 import {
     ArrowLeft, Clock, Users, ChefHat, CheckCircle2, Play, X,
     ChevronRight, Sparkles, Globe, Heart, Share2, Send, Trash2, Check,
     ShoppingCart, Bookmark, FolderPlus, BookOpen, ChevronDown, PauseCircle,
-    Leaf, ArrowLeftRight, Store, Lightbulb, CheckSquare, Square
+    Leaf, ArrowLeftRight, Store, Lightbulb, CheckSquare, Square, Info
 } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -32,6 +32,10 @@ import {
     splitHistoricalPreview,
     type SupportedLang
 } from '../lib/stepAtomizer';
+import {
+    getIngredientQuickPeek,
+    type IngredientQuickPeekInfo
+} from '../lib/ingredientPartnerMatcher';
 
 interface RecipeComment {
     id: string;
@@ -45,10 +49,18 @@ interface RecipeComment {
 export function RecipeDetail() {
     const { t, i18n } = useTranslation();
     const { id } = useParams<{ id: string }>();
+    const navigate = useNavigate();
     const [searchParams, setSearchParams] = useSearchParams();
     const recipe = useLocalizedRecipe(id);
+    const localizedGlossary = useLocalizedIngredients();
     const { user, isAuthenticated, effectiveFavorites, toggleFavorite, markRecipeAsCooked, isRecipeCooked } = useAuth();
     const [selectedIngredients, setSelectedIngredients] = useState<Set<string>>(new Set());
+    const [activePeek, setActivePeek] = useState<{
+        info: IngredientQuickPeekInfo;
+        quantity: string;
+        rawName: string;
+    } | null>(null);
+    const [justAddedCount, setJustAddedCount] = useState<number>(0);
 
     // Collapsible historical anecdote
     const [showHistory, setShowHistory] = useState(false);
@@ -104,6 +116,8 @@ export function RecipeDetail() {
         setShowHistory(false);
         setShowSubstitutions(false);
         setSelectedIngredients(new Set());
+        setJustAddedCount(0);
+        setActivePeek(null);
 
         // Check if launched directly in "Recuisiner" mode from Profile
         if (searchParams.get('cook') === 'true') {
@@ -342,10 +356,38 @@ export function RecipeDetail() {
         });
         const count = addIngredientsToShoppingList(recipe.title, recipe.id, adaptedIngredients);
         setSelectedIngredients(new Set());
+        setJustAddedCount(count);
         showToast(
             naturalMode && savory
                 ? t('recipe.toast_added_natural', { count })
                 : t('recipe.toast_added_shopping', { count })
+        );
+    };
+
+    const recipeUniverseParam =
+        recipe.region === 'Amérique du Sud'
+            ? 'bresil-latino'
+            : recipe.region === 'Caraïbes et Antilles' || recipe.region === 'Océan Indien'
+            ? 'antilles-ocean-indien'
+            : 'afrique';
+
+    const handleGoToPartnersWithSelection = () => {
+        if (selectedIngredients.size > 0) {
+            const chosenIngredients = recipe.ingredients
+                .filter((ing) => selectedIngredients.has(ing.name))
+                .map((ing) => {
+                    if (naturalMode && savory && ingredientUsesIndustrialBouillon(ing.name)) {
+                        return {
+                            name: `${naturalRec.baseName} (${ing.name})`,
+                            quantity: ing.quantity,
+                        };
+                    }
+                    return ing;
+                });
+            addIngredientsToShoppingList(recipe.title, recipe.id, chosenIngredients);
+        }
+        navigate(
+            `/partners?list=1&recipe=${encodeURIComponent(recipe.title)}&universe=${recipeUniverseParam}`
         );
     };
 
@@ -909,13 +951,28 @@ export function RecipeDetail() {
                             const isSelected = selectedIngredients.has(ing.name);
                             const isBouillon = naturalMode && savory && ingredientUsesIndustrialBouillon(ing.name);
                             const displayName = isBouillon ? naturalRec.baseName : ing.name;
+                            const matchingSub = substitutions.find((sub) =>
+                                ing.name.toLowerCase().includes(sub.keyTerm.toLowerCase().split(' ')[0])
+                            );
+                            const quickPeek = getIngredientQuickPeek(
+                                ing.name,
+                                localizedGlossary,
+                                normalizedLang,
+                                matchingSub?.substitute
+                            );
                             return (
-                                <button
+                                <div
                                     key={ing.name}
-                                    type="button"
                                     role="checkbox"
+                                    tabIndex={0}
                                     aria-checked={isSelected}
                                     onClick={() => toggleIngredient(ing.name)}
+                                    onKeyDown={(e) => {
+                                        if (e.key === 'Enter' || e.key === ' ') {
+                                            e.preventDefault();
+                                            toggleIngredient(ing.name);
+                                        }
+                                    }}
                                     className={cn(
                                         'w-full text-left flex items-center p-3.5 rounded-2xl border transition-all cursor-pointer active:scale-[0.99]',
                                         isSelected
@@ -938,18 +995,39 @@ export function RecipeDetail() {
                                         <Check className="w-3.5 h-3.5 stroke-[3]" />
                                     </span>
                                     <div className="flex-1 min-w-0">
-                                        <span
-                                            className={cn(
-                                                'font-medium text-sm sm:text-base leading-relaxed break-words transition-colors block',
-                                                isSelected
-                                                    ? 'text-gray-900 font-semibold'
-                                                    : isBouillon
-                                                    ? 'text-emerald-900 font-semibold'
-                                                    : 'text-gray-700'
+                                        <div className="flex items-center gap-1.5 flex-wrap">
+                                            <span
+                                                className={cn(
+                                                    'font-medium text-sm sm:text-base leading-relaxed break-words transition-colors',
+                                                    isSelected
+                                                        ? 'text-gray-900 font-semibold'
+                                                        : isBouillon
+                                                        ? 'text-emerald-900 font-semibold'
+                                                        : 'text-gray-700'
+                                                )}
+                                            >
+                                                {displayName}
+                                            </span>
+                                            {quickPeek.isSpecialized && (
+                                                <button
+                                                    type="button"
+                                                    onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        setActivePeek({
+                                                            info: quickPeek,
+                                                            quantity: ing.quantity,
+                                                            rawName: ing.name,
+                                                        });
+                                                    }}
+                                                    aria-label={t('recipe.ingredient_info_aria', { name: ing.name })}
+                                                    title={t('recipe.ingredient_info_tooltip')}
+                                                    className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-amber-100/80 hover:bg-amber-200 text-amber-900 text-[10px] font-bold transition-colors shrink-0"
+                                                >
+                                                    <Info className="w-3 h-3" />
+                                                    <span>{t('recipe.ingredient_info_pill')}</span>
+                                                </button>
                                             )}
-                                        >
-                                            {displayName}
-                                        </span>
+                                        </div>
                                         {isBouillon && (
                                             <span className="block text-xs text-emerald-700 font-medium leading-relaxed break-words mt-0.5">
                                                 {t('recipe.replaces_bouillon', { name: ing.name })}
@@ -958,18 +1036,18 @@ export function RecipeDetail() {
                                     </div>
                                     <span
                                         className={cn(
-                                            'text-xs font-bold uppercase tracking-tight ml-3 shrink-0 text-right max-w-[38%] break-words',
+                                            'text-xs font-bold uppercase tracking-tight ml-3 shrink-0 text-right max-w-[34%] break-words',
                                             isSelected ? 'text-primary' : 'text-gray-500'
                                         )}
                                     >
                                         {ing.quantity}
                                     </span>
-                                </button>
+                                </div>
                             );
                         })}
                     </div>
 
-                    {/* Add Selected Ingredients to Shopping List Button */}
+                    {/* Add Selected Ingredients to Shopping List + Direct Partner Routing Bridge */}
                     <div className="mt-4 space-y-2.5">
                         <button
                             type="button"
@@ -994,14 +1072,27 @@ export function RecipeDetail() {
                             </span>
                         </button>
 
-                        <Link
-                            to={`/partners?recipe=${encodeURIComponent(recipe.title)}&universe=${
-                                recipe.region === 'Amérique du Sud'
-                                    ? 'bresil-latino'
-                                    : recipe.region === 'Caraïbes et Antilles' || recipe.region === 'Océan Indien'
-                                    ? 'antilles-ocean-indien'
-                                    : 'afrique'
-                            }`}
+                        {justAddedCount > 0 && (
+                            <motion.div
+                                initial={{ opacity: 0, y: -4 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                className="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-between gap-2"
+                            >
+                                <span className="text-xs font-bold text-emerald-900 leading-snug">
+                                    ✓ {t('recipe.just_added_ready', { count: justAddedCount })}
+                                </span>
+                                <Link
+                                    to={`/partners?list=1&recipe=${encodeURIComponent(recipe.title)}&universe=${recipeUniverseParam}`}
+                                    className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold shrink-0 transition-colors"
+                                >
+                                    {t('recipe.see_matching_partners')}
+                                </Link>
+                            </motion.div>
+                        )}
+
+                        <button
+                            type="button"
+                            onClick={handleGoToPartnersWithSelection}
                             className="w-full py-3 px-4 bg-gray-900 hover:bg-gray-800 text-white rounded-2xl flex items-center justify-between gap-3 transition-all shadow-sm group"
                         >
                             <div className="flex items-center gap-3 min-w-0">
@@ -1022,7 +1113,7 @@ export function RecipeDetail() {
                                 </div>
                             </div>
                             <ChevronRight className="w-4 h-4 text-amber-400 shrink-0 group-hover:translate-x-0.5 transition-transform" />
-                        </Link>
+                        </button>
                     </div>
                 </section>
 
@@ -1295,6 +1386,134 @@ export function RecipeDetail() {
                             >
                                 {t('recipe.manage_collections')}
                             </Link>
+                        </motion.div>
+                    </motion.div>
+                )}
+            </AnimatePresence>
+
+            {/* INGREDIENT QUICK-PEEK DISCOVERY SHEET (for unfamiliar / specialized ingredients) */}
+            <AnimatePresence>
+                {activePeek && (
+                    <motion.div
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        onClick={() => setActivePeek(null)}
+                        className="fixed inset-0 z-[115] bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-4"
+                    >
+                        <motion.div
+                            initial={{ y: 40, opacity: 0 }}
+                            animate={{ y: 0, opacity: 1 }}
+                            exit={{ y: 40, opacity: 0 }}
+                            onClick={(e) => e.stopPropagation()}
+                            className="w-full max-w-md bg-white rounded-3xl p-6 shadow-2xl space-y-4 max-h-[85vh] overflow-y-auto"
+                        >
+                            <div className="flex items-start justify-between gap-3">
+                                <div className="min-w-0">
+                                    <span
+                                        className={cn(
+                                            'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider mb-1.5',
+                                            activePeek.info.whereToFind === 'partner'
+                                                ? 'bg-orange-100 text-primary'
+                                                : 'bg-emerald-100 text-emerald-700'
+                                        )}
+                                    >
+                                        <Store className="w-3 h-3" />
+                                        {activePeek.info.whereToFind === 'partner'
+                                            ? t('recipe.peek_where_partner')
+                                            : t('recipe.peek_where_supermarket')}
+                                    </span>
+                                    <h3 className="text-xl font-serif font-black text-gray-900 leading-snug break-words">
+                                        {activePeek.info.canonical?.label[normalizedLang] || activePeek.info.name}
+                                    </h3>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => setActivePeek(null)}
+                                    className="p-1.5 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-500 shrink-0"
+                                    aria-label={t('common.close')}
+                                >
+                                    <X className="w-4 h-4" />
+                                </button>
+                            </div>
+
+                            {activePeek.info.description && (
+                                <p className="text-sm text-gray-700 leading-relaxed break-words">
+                                    {activePeek.info.description}
+                                </p>
+                            )}
+
+                            {activePeek.info.aliases.length > 0 && (
+                                <div className="p-3.5 rounded-2xl bg-amber-50/70 border border-amber-200/70 space-y-2">
+                                    <p className="text-[10px] font-bold uppercase tracking-wider text-amber-900">
+                                        {t('recipe.peek_aliases_title')}
+                                    </p>
+                                    <div className="flex flex-wrap gap-1.5">
+                                        {activePeek.info.aliases.map((alias) => (
+                                            <span
+                                                key={alias}
+                                                className="px-2.5 py-1 rounded-full bg-white border border-amber-200 text-xs font-semibold text-amber-950"
+                                            >
+                                                {alias}
+                                            </span>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
+
+                            {activePeek.info.substituteHint && (
+                                <div className="p-3.5 rounded-2xl bg-emerald-50/70 border border-emerald-200/70 flex items-start gap-2.5">
+                                    <ArrowLeftRight className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                                    <div className="min-w-0">
+                                        <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-800 mb-0.5">
+                                            {t('recipe.peek_substitute_title')}
+                                        </p>
+                                        <p className="text-xs text-emerald-950 leading-relaxed break-words">
+                                            {activePeek.info.substituteHint}
+                                        </p>
+                                    </div>
+                                </div>
+                            )}
+
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        toggleIngredient(activePeek.rawName);
+                                        setActivePeek(null);
+                                    }}
+                                    className={cn(
+                                        'py-3 px-4 rounded-2xl text-xs font-bold flex items-center justify-center gap-1.5 border transition-all',
+                                        selectedIngredients.has(activePeek.rawName)
+                                            ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
+                                            : 'bg-orange-50 border-orange-200 text-primary hover:bg-orange-100'
+                                    )}
+                                >
+                                    <Check className="w-4 h-4" />
+                                    <span>
+                                        {selectedIngredients.has(activePeek.rawName)
+                                            ? t('recipe.peek_already_checked')
+                                            : t('recipe.peek_check_btn')}
+                                    </span>
+                                </button>
+
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        addIngredientsToShoppingList(recipe.title, recipe.id, [
+                                            { name: activePeek.rawName, quantity: activePeek.quantity },
+                                        ]);
+                                        setActivePeek(null);
+                                        navigate(
+                                            `/partners?list=1&recipe=${encodeURIComponent(recipe.title)}&universe=${recipeUniverseParam}`
+                                        );
+                                    }}
+                                    className="py-3 px-4 rounded-2xl bg-gray-900 hover:bg-gray-800 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-colors shadow-sm"
+                                >
+                                    <Store className="w-4 h-4 text-amber-400" />
+                                    <span>{t('recipe.peek_find_partner')}</span>
+                                </button>
+                            </div>
                         </motion.div>
                     </motion.div>
                 )}

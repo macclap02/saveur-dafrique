@@ -13,6 +13,7 @@ import { RegisterPage } from './pages/RegisterPage';
 import { HealthySeasoningPage } from './pages/HealthySeasoningPage';
 import { FavoritesPage } from './pages/FavoritesPage';
 import { PartnersPage } from './pages/PartnersPage';
+import { AboutContactPage } from './pages/AboutContactPage';
 import { AuthProvider } from './context/AuthContext';
 import { ScrollToTop } from './components/ScrollToTop';
 
@@ -35,6 +36,7 @@ export default function App() {
             <Route path="/healthy-seasoning" element={<HealthySeasoningPage />} />
             <Route path="/favorites" element={<FavoritesPage />} />
             <Route path="/partners" element={<PartnersPage />} />
+            <Route path="/about" element={<AboutContactPage />} />
             <Route path="/profile" element={<ProfilePage />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />

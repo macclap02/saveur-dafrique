@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams, Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -25,6 +25,11 @@ import {
     Tag,
     Copy,
     ShoppingBag,
+    ShoppingCart,
+    ChevronDown,
+    Trash2,
+    ListChecks,
+    Mail,
 } from 'lucide-react';
 import { partners, getDistanceKm } from '../data/partners';
 import {
@@ -33,6 +38,21 @@ import {
     buildTrackedPartnerUrl,
     getDisplayDomain,
 } from '../lib/partnerAnalytics';
+import {
+    getShoppingList,
+    toggleShoppingItem,
+    removeShoppingItem,
+    formatShoppingListForShare,
+    type ShoppingItem,
+} from '../lib/shoppingList';
+import {
+    analyzeShoppingList,
+    evaluatePartnerCoverage,
+    findBestTwoStoreCombo,
+    type PartnerCoverage,
+} from '../lib/ingredientPartnerMatcher';
+import { PartnerBuyingAssistantModal } from '../components/ui/PartnerBuyingAssistantModal';
+import { submitTonooMessage } from '../lib/contactService';
 import type { Partner, PartnerType, CulinaryUniverse } from '../types';
 import { cn } from '../lib/utils';
 
@@ -77,12 +97,15 @@ function getOnlineBannerGradient(universes?: CulinaryUniverse[]): string {
 }
 
 export function PartnersPage() {
-    const { t } = useTranslation();
+    const { t, i18n } = useTranslation();
+    const langRaw = (i18n.language || 'fr').slice(0, 2).toLowerCase();
+    const lang: 'fr' | 'en' | 'pt' = langRaw === 'en' || langRaw === 'pt' ? langRaw : 'fr';
     const [searchParams, setSearchParams] = useSearchParams();
 
     const initialType = searchParams.get('type');
     const initialUniverse = searchParams.get('universe');
     const initialRecipeContext = searchParams.get('recipe') || '';
+    const openListOnMount = searchParams.get('list') === '1';
 
     const [activeFilter, setActiveFilter] = useState<FilterType>(
         initialType === 'grocery' || initialType === 'restaurant' || initialType === 'online'
@@ -101,6 +124,13 @@ export function PartnersPage() {
     const [freshOnly, setFreshOnly] = useState(false);
     const [recipeContext, setRecipeContext] = useState(initialRecipeContext);
 
+    // Live Shopping List & Partner Matching State
+    const [shoppingItems, setShoppingItems] = useState<ShoppingItem[]>(() => getShoppingList());
+    const [showActiveListDrawer, setShowActiveListDrawer] = useState<boolean>(openListOnMount);
+    const [showSupermarketBasics, setShowSupermarketBasics] = useState<boolean>(false);
+    const [matchShoppingMode, setMatchShoppingMode] = useState<boolean>(true);
+    const [assistantPartnerId, setAssistantPartnerId] = useState<string | null>(null);
+
     const [userCoords, setUserCoords] = useState<UserCoords | null>(null);
     const [isLocating, setIsLocating] = useState(false);
     const [geoError, setGeoError] = useState<string | null>(null);
@@ -109,6 +139,8 @@ export function PartnersPage() {
     // B2B Partner Pro modal state
     const [showPartnerModal, setShowPartnerModal] = useState(false);
     const [leadSubmitted, setLeadSubmitted] = useState(false);
+    const [leadSending, setLeadSending] = useState(false);
+    const [leadMailtoFallback, setLeadMailtoFallback] = useState<string | null>(null);
     const [leadName, setLeadName] = useState('');
     const [leadType, setLeadType] = useState<PartnerType>('grocery');
     const [leadCity, setLeadCity] = useState('');
@@ -118,10 +150,19 @@ export function PartnersPage() {
     // Free Community Suggestion modal state
     const [showSuggestModal, setShowSuggestModal] = useState(false);
     const [suggestSubmitted, setSuggestSubmitted] = useState(false);
+    const [suggestSending, setSuggestSending] = useState(false);
+    const [suggestMailtoFallback, setSuggestMailtoFallback] = useState<string | null>(null);
     const [suggestName, setSuggestName] = useState('');
     const [suggestType, setSuggestType] = useState<PartnerType>('grocery');
     const [suggestCity, setSuggestCity] = useState('');
     const [suggestAddress, setSuggestAddress] = useState('');
+
+    useEffect(() => {
+        const syncList = () => setShoppingItems(getShoppingList());
+        syncList();
+        window.addEventListener('shopping_list_updated', syncList);
+        return () => window.removeEventListener('shopping_list_updated', syncList);
+    }, []);
 
     useEffect(() => {
         const paramType = searchParams.get('type');
@@ -139,6 +180,10 @@ export function PartnersPage() {
         const paramRecipe = searchParams.get('recipe');
         if (paramRecipe) {
             setRecipeContext(paramRecipe);
+        }
+        if (searchParams.get('list') === '1') {
+            setShowActiveListDrawer(true);
+            setMatchShoppingMode(true);
         }
     }, [searchParams]);
 
@@ -211,6 +256,25 @@ export function PartnersPage() {
         return { all: partners.length, grocery, online, restaurant };
     }, []);
 
+    // Analyze the user's shopping list: Specialized (partner) vs Supermarket basics
+    const analyzedShopping = useMemo(() => analyzeShoppingList(shoppingItems), [shoppingItems]);
+    const activeSpecializedItems = useMemo(() => {
+        const unchecked = analyzedShopping.specialized.filter((a) => !a.item.checked);
+        return unchecked.length > 0 ? unchecked : analyzedShopping.specialized;
+    }, [analyzedShopping.specialized]);
+    const isCoverageMatchingActive =
+        matchShoppingMode && activeSpecializedItems.length > 0 && activeFilter !== 'restaurant';
+
+    const coverageMap = useMemo(() => {
+        const map = new Map<string, PartnerCoverage>();
+        if (analyzedShopping.specialized.length === 0) return map;
+        for (const p of partners) {
+            const cov = evaluatePartnerCoverage(p, analyzedShopping.specialized);
+            if (cov) map.set(p.id, cov);
+        }
+        return map;
+    }, [analyzedShopping.specialized]);
+
     const filteredPartners = useMemo(() => {
         const normalizedQuery = normalizeText(query);
         const tokens = normalizedQuery
@@ -231,14 +295,15 @@ export function PartnersPage() {
                 if (selectedUniverse !== 'all') {
                     if (partner.type === 'online') {
                         if (!partner.culinaryUniverse?.includes(selectedUniverse)) return false;
-                    } else if (partner.type === 'restaurant' && recipeContext) {
-                        // When coming from a recipe ingredient bridge, focus on groceries & online stores
+                    } else if (partner.type === 'restaurant' && (recipeContext || isCoverageMatchingActive)) {
                         return false;
                     } else if (selectedUniverse === 'bresil-latino' && partner.type === 'grocery') {
-                        // Most local African groceries don't stock Brazilian/Colombian specialty staples unless mentioned
                         const spec = normalizeText(partner.specialties.join(' ') + ' ' + partner.description);
                         if (!/(bresil|latino|panela|manioc|plantain|farofa)/.test(spec)) return false;
                     }
+                } else if (isCoverageMatchingActive && activeFilter === 'all' && partner.type === 'restaurant') {
+                    // When actively matching a grocery shopping list in "All", focus on groceries & online stores
+                    return false;
                 }
 
                 // Online-specific filters
@@ -287,11 +352,26 @@ export function PartnersPage() {
                     userCoords && partner.type !== 'online'
                         ? getDistanceKm(userCoords.lat, userCoords.lng, partner.lat, partner.lng)
                         : null,
+                coverage: coverageMap.get(partner.id) || null,
             }));
 
-        if (userCoords && activeFilter !== 'online') {
+        if (isCoverageMatchingActive) {
             matches.sort((a, b) => {
-                // Physical venues with distance first, then online stores
+                const covA = a.coverage?.matchedCount ?? -1;
+                const covB = b.coverage?.matchedCount ?? -1;
+                if (covB !== covA) return covB - covA;
+                const officialDiff =
+                    Number(b.partner.isOfficialPartner) - Number(a.partner.isOfficialPartner);
+                if (officialDiff !== 0) return officialDiff;
+                if (a.distanceKm !== null && b.distanceKm !== null) {
+                    return a.distanceKm - b.distanceKm;
+                }
+                if (a.distanceKm !== null) return -1;
+                if (b.distanceKm !== null) return 1;
+                return Number(b.partner.type === 'online') - Number(a.partner.type === 'online');
+            });
+        } else if (userCoords && activeFilter !== 'online') {
+            matches.sort((a, b) => {
                 if (a.distanceKm !== null && b.distanceKm !== null) {
                     return a.distanceKm - b.distanceKm;
                 }
@@ -303,7 +383,6 @@ export function PartnersPage() {
             matches.sort((a, b) => {
                 const officialDiff = Number(b.partner.isOfficialPartner) - Number(a.partner.isOfficialPartner);
                 if (officialDiff !== 0) return officialDiff;
-                // When arriving from a recipe bridge, surface matching online shops right at the top
                 if (recipeContext) {
                     const onlineDiff = Number(b.partner.type === 'online') - Number(a.partner.type === 'online');
                     if (onlineDiff !== 0) return onlineDiff;
@@ -313,7 +392,30 @@ export function PartnersPage() {
         }
 
         return matches;
-    }, [activeFilter, query, userCoords, selectedZone, selectedUniverse, freshOnly, recipeContext]);
+    }, [
+        activeFilter,
+        query,
+        userCoords,
+        selectedZone,
+        selectedUniverse,
+        freshOnly,
+        recipeContext,
+        isCoverageMatchingActive,
+        coverageMap,
+    ]);
+
+    const bestTwoStoreCombo = useMemo(() => {
+        if (!isCoverageMatchingActive) return null;
+        const visibleCoverages = filteredPartners
+            .map((m) => m.coverage)
+            .filter((c): c is PartnerCoverage => Boolean(c));
+        return findBestTwoStoreCombo(visibleCoverages, analyzedShopping.specialized);
+    }, [isCoverageMatchingActive, filteredPartners, analyzedShopping.specialized]);
+
+    const activeAssistantCoverage = useMemo(() => {
+        if (!assistantPartnerId) return null;
+        return coverageMap.get(assistantPartnerId) || null;
+    }, [assistantPartnerId, coverageMap]);
 
     // Anti-empty-state fallback: when a city/search yields 0 physical results, suggest online shops shipping there
     const fallbackOnlineShops = useMemo(() => {
@@ -373,9 +475,29 @@ export function PartnersPage() {
         }
     };
 
-    const handleLeadSubmit = (e: React.FormEvent) => {
+    const handleToggleShoppingItem = (itemId: string) => {
+        setShoppingItems(toggleShoppingItem(itemId));
+    };
+
+    const handleRemoveShoppingItem = (itemId: string) => {
+        setShoppingItems(removeShoppingItem(itemId));
+    };
+
+    const handleCopyActiveList = async () => {
+        const text = formatShoppingListForShare(shoppingItems);
+        if (!text) return;
+        try {
+            await navigator.clipboard.writeText(text);
+            showToast(t('partners.assistant_list_copied'));
+        } catch {
+            showToast(text);
+        }
+    };
+
+    const handleLeadSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!leadName.trim() || !leadCity.trim() || !leadPhone.trim()) return;
+        setLeadSending(true);
         try {
             const key = 'tonoo_partner_leads';
             const existing = JSON.parse(localStorage.getItem(key) || '[]');
@@ -391,12 +513,30 @@ export function PartnersPage() {
         } catch {
             // Ignore storage errors
         }
+
+        const res = await submitTonooMessage({
+            category: 'partner_pro',
+            subject: `[Tonoo • Partenaire Pro] ${leadName.trim()} (${leadCity.trim()})`,
+            senderName: leadName.trim(),
+            senderEmail: leadPhone.includes('@') ? leadPhone.trim() : undefined,
+            message: `Demande d'adhésion Partenaire Pro Tonoo.`,
+            metadata: {
+                Établissement: leadName.trim(),
+                Catégorie: leadType,
+                'Ville / Zone': leadCity.trim(),
+                Contact: leadPhone.trim(),
+                Formule: leadPlan,
+            },
+        });
+        setLeadMailtoFallback(res.deliveredVia === 'mailto_fallback' ? res.mailtoUrl : null);
+        setLeadSending(false);
         setLeadSubmitted(true);
     };
 
-    const handleSuggestSubmit = (e: React.FormEvent) => {
+    const handleSuggestSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!suggestName.trim() || !suggestCity.trim()) return;
+        setSuggestSending(true);
         try {
             const key = 'tonoo_community_suggestions';
             const existing = JSON.parse(localStorage.getItem(key) || '[]');
@@ -411,6 +551,21 @@ export function PartnersPage() {
         } catch {
             // Ignore storage errors
         }
+
+        const res = await submitTonooMessage({
+            category: 'community_suggestion',
+            subject: `[Tonoo • Suggestion Adresse] ${suggestName.trim()} (${suggestCity.trim()})`,
+            senderName: 'Communauté Tonoo',
+            message: `Nouvelle adresse recommandée par un utilisateur.`,
+            metadata: {
+                Nom: suggestName.trim(),
+                Catégorie: suggestType,
+                Ville: suggestCity.trim(),
+                'Adresse / Site': suggestAddress.trim() || 'Non renseignée',
+            },
+        });
+        setSuggestMailtoFallback(res.deliveredVia === 'mailto_fallback' ? res.mailtoUrl : null);
+        setSuggestSending(false);
         setSuggestSubmitted(true);
     };
 
@@ -418,6 +573,7 @@ export function PartnersPage() {
         setShowPartnerModal(false);
         setTimeout(() => {
             setLeadSubmitted(false);
+            setLeadMailtoFallback(null);
             setLeadName('');
             setLeadCity('');
             setLeadPhone('');
@@ -429,6 +585,7 @@ export function PartnersPage() {
         setShowSuggestModal(false);
         setTimeout(() => {
             setSuggestSubmitted(false);
+            setSuggestMailtoFallback(null);
             setSuggestName('');
             setSuggestCity('');
             setSuggestAddress('');
@@ -439,7 +596,14 @@ export function PartnersPage() {
         query || activeFilter !== 'all' || selectedZone !== 'all' || selectedUniverse !== 'all' || freshOnly
     );
 
-    const renderPartnerCard = (partner: Partner, distanceKm: number | null) => {
+    const renderPartnerCard = (
+        partner: Partner,
+        distanceKm: number | null,
+        coverage: PartnerCoverage | null = null
+    ) => {
+        const showCoverage = Boolean(coverage && coverage.totalSpecialized > 0 && coverage.matchedCount > 0);
+        const isFullMatch = Boolean(coverage && coverage.matchedCount === coverage.totalSpecialized && coverage.totalSpecialized > 0);
+
         if (partner.type === 'online') {
             const trackedUrl = partner.website
                 ? buildTrackedPartnerUrl(
@@ -511,6 +675,56 @@ export function PartnersPage() {
                     </div>
 
                     <div className="p-4 space-y-3">
+                        {/* Active Shopping List Coverage Match Strip */}
+                        {showCoverage && coverage && (
+                            <div
+                                className={cn(
+                                    'p-3 rounded-2xl border space-y-2',
+                                    isFullMatch
+                                        ? 'bg-emerald-50/80 border-emerald-200'
+                                        : 'bg-amber-50/70 border-amber-200'
+                                )}
+                            >
+                                <div className="flex flex-wrap items-center justify-between gap-1.5">
+                                    <span
+                                        className={cn(
+                                            'inline-flex items-center gap-1 text-xs font-black',
+                                            isFullMatch ? 'text-emerald-800' : 'text-amber-900'
+                                        )}
+                                    >
+                                        <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                                        {t('partners.coverage_ratio', {
+                                            matched: coverage.matchedCount,
+                                            total: coverage.totalSpecialized,
+                                        })}
+                                    </span>
+                                    <span className="text-[10px] font-bold uppercase tracking-wider text-gray-500">
+                                        {isFullMatch
+                                            ? t('partners.coverage_complete_badge')
+                                            : t('partners.coverage_partial_badge')}
+                                    </span>
+                                </div>
+                                <div className="flex flex-wrap gap-1.5">
+                                    {coverage.matchedItems.map((m) => (
+                                        <span
+                                            key={m.item.id}
+                                            className="px-2 py-0.5 rounded-full bg-white border border-emerald-200 text-[11px] font-semibold text-emerald-900"
+                                        >
+                                            ✓ {m.item.name}
+                                        </span>
+                                    ))}
+                                    {coverage.missingItems.map((m) => (
+                                        <span
+                                            key={m.item.id}
+                                            className="px-2 py-0.5 rounded-full bg-white/70 border border-gray-200 text-[11px] font-medium text-gray-400 line-through"
+                                        >
+                                            {m.item.name}
+                                        </span>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+
                         <p className="text-xs sm:text-sm text-gray-600 leading-relaxed break-words">
                             {partner.description}
                         </p>
@@ -571,17 +785,46 @@ export function PartnersPage() {
 
                         {/* Actions */}
                         <div className="flex items-center gap-2 pt-1">
-                            <a
-                                href={trackedUrl}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                onClick={() => trackPartnerEvent(partner.id, 'website')}
-                                className="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl bg-primary hover:bg-orange-600 text-white text-xs sm:text-sm font-bold transition-colors shadow-sm"
-                            >
-                                <ShoppingBag className="w-4 h-4 shrink-0" />
-                                <span>{t('partners.visit_shop')}</span>
-                                <ExternalLink className="w-3.5 h-3.5 opacity-80 shrink-0" />
-                            </a>
+                            {showCoverage && coverage ? (
+                                <>
+                                    <button
+                                        type="button"
+                                        onClick={() => setAssistantPartnerId(partner.id)}
+                                        className="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-3.5 rounded-xl bg-primary hover:bg-orange-600 text-white text-xs sm:text-sm font-bold transition-colors shadow-sm"
+                                    >
+                                        <ShoppingCart className="w-4 h-4 shrink-0" />
+                                        <span>
+                                            {t('partners.open_assistant_online', {
+                                                matched: coverage.matchedCount,
+                                                total: coverage.totalSpecialized,
+                                            })}
+                                        </span>
+                                    </button>
+                                    <a
+                                        href={trackedUrl}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        onClick={() => trackPartnerEvent(partner.id, 'website')}
+                                        title={t('partners.visit_shop')}
+                                        aria-label={t('partners.visit_shop')}
+                                        className="p-2.5 rounded-xl bg-gray-900 hover:bg-gray-800 text-white transition-colors shrink-0"
+                                    >
+                                        <ExternalLink className="w-4 h-4" />
+                                    </a>
+                                </>
+                            ) : (
+                                <a
+                                    href={trackedUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    onClick={() => trackPartnerEvent(partner.id, 'website')}
+                                    className="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl bg-primary hover:bg-orange-600 text-white text-xs sm:text-sm font-bold transition-colors shadow-sm"
+                                >
+                                    <ShoppingBag className="w-4 h-4 shrink-0" />
+                                    <span>{t('partners.visit_shop')}</span>
+                                    <ExternalLink className="w-3.5 h-3.5 opacity-80 shrink-0" />
+                                </a>
+                            )}
                             <button
                                 type="button"
                                 onClick={() => handleSharePartner(partner)}
@@ -673,6 +916,56 @@ export function PartnersPage() {
                 </div>
 
                 <div className="p-4 space-y-3">
+                    {/* Active Shopping List Coverage Match Strip for Physical Groceries */}
+                    {showCoverage && coverage && (
+                        <div
+                            className={cn(
+                                'p-3 rounded-2xl border space-y-2',
+                                isFullMatch
+                                    ? 'bg-emerald-50/80 border-emerald-200'
+                                    : 'bg-amber-50/70 border-amber-200'
+                            )}
+                        >
+                            <div className="flex flex-wrap items-center justify-between gap-1.5">
+                                <span
+                                    className={cn(
+                                        'inline-flex items-center gap-1 text-xs font-black',
+                                        isFullMatch ? 'text-emerald-800' : 'text-amber-900'
+                                    )}
+                                >
+                                    <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                                    {t('partners.coverage_ratio', {
+                                        matched: coverage.matchedCount,
+                                        total: coverage.totalSpecialized,
+                                    })}
+                                </span>
+                                <span className="text-[10px] font-bold uppercase tracking-wider text-gray-500">
+                                    {isFullMatch
+                                        ? t('partners.coverage_complete_badge')
+                                        : t('partners.coverage_partial_badge')}
+                                </span>
+                            </div>
+                            <div className="flex flex-wrap gap-1.5">
+                                {coverage.matchedItems.map((m) => (
+                                    <span
+                                        key={m.item.id}
+                                        className="px-2 py-0.5 rounded-full bg-white border border-emerald-200 text-[11px] font-semibold text-emerald-900"
+                                    >
+                                        ✓ {m.item.name}
+                                    </span>
+                                ))}
+                                {coverage.missingItems.map((m) => (
+                                    <span
+                                        key={m.item.id}
+                                        className="px-2 py-0.5 rounded-full bg-white/70 border border-gray-200 text-[11px] font-medium text-gray-400 line-through"
+                                    >
+                                        {m.item.name}
+                                    </span>
+                                ))}
+                            </div>
+                        </div>
+                    )}
+
                     <p className="text-xs sm:text-sm text-gray-600 leading-relaxed break-words">
                         {partner.description}
                     </p>
@@ -706,7 +999,22 @@ export function PartnersPage() {
                     </div>
 
                     {/* Actions */}
-                    <div className="flex items-center gap-2 pt-2">
+                    <div className="flex flex-wrap items-center gap-2 pt-2">
+                        {showCoverage && coverage && (
+                            <button
+                                type="button"
+                                onClick={() => setAssistantPartnerId(partner.id)}
+                                className="w-full py-2.5 px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition-colors shadow-sm"
+                            >
+                                <ListChecks className="w-4 h-4 shrink-0" />
+                                <span>
+                                    {t('partners.open_assistant_grocery', {
+                                        matched: coverage.matchedCount,
+                                        total: coverage.totalSpecialized,
+                                    })}
+                                </span>
+                            </button>
+                        )}
                         <a
                             href={mapsUrl}
                             target="_blank"
@@ -895,6 +1203,261 @@ export function PartnersPage() {
 
             {/* Contextual Quick Filters (Non-Sticky — Zero Mobile Clutter) */}
             <div className="px-5 sm:px-6 pt-3.5 max-w-2xl mx-auto space-y-2.5">
+                {/* PERSISTENT CONSULTABLE ACTIVE SHOPPING LIST BANNER */}
+                {shoppingItems.length > 0 && (
+                    <div className="rounded-3xl bg-white border-2 border-primary/25 shadow-sm overflow-hidden">
+                        <div className="p-3.5 sm:p-4 bg-gradient-to-r from-orange-50/90 via-amber-50/50 to-white flex items-center justify-between gap-2.5">
+                            <button
+                                type="button"
+                                onClick={() => setShowActiveListDrawer((v) => !v)}
+                                className="flex items-center gap-3 min-w-0 flex-1 text-left"
+                            >
+                                <div className="w-10 h-10 rounded-2xl bg-primary text-white flex items-center justify-center shrink-0 shadow-sm shadow-primary/20">
+                                    <ShoppingCart className="w-5 h-5" />
+                                </div>
+                                <div className="min-w-0">
+                                    <p className="text-xs sm:text-sm font-serif font-bold text-gray-900 leading-snug break-words">
+                                        {t('partners.active_list_title', { count: shoppingItems.length })}
+                                    </p>
+                                    <p className="text-[11px] text-orange-900/80 leading-snug break-words">
+                                        {analyzedShopping.specialized.length > 0
+                                            ? t('partners.active_list_sub_specialized', {
+                                                  specialized: analyzedShopping.specialized.length,
+                                                  basics: analyzedShopping.supermarket.length,
+                                              })
+                                            : t('partners.active_list_sub_basics_only')}
+                                    </p>
+                                </div>
+                            </button>
+
+                            <div className="flex items-center gap-1.5 shrink-0">
+                                {analyzedShopping.specialized.length > 0 && (
+                                    <button
+                                        type="button"
+                                        onClick={() => setMatchShoppingMode((v) => !v)}
+                                        className={cn(
+                                            'px-2.5 py-1.5 rounded-xl text-[10px] sm:text-[11px] font-bold border transition-all',
+                                            matchShoppingMode
+                                                ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs'
+                                                : 'bg-white text-gray-600 border-gray-200 hover:border-primary/40'
+                                        )}
+                                    >
+                                        {matchShoppingMode
+                                            ? t('partners.match_sort_on')
+                                            : t('partners.match_sort_off')}
+                                    </button>
+                                )}
+                                <button
+                                    type="button"
+                                    onClick={() => setShowActiveListDrawer((v) => !v)}
+                                    aria-expanded={showActiveListDrawer}
+                                    className="p-2 rounded-xl bg-white border border-orange-200 text-primary hover:bg-orange-50 transition-colors"
+                                >
+                                    <ChevronDown
+                                        className={cn(
+                                            'w-4 h-4 transition-transform duration-200',
+                                            showActiveListDrawer && 'rotate-180'
+                                        )}
+                                    />
+                                </button>
+                            </div>
+                        </div>
+
+                        <AnimatePresence initial={false}>
+                            {showActiveListDrawer && (
+                                <motion.div
+                                    initial={{ height: 0, opacity: 0 }}
+                                    animate={{ height: 'auto', opacity: 1 }}
+                                    exit={{ height: 0, opacity: 0 }}
+                                    transition={{ duration: 0.2 }}
+                                    className="overflow-hidden border-t border-orange-100"
+                                >
+                                    <div className="p-4 space-y-3.5 bg-white">
+                                        {/* Specialized Partner Ingredients */}
+                                        {analyzedShopping.specialized.length > 0 && (
+                                            <div className="space-y-2">
+                                                <p className="text-[10px] font-black uppercase tracking-wider text-primary flex items-center gap-1.5">
+                                                    <Store className="w-3.5 h-3.5" />
+                                                    {t('partners.active_list_partner_group', {
+                                                        count: analyzedShopping.specialized.length,
+                                                    })}
+                                                </p>
+                                                <div className="space-y-1.5">
+                                                    {analyzedShopping.specialized.map((a) => (
+                                                        <div
+                                                            key={a.item.id}
+                                                            className={cn(
+                                                                'p-2.5 rounded-2xl border flex items-start gap-2.5 transition-all',
+                                                                a.item.checked
+                                                                    ? 'bg-gray-50 border-gray-100 opacity-60'
+                                                                    : 'bg-orange-50/40 border-orange-100'
+                                                            )}
+                                                        >
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => handleToggleShoppingItem(a.item.id)}
+                                                                className={cn(
+                                                                    'mt-0.5 w-5 h-5 rounded-md border-2 flex items-center justify-center shrink-0 transition-colors',
+                                                                    a.item.checked
+                                                                        ? 'bg-emerald-500 border-emerald-500 text-white'
+                                                                        : 'bg-white border-orange-300 text-transparent'
+                                                                )}
+                                                            >
+                                                                <Check className="w-3 h-3 stroke-[3]" />
+                                                            </button>
+                                                            <div className="flex-1 min-w-0">
+                                                                <div className="flex items-center justify-between gap-2">
+                                                                    <span
+                                                                        className={cn(
+                                                                            'text-xs sm:text-sm font-bold text-gray-900 break-words',
+                                                                            a.item.checked && 'line-through text-gray-400'
+                                                                        )}
+                                                                    >
+                                                                        {a.item.name}
+                                                                    </span>
+                                                                    {a.item.quantity && (
+                                                                        <span className="text-[11px] font-semibold text-gray-500 shrink-0">
+                                                                            {a.item.quantity}
+                                                                        </span>
+                                                                    )}
+                                                                </div>
+                                                                {a.aliases.length > 0 && (
+                                                                    <p className="text-[10px] text-amber-900/80 mt-0.5 leading-snug break-words">
+                                                                        {t('partners.assistant_also_called')}{' '}
+                                                                        {a.aliases.slice(0, 3).join(' · ')}
+                                                                    </p>
+                                                                )}
+                                                            </div>
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => handleRemoveShoppingItem(a.item.id)}
+                                                                className="p-1 text-gray-300 hover:text-rose-500 shrink-0"
+                                                                aria-label={t('common.delete')}
+                                                            >
+                                                                <Trash2 className="w-3.5 h-3.5" />
+                                                            </button>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        )}
+
+                                        {/* Classic Supermarket Basics (collapsible sub-section so partner matching stays accurate) */}
+                                        {analyzedShopping.supermarket.length > 0 && (
+                                            <div className="pt-2 border-t border-gray-100">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setShowSupermarketBasics((v) => !v)}
+                                                    className="w-full flex items-center justify-between text-[11px] font-bold text-gray-500 hover:text-gray-800 py-1"
+                                                >
+                                                    <span>
+                                                        🛒 {t('partners.active_list_supermarket_group', {
+                                                            count: analyzedShopping.supermarket.length,
+                                                        })}
+                                                    </span>
+                                                    <ChevronDown
+                                                        className={cn(
+                                                            'w-3.5 h-3.5 transition-transform',
+                                                            showSupermarketBasics && 'rotate-180'
+                                                        )}
+                                                    />
+                                                </button>
+                                                {showSupermarketBasics && (
+                                                    <div className="mt-2 flex flex-wrap gap-1.5">
+                                                        {analyzedShopping.supermarket.map((a) => (
+                                                            <button
+                                                                key={a.item.id}
+                                                                type="button"
+                                                                onClick={() => handleToggleShoppingItem(a.item.id)}
+                                                                className={cn(
+                                                                    'px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-all',
+                                                                    a.item.checked
+                                                                        ? 'bg-gray-100 text-gray-400 border-gray-200 line-through'
+                                                                        : 'bg-gray-50 text-gray-700 border-gray-200 hover:border-primary/40'
+                                                                )}
+                                                            >
+                                                                {a.item.checked ? '✓ ' : ''}
+                                                                {a.item.name}
+                                                            </button>
+                                                        ))}
+                                                    </div>
+                                                )}
+                                            </div>
+                                        )}
+
+                                        {/* Footer Actions */}
+                                        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-gray-100">
+                                            <button
+                                                type="button"
+                                                onClick={handleCopyActiveList}
+                                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-800 text-xs font-bold transition-colors"
+                                            >
+                                                <Copy className="w-3.5 h-3.5 text-primary" />
+                                                <span>{t('partners.assistant_copy_list')}</span>
+                                            </button>
+                                            <Link
+                                                to="/favorites?tab=shopping"
+                                                className="text-xs font-bold text-primary hover:underline"
+                                            >
+                                                {t('partners.manage_full_list_link')}
+                                            </Link>
+                                        </div>
+                                    </div>
+                                </motion.div>
+                            )}
+                        </AnimatePresence>
+                    </div>
+                )}
+
+                {/* Optimal 2-Store Combo Card (when no single store covers 100% of mixed-continent list) */}
+                {bestTwoStoreCombo && (
+                    <div className="p-4 rounded-2xl bg-gradient-to-r from-gray-900 to-gray-800 text-white space-y-2.5 shadow-sm">
+                        <div className="flex items-center justify-between gap-2">
+                            <span className="inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-amber-300">
+                                <Sparkles className="w-3.5 h-3.5" />
+                                {t('partners.combo_title', {
+                                    combined: bestTwoStoreCombo.combinedCount,
+                                    total: bestTwoStoreCombo.totalSpecialized,
+                                })}
+                            </span>
+                        </div>
+                        <p className="text-xs text-white/80 leading-relaxed break-words">
+                            {t('partners.combo_desc')}
+                        </p>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <button
+                                type="button"
+                                onClick={() => setAssistantPartnerId(bestTwoStoreCombo.primary.partner.id)}
+                                className="p-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-left transition-colors"
+                            >
+                                <p className="text-xs font-bold text-amber-300 break-words">
+                                    1. {bestTwoStoreCombo.primary.partner.name}
+                                </p>
+                                <p className="text-[11px] text-white/80 mt-0.5 break-words">
+                                    {bestTwoStoreCombo.primary.matchedItems
+                                        .map((i) => i.item.name)
+                                        .join(', ')}
+                                </p>
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setAssistantPartnerId(bestTwoStoreCombo.secondary.partner.id)}
+                                className="p-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-left transition-colors"
+                            >
+                                <p className="text-xs font-bold text-emerald-300 break-words">
+                                    2. {bestTwoStoreCombo.secondary.partner.name}
+                                </p>
+                                <p className="text-[11px] text-white/80 mt-0.5 break-words">
+                                    +{' '}
+                                    {bestTwoStoreCombo.secondaryExclusiveItems
+                                        .map((i) => i.item.name)
+                                        .join(', ')}
+                                </p>
+                            </button>
+                        </div>
+                    </div>
+                )}
+
                 {/* Recipe Ingredient Context Banner */}
                 {recipeContext && (
                     <div className="p-3.5 rounded-2xl bg-gradient-to-r from-orange-50 to-amber-50 border border-orange-200 flex items-start justify-between gap-3">
@@ -1063,8 +1626,8 @@ export function PartnersPage() {
 
                 {filteredPartners.length > 0 ? (
                     <div className="space-y-4">
-                        {filteredPartners.map(({ partner, distanceKm }) =>
-                            renderPartnerCard(partner, distanceKm)
+                        {filteredPartners.map(({ partner, distanceKm, coverage }) =>
+                            renderPartnerCard(partner, distanceKm, coverage)
                         )}
                     </div>
                 ) : (
@@ -1229,13 +1792,24 @@ export function PartnersPage() {
                                     <p className="text-xs text-gray-600 leading-relaxed">
                                         {t('partners.suggest_success_desc', { name: suggestName })}
                                     </p>
-                                    <button
-                                        type="button"
-                                        onClick={resetSuggestModal}
-                                        className="mt-2 px-6 py-2.5 rounded-xl bg-gray-900 text-white text-xs font-bold"
-                                    >
-                                        {t('common.close')}
-                                    </button>
+                                    <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+                                        {suggestMailtoFallback && (
+                                            <a
+                                                href={suggestMailtoFallback}
+                                                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-primary text-white text-xs font-bold"
+                                            >
+                                                <Mail className="w-3.5 h-3.5" />
+                                                {t('about.send_via_mail_app')}
+                                            </a>
+                                        )}
+                                        <button
+                                            type="button"
+                                            onClick={resetSuggestModal}
+                                            className="px-6 py-2.5 rounded-xl bg-gray-900 text-white text-xs font-bold"
+                                        >
+                                            {t('common.close')}
+                                        </button>
+                                    </div>
                                 </div>
                             ) : (
                                 <form onSubmit={handleSuggestSubmit} className="space-y-3.5">
@@ -1315,8 +1889,10 @@ export function PartnersPage() {
 
                                     <button
                                         type="submit"
-                                        className="w-full py-3 rounded-2xl bg-primary hover:bg-orange-600 text-white text-sm font-bold transition-colors shadow-md"
+                                        disabled={suggestSending}
+                                        className="w-full py-3 rounded-2xl bg-primary hover:bg-orange-600 disabled:opacity-60 text-white text-sm font-bold transition-colors shadow-md flex items-center justify-center gap-2"
                                     >
+                                        {suggestSending && <Loader2 className="w-4 h-4 animate-spin" />}
                                         {t('partners.suggest_submit')}
                                     </button>
                                 </form>
@@ -1373,13 +1949,24 @@ export function PartnersPage() {
                                     <p className="text-xs text-gray-600 leading-relaxed">
                                         {t('partners.success_desc', { name: leadName })}
                                     </p>
-                                    <button
-                                        type="button"
-                                        onClick={resetProModal}
-                                        className="mt-2 px-6 py-2.5 rounded-xl bg-gray-900 text-white text-xs font-bold"
-                                    >
-                                        {t('common.close')}
-                                    </button>
+                                    <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+                                        {leadMailtoFallback && (
+                                            <a
+                                                href={leadMailtoFallback}
+                                                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-primary text-white text-xs font-bold"
+                                            >
+                                                <Mail className="w-3.5 h-3.5" />
+                                                {t('about.send_via_mail_app')}
+                                            </a>
+                                        )}
+                                        <button
+                                            type="button"
+                                            onClick={resetProModal}
+                                            className="px-6 py-2.5 rounded-xl bg-gray-900 text-white text-xs font-bold"
+                                        >
+                                            {t('common.close')}
+                                        </button>
+                                    </div>
                                 </div>
                             ) : (
                                 <form onSubmit={handleLeadSubmit} className="space-y-3.5">
@@ -1481,14 +2068,29 @@ export function PartnersPage() {
 
                                     <button
                                         type="submit"
-                                        className="w-full py-3 rounded-2xl bg-primary hover:bg-orange-600 text-white text-sm font-bold transition-colors shadow-md"
+                                        disabled={leadSending}
+                                        className="w-full py-3 rounded-2xl bg-primary hover:bg-orange-600 disabled:opacity-60 text-white text-sm font-bold transition-colors shadow-md flex items-center justify-center gap-2"
                                     >
+                                        {leadSending && <Loader2 className="w-4 h-4 animate-spin" />}
                                         {t('partners.submit_btn')}
                                     </button>
                                 </form>
                             )}
                         </motion.div>
                     </motion.div>
+                )}
+            </AnimatePresence>
+
+            {/* BUYING ASSISTANT MODAL (Deep-Link Search for E-Commerce + In-Aisle / WhatsApp Check for Groceries) */}
+            <AnimatePresence>
+                {activeAssistantCoverage && (
+                    <PartnerBuyingAssistantModal
+                        coverage={activeAssistantCoverage}
+                        lang={lang}
+                        onClose={() => setAssistantPartnerId(null)}
+                        onToggleItem={handleToggleShoppingItem}
+                        onCopyFeedback={showToast}
+                    />
                 )}
             </AnimatePresence>
         </div>

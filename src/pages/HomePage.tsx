@@ -425,6 +425,21 @@ export function HomePage() {
                         <div className="absolute top-0 right-0 w-32 h-32 bg-primary rounded-full blur-[80px] opacity-20 -mr-10 -mt-10" />
                         <div className="absolute bottom-0 left-0 w-24 h-24 bg-orange-400 rounded-full blur-[60px] opacity-10 -ml-5 -mb-5" />
                     </div>
+
+                    {/* Discrete About / Contact / Disclaimers Footer Links */}
+                    <div className="mt-5 flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 text-[11px] font-semibold text-gray-400">
+                        <Link to="/about" className="hover:text-primary transition-colors">
+                            {t('about.footer_link_about')}
+                        </Link>
+                        <span aria-hidden="true">•</span>
+                        <Link to="/about?section=contact" className="hover:text-primary transition-colors">
+                            {t('about.footer_link_contact')}
+                        </Link>
+                        <span aria-hidden="true">•</span>
+                        <Link to="/about?section=legal" className="hover:text-primary transition-colors">
+                            {t('about.footer_link_legal')}
+                        </Link>
+                    </div>
                 </div>
             </motion.div>
         </div>
