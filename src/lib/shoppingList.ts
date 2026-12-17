@@ -80,6 +80,13 @@ export function removeShoppingItem(id: string): ShoppingItem[] {
     return updated;
 }
 
+export function removeShoppingItemsByRecipe(recipeTitle: string): ShoppingItem[] {
+    const current = getShoppingList();
+    const updated = current.filter(item => (item.recipeTitle || '') !== recipeTitle);
+    saveShoppingList(updated);
+    return updated;
+}
+
 export function clearCheckedShoppingItems(): ShoppingItem[] {
     const current = getShoppingList();
     const updated = current.filter(item => !item.checked);

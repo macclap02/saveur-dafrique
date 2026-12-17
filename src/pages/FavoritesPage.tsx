@@ -2,7 +2,8 @@ import { useState, useEffect, useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
     Heart, ShoppingBag, FolderHeart, Plus, Trash2, CheckCircle2,
-    Circle, Share2, Copy, Check, X, ChefHat, Store, ChevronRight
+    Share2, Copy, Check, X, ChefHat, Store, ShoppingCart,
+    ChevronDown, ChevronUp, RotateCcw
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { RecipeCard } from '../components/ui/RecipeCard';
@@ -11,7 +12,7 @@ import { cn } from '../lib/utils';
 import { useTranslation } from 'react-i18next';
 import { useLocalizedRecipes } from '../lib/localizedData';
 import {
-    getShoppingList, toggleShoppingItem, removeShoppingItem,
+    getShoppingList, toggleShoppingItem, removeShoppingItem, removeShoppingItemsByRecipe,
     clearCheckedShoppingItems, clearAllShoppingItems, formatShoppingListForShare,
     type ShoppingItem
 } from '../lib/shoppingList';
@@ -19,11 +20,11 @@ import {
     getUserCollections, createCollection, deleteCollection,
     type RecipeCollection
 } from '../lib/collections';
-import { analyzeShoppingList } from '../lib/ingredientPartnerMatcher';
+import { WhereToBuyDrawer } from '../components/ui/WhereToBuyDrawer';
 
 export function FavoritesPage() {
     const { t } = useTranslation();
-    const [searchParams] = useSearchParams();
+    const [searchParams, setSearchParams] = useSearchParams();
     const localizedRecipes = useLocalizedRecipes();
     const { isAuthenticated, effectiveFavorites } = useAuth();
     const initialTab = searchParams.get('tab');
@@ -31,16 +32,38 @@ export function FavoritesPage() {
         initialTab === 'shopping' || initialTab === 'collections' ? initialTab : 'favorites'
     );
 
+    // Shopping List State
+    const [shoppingItems, setShoppingItems] = useState<ShoppingItem[]>([]);
+    const [selectedRecipeFilter, setSelectedRecipeFilter] = useState<string>('all');
+    const [selectedForBuy, setSelectedForBuy] = useState<Set<string>>(new Set());
+    const [showBoughtItems, setShowBoughtItems] = useState(false);
+    const [showWhereToBuy, setShowWhereToBuy] = useState(false);
+    const [copiedShare, setCopiedShare] = useState(false);
+    const [toastMsg, setToastMsg] = useState<string | null>(null);
+
+    const showToast = (msg: string) => {
+        setToastMsg(msg);
+        setTimeout(() => setToastMsg(null), 2600);
+    };
+
     useEffect(() => {
         const paramTab = searchParams.get('tab');
         if (paramTab === 'favorites' || paramTab === 'shopping' || paramTab === 'collections') {
             setActiveTab(paramTab);
         }
-    }, [searchParams]);
-
-    // Shopping List State
-    const [shoppingItems, setShoppingItems] = useState<ShoppingItem[]>([]);
-    const [copiedShare, setCopiedShare] = useState(false);
+        const paramRecipe = searchParams.get('recipe');
+        if (paramRecipe) {
+            setSelectedRecipeFilter(paramRecipe);
+            setSelectedForBuy(new Set());
+        }
+        if (searchParams.get('find') === '1') {
+            setActiveTab('shopping');
+            setShowWhereToBuy(true);
+            const next = new URLSearchParams(searchParams);
+            next.delete('find');
+            setSearchParams(next, { replace: true });
+        }
+    }, [searchParams, setSearchParams]);
 
     // Collections State
     const [collections, setCollections] = useState<RecipeCollection[]>([]);
@@ -76,6 +99,43 @@ export function FavoritesPage() {
 
     const handleRemoveItem = (id: string) => {
         setShoppingItems(removeShoppingItem(id));
+        setSelectedForBuy((prev) => {
+            if (!prev.has(id)) return prev;
+            const next = new Set(prev);
+            next.delete(id);
+            return next;
+        });
+    };
+
+    const handleRemoveRecipeGroup = (recipeTitle: string, isMisc: boolean) => {
+        const keyToRemove = isMisc ? '' : recipeTitle;
+        setShoppingItems(removeShoppingItemsByRecipe(keyToRemove));
+        setSelectedForBuy(new Set());
+        if (selectedRecipeFilter === recipeTitle) {
+            setSelectedRecipeFilter('all');
+        }
+    };
+
+    const handleToggleSelectForBuy = (id: string) => {
+        setSelectedForBuy((prev) => {
+            const next = new Set(prev);
+            if (next.has(id)) next.delete(id);
+            else next.add(id);
+            return next;
+        });
+    };
+
+    const handleToggleSelectGroup = (items: ShoppingItem[]) => {
+        const allSelected = items.length > 0 && items.every((i) => selectedForBuy.has(i.id));
+        setSelectedForBuy((prev) => {
+            const next = new Set(prev);
+            if (allSelected) {
+                items.forEach((i) => next.delete(i.id));
+            } else {
+                items.forEach((i) => next.add(i.id));
+            }
+            return next;
+        });
     };
 
     const handleClearChecked = () => {
@@ -127,16 +187,51 @@ export function FavoritesPage() {
         }
     };
 
-    // Group shopping items by recipeTitle
-    const groupedShopping = shoppingItems.reduce((acc, item) => {
-        const key = item.recipeTitle || t('favorites.other_ingredients');
-        if (!acc[key]) acc[key] = [];
-        acc[key].push(item);
-        return acc;
-    }, {} as Record<string, ShoppingItem[]>);
+    const remainingItems = useMemo(() => shoppingItems.filter((i) => !i.checked), [shoppingItems]);
+    const boughtItems = useMemo(() => shoppingItems.filter((i) => i.checked), [shoppingItems]);
+    const miscLabel = t('favorites.other_ingredients');
 
-    const checkedShoppingCount = shoppingItems.filter(i => i.checked).length;
-    const analyzedShopping = useMemo(() => analyzeShoppingList(shoppingItems), [shoppingItems]);
+    // Group remaining items by recipeTitle
+    const groupedRemaining = useMemo(() => {
+        return remainingItems.reduce((acc, item) => {
+            const key = item.recipeTitle || miscLabel;
+            if (!acc[key]) acc[key] = [];
+            acc[key].push(item);
+            return acc;
+        }, {} as Record<string, ShoppingItem[]>);
+    }, [remainingItems, miscLabel]);
+
+    const recipeGroupNames = useMemo(() => Object.keys(groupedRemaining), [groupedRemaining]);
+
+    // Auto-reset recipe filter if that recipe was removed
+    useEffect(() => {
+        if (selectedRecipeFilter !== 'all' && !groupedRemaining[selectedRecipeFilter]) {
+            setSelectedRecipeFilter('all');
+        }
+    }, [selectedRecipeFilter, groupedRemaining]);
+
+    const visibleGroups = useMemo(() => {
+        if (selectedRecipeFilter !== 'all' && groupedRemaining[selectedRecipeFilter]) {
+            return [[selectedRecipeFilter, groupedRemaining[selectedRecipeFilter]] as [string, ShoppingItem[]]];
+        }
+        return Object.entries(groupedRemaining);
+    }, [selectedRecipeFilter, groupedRemaining]);
+
+    const visibleRemainingItems = useMemo(
+        () => visibleGroups.flatMap(([, items]) => items),
+        [visibleGroups]
+    );
+
+    const activeSelectedItems = useMemo(
+        () => visibleRemainingItems.filter((i) => selectedForBuy.has(i.id)),
+        [visibleRemainingItems, selectedForBuy]
+    );
+
+    // Items passed to the compact WhereToBuyDrawer: explicitly checked items, or all visible items in the isolated recipe
+    const drawerTargetItems =
+        activeSelectedItems.length > 0 ? activeSelectedItems : visibleRemainingItems;
+
+    const checkedShoppingCount = boughtItems.length;
 
     // Active collection details
     const activeCollection = collections.find(c => c.id === selectedCollectionId);
@@ -233,7 +328,16 @@ export function FavoritesPage() {
                             className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
                         >
                             {favoriteRecipes.map(recipe => (
-                                <RecipeCard key={recipe.id} recipe={recipe} />
+                                <div key={recipe.id} className="space-y-1.5">
+                                    <RecipeCard recipe={recipe} />
+                                    <Link
+                                        to={`/recipe/${recipe.id}#ingredients`}
+                                        className="w-full py-2 px-3.5 rounded-2xl bg-white hover:bg-orange-50 border border-gray-200/80 hover:border-orange-200 text-xs font-bold text-gray-700 hover:text-primary flex items-center justify-center gap-1.5 transition-colors shadow-2xs"
+                                    >
+                                        <ShoppingCart className="w-3.5 h-3.5 text-primary shrink-0" />
+                                        <span>{t('favorites.pick_ingredients_link')}</span>
+                                    </Link>
+                                </div>
                             ))}
                         </motion.div>
                     ) : (
@@ -253,47 +357,71 @@ export function FavoritesPage() {
                 </div>
             )}
 
-            {/* TAB 2: SHOPPING LIST */}
+            {/* TAB 2: SHOPPING LIST — Recipe isolation + compact selection + WhereToBuyDrawer */}
             {activeTab === 'shopping' && (
-                <div className="p-6 max-w-2xl mx-auto">
+                <div className="p-5 sm:p-6 pb-44 max-w-2xl mx-auto">
                     {shoppingItems.length > 0 ? (
-                        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-                            {/* Smart Bridge to Matched Partners & Buying Assistant */}
-                            <Link
-                                to="/partners?list=1"
-                                className="mb-5 p-4 rounded-3xl bg-gray-900 hover:bg-gray-800 text-white flex items-center justify-between gap-3 shadow-md transition-all group"
-                            >
-                                <div className="flex items-center gap-3 min-w-0">
-                                    <div className="w-10 h-10 rounded-2xl bg-amber-500/20 text-amber-400 flex items-center justify-center shrink-0">
-                                        <Store className="w-5 h-5" />
-                                    </div>
-                                    <div className="min-w-0">
-                                        <p className="text-xs sm:text-sm font-bold text-amber-300 leading-snug break-words">
-                                            {t('favorites.find_partners_cta_title')}
-                                        </p>
-                                        <p className="text-[11px] text-white/80 mt-0.5 leading-snug break-words">
-                                            {analyzedShopping.specialized.length > 0
-                                                ? t('favorites.find_partners_cta_sub_specialized', {
-                                                      count: analyzedShopping.specialized.length,
-                                                  })
-                                                : t('favorites.find_partners_cta_sub')}
-                                        </p>
+                        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-4">
+                            {/* Horizontal Recipe Isolation Pills */}
+                            {recipeGroupNames.length > 1 && (
+                                <div className="space-y-1.5">
+                                    <p className="text-[10px] font-bold uppercase tracking-wider text-gray-400 px-1">
+                                        {t('favorites.isolate_recipe_label')}
+                                    </p>
+                                    <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-hide pb-1">
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setSelectedRecipeFilter('all');
+                                                setSelectedForBuy(new Set());
+                                            }}
+                                            className={cn(
+                                                'px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap border transition-colors',
+                                                selectedRecipeFilter === 'all'
+                                                    ? 'bg-gray-900 text-white border-gray-900 shadow-2xs'
+                                                    : 'bg-white text-gray-600 border-gray-200 hover:border-primary/40'
+                                            )}
+                                        >
+                                            {t('favorites.filter_all_recipes', { count: remainingItems.length })}
+                                        </button>
+                                        {recipeGroupNames.map((name) => {
+                                            const active = selectedRecipeFilter === name;
+                                            return (
+                                                <button
+                                                    key={name}
+                                                    type="button"
+                                                    onClick={() => {
+                                                        setSelectedRecipeFilter(active ? 'all' : name);
+                                                        setSelectedForBuy(new Set());
+                                                    }}
+                                                    className={cn(
+                                                        'px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap border transition-colors',
+                                                        active
+                                                            ? 'bg-primary text-white border-primary shadow-2xs'
+                                                            : 'bg-white text-gray-700 border-gray-200 hover:bg-orange-50 hover:text-primary'
+                                                    )}
+                                                >
+                                                    {name} ({groupedRemaining[name].length})
+                                                </button>
+                                            );
+                                        })}
                                     </div>
                                 </div>
-                                <ChevronRight className="w-5 h-5 text-amber-400 shrink-0 group-hover:translate-x-0.5 transition-transform" />
-                            </Link>
+                            )}
 
                             {/* Action Toolbar */}
-                            <div className="bg-white p-4 rounded-3xl border border-gray-100 mb-6 shadow-2xs flex flex-wrap items-center justify-between gap-3">
-                                <div className="text-xs text-gray-500 font-semibold">
-                                    {t('favorites.shopping_checked', { checked: checkedShoppingCount, total: shoppingItems.length })}
+                            <div className="bg-white p-3.5 rounded-2xl border border-gray-100 shadow-2xs flex flex-wrap items-center justify-between gap-2.5">
+                                <div className="text-xs text-gray-500 font-semibold leading-snug">
+                                    {activeSelectedItems.length > 0
+                                        ? t('favorites.selected_to_buy_count', { count: activeSelectedItems.length })
+                                        : t('favorites.remaining_hint', { count: visibleRemainingItems.length })}
                                 </div>
 
-                                <div className="flex items-center gap-2">
+                                <div className="flex items-center gap-1.5">
                                     <button
                                         type="button"
                                         onClick={handleShareWhatsApp}
-                                        className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold rounded-xl shadow-xs transition-all active:scale-95"
+                                        className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold rounded-xl shadow-xs transition-all active:scale-95"
                                     >
                                         <Share2 className="w-3.5 h-3.5" />
                                         {t('favorites.whatsapp_btn')}
@@ -302,89 +430,197 @@ export function FavoritesPage() {
                                     <button
                                         type="button"
                                         onClick={handleCopyList}
-                                        className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-800 text-xs font-bold rounded-xl transition-all active:scale-95"
+                                        className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-800 text-xs font-bold rounded-xl transition-all active:scale-95"
                                     >
                                         {copiedShare ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
                                         {copiedShare ? t('common.copied') : t('common.copy')}
                                     </button>
-
-                                    {checkedShoppingCount > 0 && (
-                                        <button
-                                            type="button"
-                                            onClick={handleClearChecked}
-                                            className="px-2.5 py-1.5 text-xs text-rose-500 hover:bg-rose-50 rounded-xl font-bold transition-all"
-                                        >
-                                            {t('favorites.clear_checked')}
-                                        </button>
-                                    )}
 
                                     <button
                                         type="button"
                                         onClick={handleClearAll}
                                         className="p-1.5 text-gray-400 hover:text-rose-500 rounded-xl transition-colors"
                                         aria-label={t('common.delete')}
+                                        title={t('common.delete')}
                                     >
                                         <Trash2 className="w-4 h-4" />
                                     </button>
                                 </div>
                             </div>
 
-                            {/* Grouped Shopping Items */}
-                            <div className="space-y-6">
-                                {Object.entries(groupedShopping).map(([recipeTitle, items]) => (
-                                    <div key={recipeTitle} className="bg-white p-5 rounded-3xl border border-gray-100 shadow-2xs">
-                                        <div className="flex items-center justify-between mb-3 pb-2 border-b border-gray-50">
-                                            <h3 className="font-serif font-bold text-sm text-gray-900 flex items-center gap-2">
-                                                <ChefHat className="w-4 h-4 text-primary" />
-                                                <span>{recipeTitle}</span>
-                                            </h3>
-                                            <span className="text-[10px] font-bold text-gray-400 uppercase">
-                                                {t(items.length === 1 ? 'favorites.ingredient_one' : 'favorites.ingredient_other', { count: items.length })}
-                                            </span>
-                                        </div>
-
-                                        <div className="space-y-2">
-                                            {items.map(item => (
-                                                <div
-                                                    key={item.id}
-                                                    onClick={() => handleToggleItem(item.id)}
-                                                    className={cn(
-                                                        "flex items-center justify-between p-3 rounded-2xl border transition-all cursor-pointer group",
-                                                        item.checked
-                                                            ? "bg-gray-50 border-gray-100 opacity-60"
-                                                            : "bg-white border-gray-100 hover:border-primary/30"
-                                                    )}
-                                                >
-                                                    <div className="flex items-center gap-3 min-w-0">
-                                                        <div className={cn("transition-colors", item.checked ? "text-emerald-500" : "text-gray-300")}>
-                                                            {item.checked ? <CheckCircle2 className="w-5 h-5" /> : <Circle className="w-5 h-5" />}
-                                                        </div>
-                                                        <span className={cn("text-xs sm:text-sm font-medium text-gray-800 truncate", item.checked && "line-through text-gray-400")}>
-                                                            {item.name}
-                                                        </span>
-                                                    </div>
-
-                                                    <div className="flex items-center gap-3 shrink-0 ml-2">
-                                                        <span className="text-xs font-bold text-gray-400">
-                                                            {item.quantity}
-                                                        </span>
+                            {/* Grouped Remaining Shopping Items */}
+                            {visibleGroups.length > 0 ? (
+                                <div className="space-y-4">
+                                    {visibleGroups.map(([recipeTitle, items]) => {
+                                        const allSelectedInGroup = items.every((i) => selectedForBuy.has(i.id));
+                                        const isMisc = recipeTitle === miscLabel && items.every((i) => !i.recipeTitle);
+                                        return (
+                                            <div key={recipeTitle} className="bg-white p-4 sm:p-5 rounded-3xl border border-gray-100 shadow-2xs space-y-3">
+                                                <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-gray-100">
+                                                    <h3 className="font-serif font-bold text-sm sm:text-base text-gray-900 flex items-center gap-2 min-w-0">
+                                                        <ChefHat className="w-4 h-4 text-primary shrink-0" />
+                                                        <span className="break-words">{recipeTitle}</span>
+                                                    </h3>
+                                                    <div className="flex items-center gap-2 shrink-0">
                                                         <button
                                                             type="button"
-                                                            onClick={(e) => {
-                                                                e.stopPropagation();
-                                                                handleRemoveItem(item.id);
-                                                            }}
-                                                            className="text-gray-300 hover:text-rose-500 p-1 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity"
+                                                            onClick={() => handleToggleSelectGroup(items)}
+                                                            className="text-[11px] font-bold text-primary hover:underline"
                                                         >
-                                                            <Trash2 className="w-3.5 h-3.5" />
+                                                            {allSelectedInGroup
+                                                                ? t('recipe.deselect_all_ingredients')
+                                                                : t('recipe.select_all_ingredients')}
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => handleRemoveRecipeGroup(recipeTitle, isMisc)}
+                                                            className="px-2 py-1 rounded-lg bg-gray-100 hover:bg-rose-50 text-gray-500 hover:text-rose-600 text-[10px] font-bold transition-colors"
+                                                            title={t('favorites.remove_recipe_btn')}
+                                                        >
+                                                            {t('favorites.remove_recipe_btn')}
                                                         </button>
                                                     </div>
                                                 </div>
+
+                                                <div className="space-y-2">
+                                                    {items.map((item) => {
+                                                        const isSelected = selectedForBuy.has(item.id);
+                                                        return (
+                                                            <div
+                                                                key={item.id}
+                                                                onClick={() => handleToggleSelectForBuy(item.id)}
+                                                                className={cn(
+                                                                    'flex items-center justify-between gap-2.5 p-3 rounded-2xl border transition-all cursor-pointer',
+                                                                    isSelected
+                                                                        ? 'bg-orange-50/80 border-primary/50 ring-1 ring-primary/15'
+                                                                        : 'bg-white border-gray-100 hover:border-primary/30'
+                                                                )}
+                                                            >
+                                                                <div className="flex items-center gap-3 min-w-0 flex-1">
+                                                                    <span
+                                                                        className={cn(
+                                                                            'w-5 h-5 rounded-md border-2 flex items-center justify-center shrink-0 transition-all',
+                                                                            isSelected
+                                                                                ? 'bg-primary border-primary text-white'
+                                                                                : 'border-gray-300 bg-white text-transparent'
+                                                                        )}
+                                                                    >
+                                                                        <Check className="w-3 h-3 stroke-[3]" />
+                                                                    </span>
+                                                                    <div className="min-w-0 flex-1">
+                                                                        <span
+                                                                            className={cn(
+                                                                                'text-xs sm:text-sm font-medium leading-snug break-words block',
+                                                                                isSelected ? 'text-gray-900 font-bold' : 'text-gray-800'
+                                                                            )}
+                                                                        >
+                                                                            {item.name}
+                                                                        </span>
+                                                                        {item.quantity && (
+                                                                            <span className="text-[11px] font-semibold text-gray-400 block">
+                                                                                {item.quantity}
+                                                                            </span>
+                                                                        )}
+                                                                    </div>
+                                                                </div>
+
+                                                                <div className="flex items-center gap-1 shrink-0">
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={(e) => {
+                                                                            e.stopPropagation();
+                                                                            handleToggleItem(item.id);
+                                                                        }}
+                                                                        title={t('favorites.mark_bought_btn')}
+                                                                        aria-label={t('favorites.mark_bought_btn')}
+                                                                        className="px-2 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[10px] font-bold transition-colors"
+                                                                    >
+                                                                        {t('favorites.mark_bought_short')}
+                                                                    </button>
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={(e) => {
+                                                                            e.stopPropagation();
+                                                                            handleRemoveItem(item.id);
+                                                                        }}
+                                                                        aria-label={t('common.delete')}
+                                                                        className="text-gray-300 hover:text-rose-500 p-1.5 rounded-lg transition-colors"
+                                                                    >
+                                                                        <Trash2 className="w-3.5 h-3.5" />
+                                                                    </button>
+                                                                </div>
+                                                            </div>
+                                                        );
+                                                    })}
+                                                </div>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            ) : (
+                                <div className="bg-emerald-50/70 border border-emerald-200 rounded-3xl p-6 text-center space-y-2">
+                                    <CheckCircle2 className="w-8 h-8 text-emerald-600 mx-auto" />
+                                    <p className="text-sm font-serif font-bold text-emerald-950">
+                                        {t('favorites.all_bought_title')}
+                                    </p>
+                                    <button
+                                        type="button"
+                                        onClick={handleClearChecked}
+                                        className="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold"
+                                    >
+                                        {t('favorites.clear_checked')}
+                                    </button>
+                                </div>
+                            )}
+
+                            {/* Collapsible "Already Bought" Drawer */}
+                            {checkedShoppingCount > 0 && (
+                                <div className="bg-white rounded-2xl border border-gray-100 overflow-hidden">
+                                    <div className="px-4 py-3 flex items-center justify-between gap-2">
+                                        <button
+                                            type="button"
+                                            onClick={() => setShowBoughtItems((v) => !v)}
+                                            className="flex items-center gap-2 text-xs font-bold text-gray-500 hover:text-gray-800"
+                                        >
+                                            <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+                                            <span>{t('favorites.bought_section_title', { count: checkedShoppingCount })}</span>
+                                            <ChevronDown
+                                                className={cn(
+                                                    'w-3.5 h-3.5 transition-transform',
+                                                    showBoughtItems && 'rotate-180'
+                                                )}
+                                            />
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={handleClearChecked}
+                                            className="text-[11px] font-bold text-rose-500 hover:underline"
+                                        >
+                                            {t('favorites.clear_checked')}
+                                        </button>
+                                    </div>
+                                    {showBoughtItems && (
+                                        <div className="px-4 pb-3 pt-1 border-t border-gray-100 space-y-1.5">
+                                            {boughtItems.map((item) => (
+                                                <div
+                                                    key={item.id}
+                                                    className="flex items-center justify-between gap-2 py-1.5 text-xs text-gray-400"
+                                                >
+                                                    <span className="line-through break-words">{item.name}</span>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => handleToggleItem(item.id)}
+                                                        className="inline-flex items-center gap-1 text-[10px] font-bold text-gray-500 hover:text-primary shrink-0"
+                                                    >
+                                                        <RotateCcw className="w-3 h-3" />
+                                                        {t('favorites.restore_item_btn')}
+                                                    </button>
+                                                </div>
                                             ))}
                                         </div>
-                                    </div>
-                                ))}
-                            </div>
+                                    )}
+                                </div>
+                            )}
                         </motion.div>
                     ) : (
                         <div className="flex flex-col items-center justify-center py-20 text-center bg-white rounded-3xl p-8 border border-gray-100 mt-4 shadow-2xs">
@@ -437,7 +673,16 @@ export function FavoritesPage() {
                             {activeCollectionRecipes.length > 0 ? (
                                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                                     {activeCollectionRecipes.map(recipe => (
-                                        <RecipeCard key={recipe.id} recipe={recipe} />
+                                        <div key={recipe.id} className="space-y-1.5">
+                                            <RecipeCard recipe={recipe} />
+                                            <Link
+                                                to={`/recipe/${recipe.id}#ingredients`}
+                                                className="w-full py-2 px-3.5 rounded-2xl bg-white hover:bg-orange-50 border border-gray-200/80 hover:border-orange-200 text-xs font-bold text-gray-700 hover:text-primary flex items-center justify-center gap-1.5 transition-colors shadow-2xs"
+                                            >
+                                                <ShoppingCart className="w-3.5 h-3.5 text-primary shrink-0" />
+                                                <span>{t('favorites.pick_ingredients_link')}</span>
+                                            </Link>
+                                        </div>
                                     ))}
                                 </div>
                             ) : (
@@ -576,6 +821,67 @@ export function FavoritesPage() {
                                 </button>
                             </form>
                         </motion.div>
+                    </motion.div>
+                )}
+            </AnimatePresence>
+            {/* Floating Bottom Bar on Shopping Tab: "Où les acheter ?" */}
+            <AnimatePresence>
+                {activeTab === 'shopping' && visibleRemainingItems.length > 0 && (
+                    <motion.div
+                        initial={{ y: 30, opacity: 0 }}
+                        animate={{ y: 0, opacity: 1 }}
+                        exit={{ y: 30, opacity: 0 }}
+                        className="fixed bottom-24 inset-x-0 px-4 z-[60] pointer-events-none"
+                    >
+                        <div className="max-w-md mx-auto pointer-events-auto">
+                            <button
+                                type="button"
+                                onClick={() => setShowWhereToBuy(true)}
+                                className="w-full py-3.5 px-5 rounded-2xl bg-gray-900 hover:bg-gray-800 text-white shadow-2xl border border-amber-400/25 flex items-center justify-between gap-3 active:scale-[0.99] transition-all"
+                            >
+                                <div className="flex items-center gap-2.5 min-w-0">
+                                    <div className="w-8 h-8 rounded-xl bg-amber-400/20 text-amber-300 flex items-center justify-center shrink-0">
+                                        <Store className="w-4 h-4" />
+                                    </div>
+                                    <span className="text-xs sm:text-sm font-bold text-white truncate">
+                                        {activeSelectedItems.length > 0
+                                            ? t('favorites.floating_selected_label', { count: activeSelectedItems.length })
+                                            : t('favorites.floating_remaining_label', { count: visibleRemainingItems.length })}
+                                    </span>
+                                </div>
+                                <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-primary text-white text-xs font-black shrink-0 shadow-sm">
+                                    <span>{t('favorites.floating_where_to_buy_btn')}</span>
+                                    <ChevronUp className="w-3.5 h-3.5" />
+                                </span>
+                            </button>
+                        </div>
+                    </motion.div>
+                )}
+            </AnimatePresence>
+
+            {/* Compact Where-To-Buy Bottom Drawer (Top 3 Local + Top 3 Online) */}
+            <WhereToBuyDrawer
+                isOpen={showWhereToBuy}
+                selectedItems={drawerTargetItems}
+                contextLabel={
+                    selectedRecipeFilter !== 'all' ? selectedRecipeFilter : undefined
+                }
+                onClose={() => setShowWhereToBuy(false)}
+                onToggleItem={handleToggleItem}
+                onNotify={showToast}
+            />
+
+            {/* Toast Feedback */}
+            <AnimatePresence>
+                {toastMsg && (
+                    <motion.div
+                        initial={{ opacity: 0, y: -16 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -16 }}
+                        className="fixed top-5 left-1/2 -translate-x-1/2 z-[120] max-w-[90vw] px-4 py-2.5 rounded-2xl bg-gray-900 text-white text-xs font-bold shadow-xl flex items-center gap-2"
+                    >
+                        <Check className="w-4 h-4 text-emerald-400 shrink-0" />
+                        <span>{toastMsg}</span>
                     </motion.div>
                 )}
             </AnimatePresence>

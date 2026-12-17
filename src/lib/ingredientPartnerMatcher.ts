@@ -2,6 +2,7 @@ import type { Partner, CulinaryUniverse } from '../types';
 import type { ShoppingItem } from './shoppingList';
 import type { IngredientInfo } from '../data/ingredients';
 import { buildTrackedPartnerUrl } from './partnerAnalytics';
+import { getDistanceKm } from '../data/partners';
 
 export interface CanonicalIngredient {
     id: string;
@@ -11,8 +12,36 @@ export interface CanonicalIngredient {
     matchPatterns: string[];
     universes: CulinaryUniverse[];
     requiresFresh?: boolean;
+    /** True when this ingredient differentiates specialty shops from standard Afro-Caribbean basics */
+    isRare?: boolean;
     shortDesc: { fr: string; en: string; pt: string };
     substituteHint?: { fr: string; en: string; pt: string };
+}
+
+export type MatchTier = 'full' | 'partial' | 'basic';
+
+export interface RankedPartnerMatch {
+    partner: Partner;
+    coverage: PartnerCoverage;
+    tier: MatchTier;
+    /** Up to 3 differentiating rare ingredient labels (never a wall of 80 chips) */
+    highlights: string[];
+    /** Deduplicated short labels of missing unique specialized ingredients */
+    missingLabels: string[];
+    uniqueMatchedCount: number;
+    uniqueTotalCount: number;
+    hasFreshBonus: boolean;
+    distanceKm: number | null;
+    score: number;
+}
+
+export interface ShoppingSelectionMatchResult {
+    localGroceries: RankedPartnerMatch[];
+    onlineShops: RankedPartnerMatch[];
+    uniqueSpecializedCount: number;
+    supermarketBasicsCount: number;
+    needsFresh: boolean;
+    activeZone: string;
 }
 
 export interface AnalyzedShoppingItem {
@@ -1104,6 +1133,240 @@ export function findBestTwoStoreCombo(
         secondaryExclusiveItems: bestExclusive,
         combinedCount: primary.matchedCount + bestExclusive.length,
         totalSpecialized: specializedItems.length,
+    };
+}
+
+/**
+ * Set of canonical ingredient IDs that truly differentiate specialty shops
+ * (beyond universal Afro-Caribbean staples like plantain, okra, palm oil, or ginger).
+ */
+export const RARE_INGREDIENT_IDS = new Set<string>([
+    'feuilles-manioc',
+    'ndole',
+    'djansang',
+    'mbongo',
+    'yet-guedj',
+    'egusi',
+    'yaji-suya',
+    'poivre-penja',
+    'berbere',
+    'fonio',
+    'bobolo-miondo',
+    'panela',
+    'farofa-mandioca',
+    'canjiquinha-fuba',
+    'harina-pan',
+    'achiote-rocou',
+    'aji-amarillo',
+    'colombo-massale',
+    'bois-inde',
+    'piment-vegetarien',
+    'jerk-seasoning',
+    'vanille-bourbon',
+    'corossol-pulpes',
+    'viande-boucanee',
+    'baobab',
+    'morue',
+]);
+
+export const SUPPORTED_SHOPPING_ZONES = [
+    'France',
+    'Belgique',
+    'Suisse',
+    'Royaume-Uni',
+    'Canada',
+    'États-Unis',
+    'Europe',
+    'all',
+] as const;
+
+export function inferDefaultShoppingZone(userCountry?: string, lang: 'fr' | 'en' | 'pt' = 'fr'): string {
+    if (userCountry) {
+        const norm = normalizeIngredientText(userCountry);
+        if (norm.includes('belg')) return 'Belgique';
+        if (norm.includes('suiss') || norm.includes('switz')) return 'Suisse';
+        if (norm.includes('canad') || norm.includes('quebec')) return 'Canada';
+        if (norm.includes('royaume') || norm.includes('uk') || norm.includes('united kingdom') || norm.includes('angleterre')) return 'Royaume-Uni';
+        if (norm.includes('etats-unis') || norm.includes('usa') || norm.includes('united states')) return 'États-Unis';
+        if (norm.includes('france') || norm.includes('guadeloupe') || norm.includes('martinique') || norm.includes('reunion')) return 'France';
+        if (/(allemagne|espagne|italie|portugal|pays-bas|luxembourg|europe)/.test(norm)) return 'Europe';
+    }
+    return lang === 'en' ? 'all' : 'France';
+}
+
+export function partnerServesZone(partner: Partner, zone: string): boolean {
+    if (!zone || zone === 'all') return true;
+    const normZone = normalizeIngredientText(zone);
+    if (partner.type === 'online') {
+        const zones = (partner.deliveryZones || []).map(normalizeIngredientText);
+        if (zones.includes(normZone)) return true;
+        if (['france', 'belgique', 'suisse'].includes(normZone) && zones.includes('europe')) {
+            return true;
+        }
+        return false;
+    }
+    return normalizeIngredientText(partner.country) === normZone;
+}
+
+/**
+ * Deduplicates specialized shopping items by canonical ingredient ID
+ * (so "huile de palme" across 4 recipes counts as 1 unique ingredient, not 4!).
+ */
+export function deduplicateSpecializedItems(
+    specializedItems: AnalyzedShoppingItem[]
+): AnalyzedShoppingItem[] {
+    const seen = new Set<string>();
+    const unique: AnalyzedShoppingItem[] = [];
+    for (const entry of specializedItems) {
+        const key = entry.canonical ? entry.canonical.id : normalizeIngredientText(entry.item.name);
+        if (seen.has(key)) continue;
+        seen.add(key);
+        unique.push(entry);
+    }
+    return unique;
+}
+
+/**
+ * Ranks local physical groceries & online stores for a specific selection of shopping items:
+ * - Deduplicates identical ingredients across recipes (eliminates bloated 82/95 ratios)
+ * - Weights rare / differentiating ingredients and fresh/frozen delivery when needed
+ * - Filters online shops to the user's active country/zone
+ * - Returns concise highlights (max 3 rare items) and qualitative match tiers
+ */
+export function findTopPartnersForSelection(
+    allPartners: Partner[],
+    selectedItems: ShoppingItem[],
+    options: {
+        zone?: string;
+        userCoords?: { lat: number; lng: number } | null;
+        lang?: 'fr' | 'en' | 'pt';
+    } = {}
+): ShoppingSelectionMatchResult {
+    const lang = options.lang || 'fr';
+    const activeZone = options.zone || 'France';
+    const analyzed = analyzeShoppingList(selectedItems);
+    const uniqueSpecialized = deduplicateSpecializedItems(analyzed.specialized);
+    const needsFresh = uniqueSpecialized.some((u) => Boolean(u.canonical?.requiresFresh));
+
+    const buildMatch = (partner: Partner): RankedPartnerMatch | null => {
+        if (partner.type === 'restaurant') return null;
+
+        // If user selected only supermarket basics, still rank nearby/zone shops gracefully as 'basic'
+        const coverage = evaluatePartnerCoverage(partner, uniqueSpecialized) || {
+            partner,
+            matchedItems: [],
+            missingItems: [],
+            matchedCount: 0,
+            totalSpecialized: 0,
+            coverageRatio: 0,
+        };
+
+        const uniqueTotalCount = uniqueSpecialized.length;
+        const uniqueMatchedCount = coverage.matchedCount;
+
+        if (uniqueTotalCount > 0 && uniqueMatchedCount === 0) {
+            return null;
+        }
+
+        const rareMatched = coverage.matchedItems.filter(
+            (m) => m.canonical && (m.canonical.isRare || RARE_INGREDIENT_IDS.has(m.canonical.id))
+        );
+        const hasFreshBonus =
+            needsFresh && (partner.type === 'grocery' || Boolean(partner.hasFreshDelivery));
+
+        const tier: MatchTier =
+            uniqueTotalCount === 0
+                ? 'basic'
+                : uniqueMatchedCount === uniqueTotalCount
+                ? 'full'
+                : coverage.coverageRatio >= 0.6
+                ? 'partial'
+                : 'basic';
+
+        // Prioritize up to 3 rare ingredients as the differentiating "why this shop?" highlights
+        const highlightSource = rareMatched.length > 0 ? rareMatched : coverage.matchedItems;
+        const highlights = highlightSource
+            .slice(0, 3)
+            .map((m) => m.canonical?.label[lang] || m.item.name);
+
+        const missingLabels = coverage.missingItems.map(
+            (m) => m.canonical?.label[lang] || m.item.name
+        );
+
+        const distanceKm =
+            options.userCoords && partner.type === 'grocery'
+                ? getDistanceKm(options.userCoords.lat, options.userCoords.lng, partner.lat, partner.lng)
+                : null;
+
+        // Smart differentiating score
+        let score = 0;
+        if (uniqueTotalCount > 0) {
+            score += coverage.coverageRatio * 100;
+            score += rareMatched.length * 22;
+            score += uniqueMatchedCount * 4;
+        }
+        if (hasFreshBonus) score += 28;
+        if (partner.isOfficialPartner) score += 24;
+        if (partner.promoCode) score += 8;
+
+        // Slight bonus for exact-country match over broad "Europe" match
+        if (
+            partner.type === 'online' &&
+            activeZone !== 'all' &&
+            activeZone !== 'Europe' &&
+            (partner.deliveryZones || []).some(
+                (z) => normalizeIngredientText(z) === normalizeIngredientText(activeZone)
+            )
+        ) {
+            score += 12;
+        }
+
+        return {
+            partner,
+            coverage,
+            tier,
+            highlights,
+            missingLabels,
+            uniqueMatchedCount,
+            uniqueTotalCount,
+            hasFreshBonus,
+            distanceKm,
+            score,
+        };
+    };
+
+    const localGroceries = allPartners
+        .filter((p) => p.type === 'grocery' && (activeZone === 'all' || partnerServesZone(p, activeZone) || ['Europe'].includes(activeZone)))
+        .map(buildMatch)
+        .filter((m): m is RankedPartnerMatch => Boolean(m))
+        .sort((a, b) => {
+            if (a.distanceKm !== null && b.distanceKm !== null) {
+                // Within 15km prefer higher relevance/coverage; otherwise prefer closer grocery
+                if (Math.abs(a.distanceKm - b.distanceKm) > 15) {
+                    return a.distanceKm - b.distanceKm;
+                }
+            }
+            if (b.score !== a.score) return b.score - a.score;
+            if (a.distanceKm !== null && b.distanceKm !== null) return a.distanceKm - b.distanceKm;
+            return a.partner.name.localeCompare(b.partner.name);
+        });
+
+    const onlineShops = allPartners
+        .filter((p) => p.type === 'online' && partnerServesZone(p, activeZone))
+        .map(buildMatch)
+        .filter((m): m is RankedPartnerMatch => Boolean(m))
+        .sort((a, b) => {
+            if (b.score !== a.score) return b.score - a.score;
+            return a.partner.name.localeCompare(b.partner.name);
+        });
+
+    return {
+        localGroceries,
+        onlineShops,
+        uniqueSpecializedCount: uniqueSpecialized.length,
+        supermarketBasicsCount: analyzed.supermarket.length,
+        needsFresh,
+        activeZone,
     };
 }
 

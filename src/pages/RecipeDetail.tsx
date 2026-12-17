@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
-import { useParams, Link, useSearchParams, useNavigate } from 'react-router-dom';
+import { useParams, Link, useSearchParams, useNavigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useLocalizedRecipe, useLocalizedIngredients } from '../lib/localizedData';
 import {
@@ -50,6 +50,7 @@ export function RecipeDetail() {
     const { t, i18n } = useTranslation();
     const { id } = useParams<{ id: string }>();
     const navigate = useNavigate();
+    const location = useLocation();
     const [searchParams, setSearchParams] = useSearchParams();
     const recipe = useLocalizedRecipe(id);
     const localizedGlossary = useLocalizedIngredients();
@@ -226,10 +227,17 @@ export function RecipeDetail() {
         return () => clearInterval(timerIntervalRef.current);
     }, [isTimerRunning, timerSecondsLeft]);
 
-    // Scroll to top when recipe changes
+    // Scroll to top when recipe changes (or straight to #ingredients when coming from Favorites)
     useEffect(() => {
+        if (location.hash === '#ingredients') {
+            const el = document.getElementById('ingredients');
+            if (el) {
+                setTimeout(() => el.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150);
+                return;
+            }
+        }
         window.scrollTo({ top: 0, behavior: 'smooth' });
-    }, [id]);
+    }, [id, location.hash]);
 
     if (!recipe) {
         return <div className="p-8 text-center uppercase font-serif tracking-widest mt-20 text-gray-400">{t('recipe.not_found')}</div>;
@@ -387,7 +395,9 @@ export function RecipeDetail() {
             addIngredientsToShoppingList(recipe.title, recipe.id, chosenIngredients);
         }
         navigate(
-            `/partners?list=1&recipe=${encodeURIComponent(recipe.title)}&universe=${recipeUniverseParam}`
+            selectedIngredients.size > 0
+                ? `/favorites?tab=shopping&recipe=${encodeURIComponent(recipe.title)}&find=1`
+                : `/partners?recipe=${encodeURIComponent(recipe.title)}&universe=${recipeUniverseParam}`
         );
     };
 
@@ -788,7 +798,7 @@ export function RecipeDetail() {
                 </div>
 
                 {/* Ingredients & Selective Shopping List Action */}
-                <section className="mb-12">
+                <section id="ingredients" className="mb-12 scroll-mt-20">
                     <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                         <h2 className="text-2xl font-serif font-bold flex items-center gap-2">
                             {t('recipe.ingredients')}
@@ -1082,7 +1092,7 @@ export function RecipeDetail() {
                                     ✓ {t('recipe.just_added_ready', { count: justAddedCount })}
                                 </span>
                                 <Link
-                                    to={`/partners?list=1&recipe=${encodeURIComponent(recipe.title)}&universe=${recipeUniverseParam}`}
+                                    to={`/favorites?tab=shopping&recipe=${encodeURIComponent(recipe.title)}&find=1`}
                                     className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold shrink-0 transition-colors"
                                 >
                                     {t('recipe.see_matching_partners')}
@@ -1505,7 +1515,7 @@ export function RecipeDetail() {
                                         ]);
                                         setActivePeek(null);
                                         navigate(
-                                            `/partners?list=1&recipe=${encodeURIComponent(recipe.title)}&universe=${recipeUniverseParam}`
+                                            `/favorites?tab=shopping&recipe=${encodeURIComponent(recipe.title)}&find=1`
                                         );
                                     }}
                                     className="py-3 px-4 rounded-2xl bg-gray-900 hover:bg-gray-800 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-colors shadow-sm"
