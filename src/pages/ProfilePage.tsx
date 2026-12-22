@@ -27,6 +27,7 @@ import {
     Info,
     Mail,
     ShieldAlert,
+    Cloud,
 } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { useAuth, type CookedRecipeRecord } from '../context/AuthContext';
@@ -36,6 +37,7 @@ import { POPULAR_COUNTRIES, compressAvatarFile } from '../lib/imageUtils';
 import { getLocalizedBadges, computeChefLevel, type Badge } from '../data/badges';
 import { RecipeCard } from '../components/ui/RecipeCard';
 import { Pimentometre } from '../components/ui/Pimentometre';
+import { SocialLinks } from '../components/ui/SocialLinks';
 import { useTranslation } from 'react-i18next';
 import { useLocalizedRecipes } from '../lib/localizedData';
 import type { Recipe } from '../types';
@@ -53,6 +55,7 @@ export function ProfilePage() {
     const {
         user,
         isAuthenticated,
+        isCloudAccount,
         effectiveFavorites,
         effectiveCooked,
         effectiveBadges,
@@ -366,6 +369,12 @@ export function ProfilePage() {
                                 <span className="text-[10px] bg-primary/10 text-primary font-bold px-2 py-0.5 rounded-lg uppercase tracking-wider">
                                     {chefLevelInfo.title}
                                 </span>
+                                {isCloudAccount && (
+                                    <span className="inline-flex items-center gap-1 text-[10px] bg-emerald-50 text-emerald-700 border border-emerald-200/70 font-bold px-2 py-0.5 rounded-lg">
+                                        <Cloud className="w-3 h-3" />
+                                        {t('profile.cloud_synced_badge')}
+                                    </span>
+                                )}
                                 {(user?.country || user?.age) && (
                                     <span className="inline-flex items-center gap-1 text-[10px] text-gray-500 font-semibold">
                                         <MapPin className="w-3 h-3 text-primary" />
@@ -394,7 +403,7 @@ export function ProfilePage() {
                         </button>
                         {isAuthenticated && (
                             <button
-                                onClick={logout}
+                                onClick={() => void logout()}
                                 className="p-2.5 bg-rose-50 rounded-xl text-rose-400 hover:text-rose-600 hover:bg-rose-100 transition-colors"
                             >
                                 <LogOut className="w-5 h-5" />
@@ -1046,6 +1055,13 @@ export function ProfilePage() {
                         </div>
                         <ChevronRight className="w-4 h-4 text-gray-300 group-hover:text-primary shrink-0" />
                     </Link>
+                </div>
+            </section>
+
+            {/* Réseaux Sociaux : YouTube, Instagram, TikTok */}
+            <section className="px-6 mt-5">
+                <div className="bg-white p-5 rounded-[2rem] border border-gray-100 shadow-sm">
+                    <SocialLinks variant="light" compact />
                 </div>
             </section>
 

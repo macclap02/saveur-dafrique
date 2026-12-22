@@ -7771,5 +7771,114 @@ export const recipes: Recipe[] = [
             "Chancaca (Pérou / Chili)"
         ],
         relatedRecipes: ["bissap-sorrel", "gnamakoudji", "tchakpalo", "enyucado"]
+    },
+    {
+        id: "cari-poulet",
+        title: "Cari Poulet",
+        origin: "La Réunion / Océan Indien",
+        region: "Océan Indien",
+        image: "/images/cari_poulet1.png",
+        prepTime: 20,
+        cookTime: 40,
+        servings: 4,
+        difficulty: "Facile",
+        ingredients: [
+            { name: "Poulet fermier découpé en morceaux (cuisses, pilons, hauts de cuisses)", quantity: "1.2 kg" },
+            { name: "Oignons jaunes finement émincés", quantity: "3 gros" },
+            { name: "Tomates bien mûres concassées (type Roma ou cœur de bœuf)", quantity: "4" },
+            { name: "Gousses d'ail", quantity: "5" },
+            { name: "Gingembre frais pelé", quantity: "1 morceau (3 cm)" },
+            { name: "Curcuma moulu (safran péi de La Réunion)", quantity: "1.5 c.à.c" },
+            { name: "Branches de thym frais", quantity: "3 branches" },
+            { name: "Feuilles de caloupilé (feuilles de curry — facultatif)", quantity: "6 à 8 feuilles" },
+            { name: "Gros sel marin", quantity: "1 c.à.c" },
+            { name: "Poivre noir en grains ou fraîchement concassé", quantity: "1/2 c.à.c" },
+            { name: "Huile végétale neutre", quantity: "3 c.à.s" },
+            { name: "Eau chaude", quantity: "250 ml" },
+            { name: "Piment oiseau frais (pour le rougail à part, facultatif)", quantity: "2" }
+        ],
+        utensils: ["Marmite en fonte ou cocotte à fond épais", "Pilon et mortier (ou râpe fine)", "Cuillère en bois"],
+        steps: [
+            {
+                order: 1,
+                stepNumber: 1,
+                title: "Piler les épices fraîches au mortier",
+                description: "Épluchez l'ail et le gingembre frais. Dans un mortier (pilon), écrasez l'ail, le gingembre, le gros sel et le poivre noir jusqu'à obtenir une pâte aromatique parfumée.",
+                instruction: "Épluchez l'ail et le gingembre frais. Dans un mortier (pilon), écrasez l'ail, le gingembre, le gros sel et le poivre noir jusqu'à obtenir une pâte aromatique parfumée.",
+                duration: 6,
+                durationMinutes: 6,
+                tip: "Le pilon libère les huiles essentielles de l'ail et du gingembre sans les chauffer : c'est le premier secret d'un vrai cari réunionnais !"
+            },
+            {
+                order: 2,
+                stepNumber: 2,
+                title: "Faire roussir les morceaux de poulet",
+                description: "Faites chauffer l'huile dans la marmite à feu vif. Déposez les morceaux de poulet côté peau et laissez-les bien dorer sur toutes les faces pendant 8 à 10 minutes afin de créer de beaux sucs au fond de la marmite.",
+                instruction: "Faites chauffer l'huile dans la marmite à feu vif. Déposez les morceaux de poulet côté peau et laissez-les bien dorer sur toutes les faces pendant 8 à 10 minutes afin de créer de beaux sucs au fond de la marmite.",
+                duration: 10,
+                durationMinutes: 10,
+                tip: "Retirez l'excès de gras si le poulet en rend beaucoup, en gardant environ 2 cuillères à soupe d'huile parfumée pour la sauce."
+            },
+            {
+                order: 3,
+                stepNumber: 3,
+                title: "Faire fondre les oignons et les aromates",
+                description: "Baissez à feu moyen, ajoutez les oignons finement émincés dans la marmite avec le poulet et faites-les revenir 4 à 5 minutes jusqu'à ce qu'ils deviennent translucides et légèrement dorés. Ajoutez ensuite la pâte ail-gingembre pilée, le thym et les feuilles de caloupilé, puis remuez 2 minutes.",
+                instruction: "Baissez à feu moyen, ajoutez les oignons finement émincés dans la marmite avec le poulet et faites-les revenir 4 à 5 minutes jusqu'à ce qu'ils deviennent translucides et légèrement dorés. Ajoutez ensuite la pâte ail-gingembre pilée, le thym et les feuilles de caloupilé, puis remuez 2 minutes.",
+                duration: 7,
+                durationMinutes: 7,
+                tip: "Ne laissez jamais l'ail brunir : remuez bien dès qu'il commence à embaumer."
+            },
+            {
+                order: 4,
+                stepNumber: 4,
+                title: "Ajouter le curcuma (safran péi) et compoter les tomates",
+                description: "Saupoudrez le curcuma moulu sur la préparation, mélangez 30 secondes pour réveiller ses arômes puis incorporez immédiatement les tomates concassées. Laissez fondre 5 minutes en grattant les sucs au fond de la marmite.",
+                instruction: "Saupoudrez le curcuma moulu sur la préparation, mélangez 30 secondes pour réveiller ses arômes puis incorporez immédiatement les tomates concassées. Laissez fondre 5 minutes en grattant les sucs au fond de la marmite.",
+                duration: 6,
+                durationMinutes: 6,
+                tip: "Le curcuma ne doit pas brûler sous peine de devenir amer : les tomates fraîches stoppent sa torréfaction au moment parfait."
+            },
+            {
+                order: 5,
+                stepNumber: 5,
+                title: "Mijoter doucement jusqu'à une sauce nappante",
+                description: "Versez l'eau chaude (juste à mi-hauteur du poulet), couvrez et laissez mijoter à feu doux pendant 25 minutes. Découvrez ensuite pour les 5 dernières minutes afin de faire réduire la sauce jusqu'à ce qu'elle soit brillante, dorée et nappante.",
+                instruction: "Versez l'eau chaude (juste à mi-hauteur du poulet), couvrez et laissez mijoter à feu doux pendant 25 minutes. Découvrez ensuite pour les 5 dernières minutes afin de faire réduire la sauce jusqu'à ce qu'elle soit brillante, dorée et nappante.",
+                duration: 28,
+                durationMinutes: 28,
+                tip: "Un vrai cari réunionnais n'est pas noyé dans l'eau : la sauce doit être riche, dense et enrober généreusement le riz."
+            },
+            {
+                order: 6,
+                stepNumber: 6,
+                title: "Dresser selon le rituel créole (Riz, Grains & Rougail)",
+                description: "Rectifiez l'assaisonnement en sel si nécessaire et retirez les branches de thym. Servez bien chaud accompagné de riz blanc, de grains (lentilles de Cilaos ou haricots rouges) et d'un rougail frais pimenté servi à part.",
+                instruction: "Rectifiez l'assaisonnement en sel si nécessaire et retirez les branches de thym. Servez bien chaud accompagné de riz blanc, de grains (lentilles de Cilaos ou haricots rouges) et d'un rougail frais pimenté servi à part.",
+                duration: 3,
+                durationMinutes: 3,
+                tip: "Préparez le rougail à part (tomates crues hachées, oignon fin, piment oiseau écrasé, sel, filet d'huile) afin que chacun dose le piquant à sa guise."
+            }
+        ],
+        suggestedAccompaniments: [
+            "Riz blanc parfumé",
+            "Grains (lentilles de Cilaos, haricots rouges ou pois du Cap)",
+            "Rougail tomates ou rougail mangue verte pimenté"
+        ],
+        practicalTips: [
+            "À La Réunion, on appelle le curcuma « safran péi » : choisissez-le bien parfumé et n'ajoutez jamais de poudre de curry industrielle ni de cube bouillon — le trio ail, gingembre frais et thym suffit amplement.",
+            "Cette base de cari fonctionne à merveille avec d'autres protéines (espadon/poisson, porc ou boucané, crevettes/camarons ou légumes chouchou) : consultez la section Variantes ci-dessous !",
+            "Comme tous les plats mijotés créoles, le Cari Poulet est encore plus savoureux réchauffé le lendemain."
+        ],
+        intro: "Le pilier chaleureux de la table réunionnaise : un poulet doré mijoté dans une sauce veloutée aux tomates mûres, oignons fondants, gingembre pilé et curcuma doré (safran péi).",
+        description: "Le Cari Poulet est l'âme quotidienne et festive de La Réunion et de l'Océan Indien. Né du métissage historique entre les cuisines africaines, malgaches, indiennes, créoles et françaises au fil des siècles, le mot « cari » (ou « kari ») vient du tamoul « kari » qui désigne un plat mijoté en sauce servi avec du riz. Contrairement aux currys indiens riches en mélanges d'épices complexes, le cari réunionnais brille par sa pureté lumineuse : des morceaux de volaille roussis au feu, des oignons fondus, de l'ail et du gingembre fraîchement écrasés au pilon, du thym du jardin, des tomates bien mûres et une touche d'or de curcuma local (safran péi). Toujours servi autour de la trinité créole — riz blanc, grains (lentilles ou haricots) et rougail pimenté à part — il rassemble toute la famille autour de la marmite.",
+        tags: ["volaille"],
+        aliases: [
+            "Carry Poulet",
+            "Carri Poulet",
+            "Cari Volaille (La Réunion)",
+            "Kari Poulet (Île Maurice)"
+        ],
+        relatedRecipes: ["rougail-morue", "ti-jacques-boucane", "soso-mais-brede", "kat-kat-manioc"]
     }
 ];

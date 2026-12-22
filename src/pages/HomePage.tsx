@@ -1,16 +1,18 @@
 import { useState, useRef, useEffect, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { getRecipesByCategoryFrom } from '../data/categories';
-import { Users, Search, Sparkles, UtensilsCrossed, Globe2, BookOpen, X, ArrowRight, Clock } from 'lucide-react';
+import { Users, Search, Sparkles, UtensilsCrossed, Globe2, BookOpen, X, ArrowRight, Clock, Repeat2 } from 'lucide-react';
 import { ThematicCarousel } from '../components/ui/ThematicCarousel';
 import { Pimentometre } from '../components/ui/Pimentometre';
 import { LanguageSwitcher } from '../components/ui/LanguageSwitcher';
+import { SocialLinks } from '../components/ui/SocialLinks';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { cn } from '../lib/utils';
 import { useAuth } from '../context/AuthContext';
 import { getPersonalizedRecommendations } from '../lib/recommendationEngine';
 import { useLocalizedRecipes } from '../lib/localizedData';
+import { searchRecipes } from '../utils/recipeClassification';
 
 export function HomePage() {
     const { t } = useTranslation();
@@ -50,20 +52,24 @@ export function HomePage() {
     const grillades = useMemo(() => getRecipesByCategoryFrom(localizedRecipes, 'grillades'), [localizedRecipes]);
     const drinks = useMemo(() => getRecipesByCategoryFrom(localizedRecipes, 'boissons'), [localizedRecipes]);
 
-    // Live search results
-    const searchResults = searchQuery.trim().length >= 2
-        ? localizedRecipes.filter(r => {
-            const q = searchQuery.toLowerCase().trim();
-            return (
-                r.title.toLowerCase().includes(q) ||
-                r.origin.toLowerCase().includes(q) ||
-                r.description?.toLowerCase().includes(q) ||
-                r.aliases?.some(a => a.toLowerCase().includes(q)) ||
-                r.ingredients.some(i => i.name.toLowerCase().includes(q)) ||
-                r.region.toLowerCase().includes(q)
-            );
-        }).slice(0, 12)
-        : [];
+    // Live search results powered by the unified typo-tolerant & ranked search engine
+    const liveSearch = useMemo(() => {
+        if (searchQuery.trim().length < 2) {
+            return {
+                primaryMatches: [],
+                secondaryMatches: [],
+                directMatches: [],
+                relatedRecipes: [],
+                didYouMean: null,
+                usedFuzzyFallback: false,
+            };
+        }
+        return searchRecipes(localizedRecipes, searchQuery, 0);
+    }, [localizedRecipes, searchQuery]);
+
+    const visiblePrimary = liveSearch.primaryMatches.slice(0, 6);
+    const visibleSecondary = liveSearch.secondaryMatches.slice(0, Math.max(2, 8 - visiblePrimary.length));
+    const totalLiveResults = liveSearch.directMatches.length;
 
     // Press Escape to dismiss
     useEffect(() => {
@@ -158,7 +164,7 @@ export function HomePage() {
                         </AnimatePresence>
                     </div>
 
-                    {/* Live Search Results Dropdown */}
+                    {/* Live Search Results Dropdown (Structured, Ranked & Typo-Tolerant) */}
                     <AnimatePresence>
                         {isSearchActive && searchQuery.trim().length >= 2 && (
                             <motion.div
@@ -166,13 +172,36 @@ export function HomePage() {
                                 animate={{ opacity: 1, y: 0 }}
                                 exit={{ opacity: 0, y: -6 }}
                                 transition={{ duration: 0.15 }}
+                                onMouseDown={(e) => e.preventDefault()}
                                 className="absolute left-0 right-0 top-full mt-2 bg-white rounded-2xl shadow-2xl border border-gray-100 overflow-hidden z-50 max-h-[70vh] overflow-y-auto"
                             >
-                                {searchResults.length > 0 ? (
+                                {/* Did you mean / Fuzzy correction strip */}
+                                {liveSearch.didYouMean && (
+                                    <div className="px-4 py-2.5 bg-amber-50/90 border-b border-amber-100 flex items-center justify-between gap-2 text-xs">
+                                        <span className="text-amber-900">
+                                            {t('search.did_you_mean', 'Vouliez-vous dire :')}{' '}
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    setSearchQuery(liveSearch.didYouMean!);
+                                                    inputRef.current?.focus();
+                                                }}
+                                                className="font-bold text-primary underline hover:text-orange-700"
+                                            >
+                                                {liveSearch.didYouMean}
+                                            </button>
+                                            {' ?'}
+                                        </span>
+                                    </div>
+                                )}
+
+                                {totalLiveResults > 0 ? (
                                     <>
-                                        <div className="px-4 py-2.5 border-b border-gray-50 flex items-center justify-between">
-                                            <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
-                                                {t(searchResults.length === 1 ? 'home.search_results_one' : 'home.search_results_other', { count: searchResults.length })}
+                                        <div className="px-4 py-2.5 border-b border-gray-100 flex items-center justify-between bg-gray-50/60">
+                                            <span className="text-[10px] font-bold text-gray-500 uppercase tracking-wider">
+                                                {liveSearch.usedFuzzyFallback
+                                                    ? t('search.fuzzy_matches_short', { count: totalLiveResults })
+                                                    : t(totalLiveResults === 1 ? 'home.search_results_one' : 'home.search_results_other', { count: totalLiveResults })}
                                             </span>
                                             <button
                                                 type="submit"
@@ -182,40 +211,103 @@ export function HomePage() {
                                             </button>
                                         </div>
 
-                                        {searchResults.map((recipe) => (
-                                            <Link
-                                                key={recipe.id}
-                                                to={`/recipe/${recipe.id}`}
-                                                onClick={handleResultClick}
-                                                className="flex items-center gap-3 px-4 py-3 hover:bg-orange-50/60 transition-colors border-b border-gray-50 last:border-b-0 group"
-                                            >
-                                                <div className="w-12 h-12 rounded-xl overflow-hidden bg-gray-100 shrink-0">
-                                                    <img
-                                                        src={recipe.image}
-                                                        alt={recipe.title}
-                                                        className="w-full h-full object-cover group-hover:scale-105 transition-transform"
-                                                    />
+                                        {/* Group 1: Direct recipe titles, aliases & variants */}
+                                        {visiblePrimary.length > 0 && (
+                                            <div>
+                                                <div className="px-4 py-1.5 bg-orange-50/50 border-b border-orange-100/60">
+                                                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-primary">
+                                                        {t('search.group_recipes', 'Recettes & variantes')}
+                                                    </span>
                                                 </div>
-                                                <div className="flex-1 min-w-0">
-                                                    <p className="text-sm font-bold text-gray-900 truncate group-hover:text-primary transition-colors">
-                                                        {recipe.title}
-                                                    </p>
-                                                    <div className="flex items-center gap-2 mt-0.5">
-                                                        <span className="text-[10px] text-gray-400 font-medium truncate">
-                                                            {recipe.origin}
+                                                {visiblePrimary.map((match) => (
+                                                    <Link
+                                                        key={match.recipe.id}
+                                                        to={`/recipe/${match.recipe.id}`}
+                                                        onClick={handleResultClick}
+                                                        className="flex items-center gap-3 px-4 py-3 hover:bg-orange-50/60 transition-colors border-b border-gray-50 last:border-b-0 group"
+                                                    >
+                                                        <div className="w-12 h-12 rounded-xl overflow-hidden bg-gray-100 shrink-0">
+                                                            <img
+                                                                src={match.recipe.image}
+                                                                alt={match.recipe.title}
+                                                                className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                                                            />
+                                                        </div>
+                                                        <div className="flex-1 min-w-0">
+                                                            <p className="text-sm font-bold text-gray-900 truncate group-hover:text-primary transition-colors">
+                                                                {match.recipe.title}
+                                                            </p>
+                                                            {match.matchedVariant && (
+                                                                <p className="text-[11px] font-semibold text-emerald-700 flex items-center gap-1 truncate mt-0.5">
+                                                                    <Repeat2 className="w-3 h-3 shrink-0" />
+                                                                    <span className="truncate">
+                                                                        {t('search.match_variant_badge', { name: match.matchedVariant.name })}
+                                                                    </span>
+                                                                </p>
+                                                            )}
+                                                            {!match.matchedVariant && match.matchedAlias && (
+                                                                <p className="text-[11px] font-medium text-primary/90 truncate mt-0.5">
+                                                                    {t('recipe.also_known')} {match.matchedAlias}
+                                                                </p>
+                                                            )}
+                                                            <div className="flex items-center gap-2 mt-0.5">
+                                                                <span className="text-[10px] text-gray-400 font-medium truncate">
+                                                                    {match.recipe.origin}
+                                                                </span>
+                                                                <span className="text-[10px] text-gray-300">•</span>
+                                                                <span className="inline-flex items-center gap-0.5 text-[10px] text-gray-400 shrink-0">
+                                                                    <Clock className="w-2.5 h-2.5" />
+                                                                    {match.recipe.prepTime + match.recipe.cookTime} {t('common.minutes')}
+                                                                </span>
+                                                            </div>
+                                                        </div>
+                                                        <span className="text-[10px] px-2 py-0.5 bg-primary/10 text-primary font-bold rounded-full shrink-0">
+                                                            {t(`difficulty.${match.recipe.difficulty}`, match.recipe.difficulty)}
                                                         </span>
-                                                        <span className="text-[10px] text-gray-300">•</span>
-                                                        <span className="inline-flex items-center gap-0.5 text-[10px] text-gray-400">
-                                                            <Clock className="w-2.5 h-2.5" />
-                                                            {recipe.prepTime + recipe.cookTime} {t('common.minutes')}
-                                                        </span>
-                                                    </div>
+                                                    </Link>
+                                                ))}
+                                            </div>
+                                        )}
+
+                                        {/* Group 2: Matches by Ingredient or Origin */}
+                                        {visibleSecondary.length > 0 && (
+                                            <div>
+                                                <div className="px-4 py-1.5 bg-gray-50 border-y border-gray-100">
+                                                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-gray-500">
+                                                        {t('search.group_ingredient_origin', 'Par ingrédient ou origine')}
+                                                    </span>
                                                 </div>
-                                                <span className="text-[10px] px-2 py-0.5 bg-primary/10 text-primary font-bold rounded-full shrink-0">
-                                                    {t(`difficulty.${recipe.difficulty}`, recipe.difficulty)}
-                                                </span>
-                                            </Link>
-                                        ))}
+                                                {visibleSecondary.map((match) => (
+                                                    <Link
+                                                        key={match.recipe.id}
+                                                        to={`/recipe/${match.recipe.id}`}
+                                                        onClick={handleResultClick}
+                                                        className="flex items-center gap-3 px-4 py-2.5 hover:bg-orange-50/50 transition-colors border-b border-gray-50 last:border-b-0 group"
+                                                    >
+                                                        <div className="w-10 h-10 rounded-xl overflow-hidden bg-gray-100 shrink-0">
+                                                            <img
+                                                                src={match.recipe.image}
+                                                                alt={match.recipe.title}
+                                                                className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                                                            />
+                                                        </div>
+                                                        <div className="flex-1 min-w-0">
+                                                            <p className="text-xs sm:text-sm font-bold text-gray-900 truncate group-hover:text-primary transition-colors">
+                                                                {match.recipe.title}
+                                                            </p>
+                                                            <p className="text-[10px] text-gray-500 truncate mt-0.5">
+                                                                {match.category === 'origin'
+                                                                    ? `🌍 ${match.recipe.origin}`
+                                                                    : match.matchedIngredient
+                                                                    ? `🥘 ${match.matchedIngredient}`
+                                                                    : match.recipe.origin}
+                                                            </p>
+                                                        </div>
+                                                        <ArrowRight className="w-3.5 h-3.5 text-gray-300 group-hover:text-primary shrink-0" />
+                                                    </Link>
+                                                ))}
+                                            </div>
+                                        )}
                                     </>
                                 ) : (
                                     <div className="px-4 py-6 text-center">
@@ -250,20 +342,42 @@ export function HomePage() {
                                 initial={{ opacity: 0, y: -6 }}
                                 animate={{ opacity: 1, y: 0 }}
                                 exit={{ opacity: 0, y: -6 }}
-                                className="absolute left-0 right-0 top-full mt-2 bg-white rounded-2xl shadow-xl border border-gray-100 p-4 z-50"
+                                onMouseDown={(e) => e.preventDefault()}
+                                className="absolute left-0 right-0 top-full mt-2 bg-white rounded-2xl shadow-xl border border-gray-100 p-4 z-50 space-y-3"
                             >
-                                <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-3">{t('home.search_suggestions')}</p>
-                                <div className="flex flex-wrap gap-2">
-                                    {['Moqueca', 'Jollof', 'Yassa', 'Griot', 'Vatapá', 'Mafé', 'Alloco', 'Thiébou'].map(term => (
-                                        <button
-                                            key={term}
-                                            type="button"
-                                            onClick={() => { setSearchQuery(term); inputRef.current?.focus(); }}
-                                            className="px-3 py-1.5 bg-gray-100 hover:bg-orange-100 hover:text-primary text-gray-700 rounded-xl text-xs font-semibold transition-all"
-                                        >
-                                            {term}
-                                        </button>
-                                    ))}
+                                <div>
+                                    <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-2">
+                                        {t('home.search_suggestions_dishes', 'Plats incontournables')}
+                                    </p>
+                                    <div className="flex flex-wrap gap-1.5">
+                                        {['Cari Poulet', 'Poulet Yassa', 'Mafé', 'Thiéboudienne', 'Jollof', 'Moqueca', 'Ndolé', 'Griot'].map(term => (
+                                            <button
+                                                key={term}
+                                                type="button"
+                                                onClick={() => { setSearchQuery(term); inputRef.current?.focus(); }}
+                                                className="px-3 py-1.5 bg-orange-50 hover:bg-orange-100 text-orange-950 hover:text-primary rounded-xl text-xs font-semibold transition-all border border-orange-100"
+                                            >
+                                                {term}
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
+                                <div className="pt-2 border-t border-gray-100">
+                                    <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-2">
+                                        {t('home.search_suggestions_ingredients', 'Ingrédients & envies')}
+                                    </p>
+                                    <div className="flex flex-wrap gap-1.5">
+                                        {['Poulet', 'Poisson', 'Gombo', 'Manioc', 'Arachide', 'Plantain', 'Bissap', 'Végétarien'].map(term => (
+                                            <button
+                                                key={term}
+                                                type="button"
+                                                onClick={() => { setSearchQuery(term); inputRef.current?.focus(); }}
+                                                className="px-2.5 py-1 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-xs font-medium transition-all"
+                                            >
+                                                {term}
+                                            </button>
+                                        ))}
+                                    </div>
                                 </div>
                             </motion.div>
                         )}
@@ -420,6 +534,9 @@ export function HomePage() {
                                     <div className="text-[10px] text-white/60 uppercase font-bold tracking-widest mt-1">{t('home.footer.recipes')}</div>
                                 </div>
                             </div>
+
+                            {/* Social Media Links: YouTube, Instagram, TikTok */}
+                            <SocialLinks variant="dark" compact className="mt-5 pt-5 border-t border-white/10" />
                         </div>
 
                         <div className="absolute top-0 right-0 w-32 h-32 bg-primary rounded-full blur-[80px] opacity-20 -mr-10 -mt-10" />

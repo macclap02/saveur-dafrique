@@ -30,6 +30,7 @@ import {
     isWeb3FormsConfigured,
     submitTonooMessage,
 } from '../lib/contactService';
+import { SocialLinks } from '../components/ui/SocialLinks';
 
 type ContactTopic = 'feedback' | 'recipe' | 'partner' | 'other';
 type LegalSectionId = 'allergens' | 'partners' | 'privacy' | 'copyright';
@@ -266,6 +267,19 @@ export function AboutContactPage() {
                             </div>
                         </div>
                     </div>
+                </section>
+
+                {/* SOCIAL NETWORKS CARD (YouTube, Instagram, TikTok) */}
+                <section className="bg-white rounded-[2rem] p-5 sm:p-6 border border-gray-100 shadow-sm">
+                    <div className="mb-3">
+                        <h2 className="text-lg font-serif font-bold text-gray-900">
+                            {t('social.section_title', 'Rejoignez la communauté Tonoo')}
+                        </h2>
+                        <p className="text-xs text-gray-500 mt-0.5 leading-relaxed">
+                            {t('social.section_sub', 'Recettes filmées, astuces cuisine et découvertes culturelles sur nos réseaux :')}
+                        </p>
+                    </div>
+                    <SocialLinks variant="light" />
                 </section>
 
                 {/* SECTION 2 — CONTACT FORM (Web3Forms + Direct Brand Email) */}

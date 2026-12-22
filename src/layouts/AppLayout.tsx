@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { FixedBottomNavigation } from './FixedBottomNavigation';
+import { ProfileOnboardingModal } from '../components/ui/ProfileOnboardingModal';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Download, X, WifiOff, Sparkles, Play, PauseCircle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -88,11 +89,12 @@ export function AppLayout() {
     const pausedLocalizedTitle = pausedSession
         ? localizedRecipes.find((r) => r.id === pausedSession.recipeId)?.title || pausedSession.recipeTitle
         : '';
+    const isAuthRoute = ['/login', '/register', '/auth/callback', '/reset-password'].includes(location.pathname);
     const showResumeBanner =
         pausedSession &&
         !resumePromptDismissed &&
         !isOnPausedRecipePage &&
-        !['/login', '/register'].includes(location.pathname);
+        !isAuthRoute;
 
     return (
         <div className="min-h-screen bg-gray-50 flex flex-col">
@@ -212,7 +214,8 @@ export function AppLayout() {
                 </AnimatePresence>
             </main>
 
-            {!['/login', '/register'].includes(location.pathname) && <FixedBottomNavigation />}
+            {!isAuthRoute && <ProfileOnboardingModal />}
+            {!isAuthRoute && <FixedBottomNavigation />}
         </div>
     );
 }

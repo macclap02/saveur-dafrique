@@ -1,8 +1,18 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
+import type { Session, User as SupabaseUser } from '@supabase/supabase-js';
 import { recipes } from '../data/recipes';
 import { computeUnlockedBadges } from '../data/badges';
+import {
+    supabase,
+    isSupabaseConfigured,
+    getRememberMePreference,
+    setRememberMePreference,
+} from '../lib/supabaseClient';
+import { hydrateCollectionsFromCloud } from '../lib/collections';
+import { hydrateShoppingListFromCloud } from '../lib/shoppingList';
 
 export type SpiceLevel = 'mild' | 'medium' | 'hot' | 'volcano';
+export type OAuthProvider = 'google' | 'facebook';
 
 export interface CookedRecipeRecord {
     recipeId: string;
@@ -35,16 +45,27 @@ export interface User {
     cookedRecipes: CookedRecipeRecord[];
     preferences: UserPreferences;
     isModerator?: boolean;
+    isDemo?: boolean;
+    authProvider?: string;
+    marketingOptIn?: boolean;
+    marketingOptInAt?: string;
+    onboardingCompleted?: boolean;
     createdAt?: string;
 }
 
-export interface RegisteredUserRecord extends User {
-    password?: string;
+export interface AuthActionResult {
+    success: boolean;
+    error?: string;
+    needsEmailConfirmation?: boolean;
 }
 
 interface AuthContextType {
     user: User | null;
     isAuthenticated: boolean;
+    isAuthLoading: boolean;
+    isCloudAccount: boolean;
+    isSupabaseReady: boolean;
+    needsProfileOnboarding: boolean;
     guestFavorites: string[];
     guestCooked: CookedRecipeRecord[];
     effectiveFavorites: string[];
@@ -54,10 +75,22 @@ interface AuthContextType {
     effectiveDiets: string[];
     setSpiceLevel: (level: SpiceLevel) => void;
     setDiets: (diets: string[]) => void;
-    login: (email: string, password?: string) => { success: boolean; error?: string };
+    login: (email: string, password: string, rememberMe?: boolean) => Promise<AuthActionResult>;
+    loginWithOAuth: (provider: OAuthProvider, rememberMe?: boolean) => Promise<AuthActionResult>;
+    requestPasswordReset: (email: string) => Promise<AuthActionResult>;
+    updatePassword: (newPassword: string) => Promise<AuthActionResult>;
+    completeProfileOnboarding: (data: {
+        country: string;
+        age?: number;
+        diets: string[];
+        marketingOptIn: boolean;
+    }) => Promise<void>;
+    dismissProfileOnboarding: () => void;
     loginDemo: () => void;
-    logout: () => void;
-    register: (data: Partial<User> & { password?: string }) => { success: boolean; error?: string };
+    logout: () => Promise<void>;
+    register: (
+        data: Partial<User> & { password?: string; marketingOptIn?: boolean; rememberMe?: boolean }
+    ) => Promise<AuthActionResult>;
     updateUser: (data: Partial<User>) => void;
     toggleFavorite: (recipeId: string) => void;
     markRecipeAsCooked: (recipeId: string, feedback?: { satisfaction?: number; personalNote?: string }) => void;
@@ -73,15 +106,14 @@ const DEFAULT_PREFERENCES: UserPreferences = {
     favoriteRegion: 'Afrique de l’Ouest',
 };
 
-const INITIAL_DEMO_USER: RegisteredUserRecord = {
-    id: '1',
+const INITIAL_DEMO_USER: User = {
+    id: 'demo-chef-awa',
     name: 'Chef Awa Diop',
     firstName: 'Awa',
     lastName: 'Diop',
     age: 34,
     country: 'Sénégal',
     email: 'chef.awa@saveurs-afrique.com',
-    password: 'password123',
     avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=AwaChef&eyebrows=default&mouth=smile',
     bio: 'Passionnée de transmission et de cuisine afro-fusion depuis 2018. 🌍👨‍🍳',
     cookingLevel: 'Pro',
@@ -110,34 +142,60 @@ const INITIAL_DEMO_USER: RegisteredUserRecord = {
         favoriteRegion: 'Afrique de l’Ouest',
     },
     isModerator: true,
+    isDemo: true,
+    authProvider: 'demo',
     createdAt: '2025-01-01T00:00:00.000Z',
 };
 
-function getUsersDb(): RegisteredUserRecord[] {
-    const raw = localStorage.getItem('app_users_db');
-    if (!raw) {
-        localStorage.setItem('app_users_db', JSON.stringify([INITIAL_DEMO_USER]));
-        return [INITIAL_DEMO_USER];
+function formatSupabaseAuthError(message: string): string {
+    const m = message.toLowerCase();
+    if (m.includes('invalid login credentials')) {
+        return 'Email ou mot de passe incorrect. Vérifiez vos identifiants ou réinitialisez votre mot de passe.';
     }
+    if (m.includes('email not confirmed')) {
+        return 'Votre adresse email n’est pas encore confirmée. Cliquez sur le lien reçu dans votre boîte mail.';
+    }
+    if (m.includes('user already registered')) {
+        return 'Un compte existe déjà avec cette adresse email. Veuillez vous connecter.';
+    }
+    if (m.includes('password should be at least')) {
+        return 'Le mot de passe doit contenir au moins 6 caractères.';
+    }
+    if (m.includes('provider is not enabled') || m.includes('unsupported provider')) {
+        return 'La connexion Google doit encore être activée dans votre tableau de bord Supabase (Authentication > Providers > Google).';
+    }
+    if (m.includes('rate limit') || m.includes('too many requests')) {
+        return 'Trop de tentatives. Patientez quelques instants avant de réessayer.';
+    }
+    return message;
+}
+
+function readLocalGuestFavorites(): string[] {
     try {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-            return parsed;
-        }
-        return [INITIAL_DEMO_USER];
+        const raw = localStorage.getItem('guest_favorites');
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
     } catch {
-        return [INITIAL_DEMO_USER];
+        return [];
     }
 }
 
-function saveUsersDb(users: RegisteredUserRecord[]) {
-    localStorage.setItem('app_users_db', JSON.stringify(users));
+function readLocalGuestCooked(): CookedRecipeRecord[] {
+    try {
+        const raw = localStorage.getItem('guest_cooked');
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+    } catch {
+        return [];
+    }
 }
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
     const [user, setUser] = useState<User | null>(null);
-    const [guestFavorites, setGuestFavorites] = useState<string[]>([]);
-    const [guestCooked, setGuestCooked] = useState<CookedRecipeRecord[]>([]);
+    const [isAuthLoading, setIsAuthLoading] = useState<boolean>(isSupabaseConfigured);
+    const [onboardingDismissed, setOnboardingDismissed] = useState<boolean>(false);
+    const [guestFavorites, setGuestFavorites] = useState<string[]>(readLocalGuestFavorites);
+    const [guestCooked, setGuestCooked] = useState<CookedRecipeRecord[]>(readLocalGuestCooked);
     const [guestSpiceLevel, setGuestSpiceLevel] = useState<SpiceLevel>(() => {
         try {
             const saved = localStorage.getItem('guest_spice_level') as SpiceLevel | null;
@@ -162,41 +220,243 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return [];
     });
 
-    // Initial check (session & guest data)
-    useEffect(() => {
-        // Ensure user DB is initialized
-        getUsersDb();
+    const syncedUserIdRef = useRef<string | null>(null);
 
-        const savedUser = localStorage.getItem('chef_user');
-        if (savedUser) {
+    const hydrateCloudUser = useCallback(async (sbUser: SupabaseUser) => {
+        if (!supabase) return;
+
+        try {
+            const meta = (sbUser.user_metadata || {}) as Record<string, unknown>;
+            const provider = (sbUser.app_metadata?.provider as string | undefined) || 'email';
+
+            const [profileRes, favsRes, cookedRes] = await Promise.all([
+                supabase.from('profiles').select('*').eq('id', sbUser.id).maybeSingle(),
+                supabase.from('user_favorites').select('recipe_id').eq('user_id', sbUser.id),
+                supabase
+                    .from('cooked_recipes')
+                    .select('recipe_id, completed_at, satisfaction, personal_note, cook_count')
+                    .eq('user_id', sbUser.id)
+                    .order('completed_at', { ascending: false }),
+            ]);
+
+            let profile = profileRes.data;
+
+            // Ensure profile row exists (e.g. if trigger raced or OAuth user arrived)
+            if (!profile) {
+                const fallbackName =
+                    String(meta.full_name || meta.name || '').trim() ||
+                    `${String(meta.first_name || '').trim()} ${String(meta.last_name || '').trim()}`.trim() ||
+                    (sbUser.email ? sbUser.email.split('@')[0] : 'Chef Tonoo');
+                const fallbackAvatar =
+                    String(meta.avatar_url || meta.picture || '').trim() ||
+                    `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(sbUser.email || sbUser.id)}`;
+
+                const metaCountry = String(meta.country || '').trim();
+                const { data: inserted } = await supabase
+                    .from('profiles')
+                    .upsert({
+                        id: sbUser.id,
+                        email: sbUser.email || '',
+                        full_name: fallbackName,
+                        first_name: String(meta.first_name || fallbackName.split(' ')[0] || ''),
+                        last_name: String(meta.last_name || fallbackName.split(' ').slice(1).join(' ') || ''),
+                        country: metaCountry || null,
+                        avatar_url: fallbackAvatar,
+                        onboarding_completed: Boolean(metaCountry && meta.age),
+                    })
+                    .select('*')
+                    .maybeSingle();
+                profile = inserted;
+            }
+
+            const cloudFavs = (favsRes.data || []).map((r) => r.recipe_id as string);
+            const cloudCooked: CookedRecipeRecord[] = (cookedRes.data || []).map((r) => ({
+                recipeId: r.recipe_id as string,
+                completedAt: r.completed_at as string,
+                satisfaction: r.satisfaction ?? undefined,
+                personalNote: r.personal_note ?? undefined,
+                cookCount: r.cook_count ?? 1,
+            }));
+
+            // Merge any local guest favorites & cooked recipes into the cloud account on first login
+            const localGuestFavs = readLocalGuestFavorites();
+            const localGuestCooked = readLocalGuestCooked();
+
+            const newFavsToSync = localGuestFavs.filter((id) => !cloudFavs.includes(id));
+            if (newFavsToSync.length > 0) {
+                await supabase
+                    .from('user_favorites')
+                    .upsert(
+                        newFavsToSync.map((recipe_id) => ({ user_id: sbUser.id, recipe_id })),
+                        { onConflict: 'user_id,recipe_id' }
+                    );
+            }
+
+            const existingCookedIds = new Set(cloudCooked.map((c) => c.recipeId));
+            const newCookedToSync = localGuestCooked.filter((c) => !existingCookedIds.has(c.recipeId));
+            if (newCookedToSync.length > 0) {
+                await supabase.from('cooked_recipes').upsert(
+                    newCookedToSync.map((c) => ({
+                        user_id: sbUser.id,
+                        recipe_id: c.recipeId,
+                        completed_at: c.completedAt || new Date().toISOString(),
+                        satisfaction: c.satisfaction ?? null,
+                        personal_note: c.personalNote ?? null,
+                        cook_count: c.cookCount ?? 1,
+                    })),
+                    { onConflict: 'user_id,recipe_id' }
+                );
+            }
+
+            if (localGuestFavs.length > 0 || localGuestCooked.length > 0) {
+                setGuestFavorites([]);
+                setGuestCooked([]);
+                localStorage.removeItem('guest_favorites');
+                localStorage.removeItem('guest_cooked');
+            }
+
+            const mergedFavorites = Array.from(new Set([...cloudFavs, ...newFavsToSync]));
+            const mergedCooked = [...cloudCooked, ...newCookedToSync];
+            const cookedIds = mergedCooked.map((c) => c.recipeId);
+
+            const spiceLevel = (profile?.spice_level as SpiceLevel) || DEFAULT_PREFERENCES.spiceLevel;
+            const diets = Array.isArray(profile?.diets) ? (profile.diets as string[]) : [];
+            const favoriteRegion = (profile?.favorite_region as string) || DEFAULT_PREFERENCES.favoriteRegion;
+            const displayName =
+                (profile?.full_name as string) ||
+                String(meta.full_name || meta.name || '') ||
+                (sbUser.email ? sbUser.email.split('@')[0] : 'Chef Tonoo');
+
+            const hydratedUser: User = {
+                id: sbUser.id,
+                email: (profile?.email as string) || sbUser.email || '',
+                name: displayName,
+                firstName: (profile?.first_name as string) || displayName.split(' ')[0],
+                lastName: (profile?.last_name as string) || displayName.split(' ').slice(1).join(' '),
+                age: typeof profile?.age === 'number' ? profile.age : undefined,
+                country: (profile?.country as string) || undefined,
+                avatar:
+                    (profile?.avatar_url as string) ||
+                    `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(sbUser.email || sbUser.id)}`,
+                bio: (profile?.bio as string) || 'Passionné des trésors de la cuisine africaine et caribéenne.',
+                cookingLevel: (profile?.cooking_level as User['cookingLevel']) || 'Beginner',
+                badges: computeUnlockedBadges(cookedIds, mergedFavorites, recipes),
+                diets,
+                favorites: mergedFavorites,
+                cookedRecipes: mergedCooked,
+                preferences: {
+                    spiceLevel,
+                    diets,
+                    favoriteRegion,
+                },
+                isDemo: false,
+                authProvider: provider,
+                marketingOptIn: Boolean(profile?.marketing_opt_in),
+                marketingOptInAt: (profile?.marketing_opt_in_at as string) || undefined,
+                onboardingCompleted: Boolean(
+                    profile?.onboarding_completed || (profile?.country && typeof profile?.age === 'number')
+                ),
+                createdAt: (profile?.created_at as string) || sbUser.created_at,
+            };
+
+            setUser(hydratedUser);
             try {
-                const parsed = JSON.parse(savedUser);
-                if (!parsed.cookedRecipes) parsed.cookedRecipes = [];
-                if (!parsed.preferences) parsed.preferences = DEFAULT_PREFERENCES;
-                setUser(parsed);
+                if (getRememberMePreference()) {
+                    localStorage.setItem('chef_user', JSON.stringify(hydratedUser));
+                } else {
+                    localStorage.removeItem('chef_user');
+                }
+            } catch {
+                // ignore
+            }
+
+            // Sync collections & shopping list once per user session
+            if (syncedUserIdRef.current !== sbUser.id) {
+                syncedUserIdRef.current = sbUser.id;
+                void Promise.all([
+                    hydrateCollectionsFromCloud(sbUser.id),
+                    hydrateShoppingListFromCloud(sbUser.id),
+                ]);
+            }
+        } catch (err) {
+            console.warn('Error hydrating cloud profile:', err);
+        } finally {
+            setIsAuthLoading(false);
+        }
+    }, []);
+
+    // Initialize session (Supabase cloud session first, fallback to saved Demo session)
+    useEffect(() => {
+        let mounted = true;
+
+        const restoreDemoIfPresent = () => {
+            const saved = localStorage.getItem('chef_user');
+            if (!saved) return;
+            try {
+                const parsed = JSON.parse(saved) as User;
+                if (parsed.isDemo) {
+                    if (!parsed.cookedRecipes) parsed.cookedRecipes = [];
+                    if (!parsed.preferences) parsed.preferences = DEFAULT_PREFERENCES;
+                    setUser(parsed);
+                }
             } catch {
                 localStorage.removeItem('chef_user');
             }
+        };
+
+        if (!supabase) {
+            restoreDemoIfPresent();
+            setIsAuthLoading(false);
+            return;
         }
 
-        const savedGuestFavs = localStorage.getItem('guest_favorites');
-        if (savedGuestFavs) {
-            try {
-                setGuestFavorites(JSON.parse(savedGuestFavs));
-            } catch {
-                // ignore
+        const handleSession = (session: Session | null) => {
+            if (!mounted) return;
+            if (session?.user) {
+                void hydrateCloudUser(session.user);
+            } else {
+                syncedUserIdRef.current = null;
+                restoreDemoIfPresent();
+                setIsAuthLoading(false);
             }
-        }
+        };
 
-        const savedGuestCooked = localStorage.getItem('guest_cooked');
-        if (savedGuestCooked) {
-            try {
-                setGuestCooked(JSON.parse(savedGuestCooked));
-            } catch {
-                // ignore
+        supabase.auth
+            .getSession()
+            .then(({ data }) => handleSession(data.session))
+            .catch(() => {
+                if (mounted) {
+                    restoreDemoIfPresent();
+                    setIsAuthLoading(false);
+                }
+            });
+
+        const {
+            data: { subscription },
+        } = supabase.auth.onAuthStateChange((event, session) => {
+            if (!mounted) return;
+            if (event === 'SIGNED_OUT') {
+                syncedUserIdRef.current = null;
+                setUser(null);
+                localStorage.removeItem('chef_user');
+                setIsAuthLoading(false);
+                return;
             }
-        }
-    }, []);
+            if (session?.user) {
+                void hydrateCloudUser(session.user);
+            }
+        });
+
+        return () => {
+            mounted = false;
+            subscription.unsubscribe();
+        };
+    }, [hydrateCloudUser]);
+
+    const isCloudAccount = Boolean(user && !user.isDemo && isSupabaseConfigured);
+    const needsProfileOnboarding = Boolean(
+        isCloudAccount && user && !user.onboardingCompleted && !onboardingDismissed && (!user.country || !user.age)
+    );
 
     // Effective values (User if logged in, Guest otherwise)
     const effectiveFavorites = user ? user.favorites || [] : guestFavorites;
@@ -206,39 +466,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const effectiveSpiceLevel: SpiceLevel = user?.preferences?.spiceLevel || guestSpiceLevel;
     const effectiveDiets: string[] = user ? user.preferences?.diets || user.diets || [] : guestDiets;
 
-    const login = (email: string, password?: string): { success: boolean; error?: string } => {
-        const cleanEmail = email.trim().toLowerCase();
-        if (!cleanEmail) {
-            return { success: false, error: 'Veuillez saisir votre adresse email.' };
-        }
-
-        const users = getUsersDb();
-        const found = users.find((u) => u.email.toLowerCase() === cleanEmail);
-
-        if (!found) {
-            return {
-                success: false,
-                error: "Aucun compte trouvé avec cet email. N'hésitez pas à vous inscrire en 1 clic !",
-            };
-        }
-
-        // If password provided, check it
-        if (found.password && password !== undefined && password !== '') {
-            if (found.password !== password) {
-                return { success: false, error: 'Mot de passe incorrect. Veuillez réessayer.' };
-            }
-        }
-
-        // Merge guest data into user account
-        const mergedFavorites = Array.from(new Set([...(found.favorites || []), ...guestFavorites]));
-        const existingCookedIds = new Set((found.cookedRecipes || []).map((c) => c.recipeId));
+    const loginDemo = () => {
+        const mergedFavorites = Array.from(new Set([...INITIAL_DEMO_USER.favorites, ...guestFavorites]));
+        const existingIds = new Set(INITIAL_DEMO_USER.cookedRecipes.map((c) => c.recipeId));
         const mergedCooked = [
-            ...(found.cookedRecipes || []),
-            ...guestCooked.filter((g) => !existingCookedIds.has(g.recipeId)),
+            ...INITIAL_DEMO_USER.cookedRecipes,
+            ...guestCooked.filter((g) => !existingIds.has(g.recipeId)),
         ];
-
-        const updatedUser: RegisteredUserRecord = {
-            ...found,
+        const demoUser: User = {
+            ...INITIAL_DEMO_USER,
             favorites: mergedFavorites,
             cookedRecipes: mergedCooked,
             badges: computeUnlockedBadges(
@@ -247,29 +483,125 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 recipes
             ),
         };
-
-        // Update in DB
-        const updatedDb = users.map((u) => (u.id === found.id ? updatedUser : u));
-        saveUsersDb(updatedDb);
-
-        // Set session
-        setUser(updatedUser);
-        localStorage.setItem('chef_user', JSON.stringify(updatedUser));
-
-        // Clear guest temporary data after merge
-        setGuestFavorites([]);
-        setGuestCooked([]);
-        localStorage.removeItem('guest_favorites');
-        localStorage.removeItem('guest_cooked');
-
-        return { success: true };
+        setUser(demoUser);
+        localStorage.setItem('chef_user', JSON.stringify(demoUser));
     };
 
-    const loginDemo = () => {
-        login('chef.awa@saveurs-afrique.com', 'password123');
+    const login = async (email: string, password: string, rememberMe = true): Promise<AuthActionResult> => {
+        const cleanEmail = email.trim().toLowerCase();
+        if (!cleanEmail) {
+            return { success: false, error: 'Veuillez saisir votre adresse email.' };
+        }
+
+        // Allow logging into the Demo account directly with its demo credentials
+        if (cleanEmail === INITIAL_DEMO_USER.email && password === 'password123') {
+            loginDemo();
+            return { success: true };
+        }
+
+        if (!supabase) {
+            return {
+                success: false,
+                error: 'Le service de connexion cloud n’est pas encore configuré. Utilisez le compte Démo.',
+            };
+        }
+
+        setRememberMePreference(rememberMe);
+        setOnboardingDismissed(false);
+
+        try {
+            const { data, error } = await supabase.auth.signInWithPassword({
+                email: cleanEmail,
+                password,
+            });
+            if (error) {
+                return { success: false, error: formatSupabaseAuthError(error.message) };
+            }
+            if (data.user) {
+                await hydrateCloudUser(data.user);
+            }
+            return { success: true };
+        } catch {
+            return { success: false, error: 'Erreur réseau lors de la connexion. Vérifiez votre connexion internet.' };
+        }
     };
 
-    const register = (data: Partial<User> & { password?: string }): { success: boolean; error?: string } => {
+    const loginWithOAuth = async (provider: OAuthProvider, rememberMe = true): Promise<AuthActionResult> => {
+        if (!supabase) {
+            return {
+                success: false,
+                error: 'Supabase n’est pas encore configuré pour la connexion OAuth.',
+            };
+        }
+
+        setRememberMePreference(rememberMe);
+        setOnboardingDismissed(false);
+
+        try {
+            const redirectTo = `${window.location.origin}/auth/callback`;
+            const { error } = await supabase.auth.signInWithOAuth({
+                provider,
+                options: {
+                    redirectTo,
+                    ...(provider === 'google'
+                        ? { queryParams: { access_type: 'offline', prompt: 'select_account' } }
+                        : { scopes: 'email,public_profile' }),
+                },
+            });
+            if (error) {
+                return { success: false, error: formatSupabaseAuthError(error.message) };
+            }
+            return { success: true };
+        } catch {
+            return {
+                success: false,
+                error: `Impossible de lancer la connexion ${provider === 'google' ? 'Google' : 'Facebook'}.`,
+            };
+        }
+    };
+
+    const requestPasswordReset = async (email: string): Promise<AuthActionResult> => {
+        const cleanEmail = email.trim().toLowerCase();
+        if (!cleanEmail) {
+            return { success: false, error: 'Veuillez saisir votre adresse email.' };
+        }
+        if (!supabase) {
+            return { success: false, error: 'Service cloud indisponible hors-ligne.' };
+        }
+        try {
+            const { error } = await supabase.auth.resetPasswordForEmail(cleanEmail, {
+                redirectTo: `${window.location.origin}/reset-password`,
+            });
+            if (error) {
+                return { success: false, error: formatSupabaseAuthError(error.message) };
+            }
+            return { success: true };
+        } catch {
+            return { success: false, error: 'Erreur réseau lors de l’envoi de l’email de réinitialisation.' };
+        }
+    };
+
+    const updatePassword = async (newPassword: string): Promise<AuthActionResult> => {
+        if (newPassword.length < 6) {
+            return { success: false, error: 'Le nouveau mot de passe doit comporter au moins 6 caractères.' };
+        }
+        if (!supabase) {
+            return { success: false, error: 'Service cloud indisponible.' };
+        }
+        try {
+            const { error } = await supabase.auth.updateUser({ password: newPassword });
+            if (error) {
+                return { success: false, error: formatSupabaseAuthError(error.message) };
+            }
+            return { success: true };
+        } catch {
+            return { success: false, error: 'Impossible de mettre à jour le mot de passe.' };
+        }
+    };
+
+    const register = async (
+        data: Partial<User> & { password?: string; marketingOptIn?: boolean; rememberMe?: boolean }
+    ): Promise<AuthActionResult> => {
         const cleanEmail = (data.email || '').trim().toLowerCase();
         if (!cleanEmail) {
             return { success: false, error: 'Veuillez renseigner une adresse email.' };
@@ -281,107 +613,160 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (!computedName) {
             return { success: false, error: 'Veuillez renseigner votre prénom et votre nom.' };
         }
-        if (data.age !== undefined && (Number.isNaN(Number(data.age)) || Number(data.age) < 10 || Number(data.age) > 110)) {
+        if (
+            data.age !== undefined &&
+            (Number.isNaN(Number(data.age)) || Number(data.age) < 10 || Number(data.age) > 110)
+        ) {
             return { success: false, error: 'Veuillez saisir un âge valide (entre 10 et 110 ans).' };
         }
         if (!data.country || data.country.trim().length === 0) {
             return { success: false, error: 'Veuillez indiquer votre pays.' };
         }
-        if (data.password && data.password.length < 4) {
-            return { success: false, error: 'Le mot de passe doit comporter au moins 4 caractères.' };
+        if (!data.password || data.password.length < 6) {
+            return { success: false, error: 'Le mot de passe doit comporter au moins 6 caractères.' };
+        }
+        if (!supabase) {
+            return { success: false, error: 'Service d’inscription cloud non configuré.' };
         }
 
-        const users = getUsersDb();
-        const existing = users.find((u) => u.email.toLowerCase() === cleanEmail);
-        if (existing) {
-            return {
-                success: false,
-                error: 'Un compte existe déjà avec cette adresse email. Veuillez vous connecter.',
-            };
-        }
+        setRememberMePreference(data.rememberMe ?? true);
 
-        // Merge guest progress into new account
-        const mergedFavorites = Array.from(new Set(guestFavorites));
-        const mergedCooked = [...guestCooked];
-        const nowIso = new Date().toISOString();
-
-        const newUser: RegisteredUserRecord = {
-            id: 'chef_' + Math.random().toString(36).substring(2, 9),
-            name: computedName,
-            firstName: firstName || computedName.split(' ')[0],
-            lastName: lastName || computedName.split(' ').slice(1).join(' '),
-            age: data.age ? Number(data.age) : undefined,
-            country: data.country.trim(),
-            email: cleanEmail,
-            password: data.password || '123456',
-            avatar: data.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${cleanEmail}`,
-            bio: data.bio || 'Passionné des trésors de la cuisine africaine et caribéenne.',
-            cookingLevel: 'Beginner',
-            badges: computeUnlockedBadges(
-                mergedCooked.map((c) => c.recipeId),
-                mergedFavorites,
-                recipes
-            ),
-            diets: data.diets || [],
-            favorites: mergedFavorites,
-            cookedRecipes: mergedCooked,
-            preferences: {
-                ...DEFAULT_PREFERENCES,
-                spiceLevel: guestSpiceLevel || DEFAULT_PREFERENCES.spiceLevel,
-                diets: data.diets || (guestDiets.length > 0 ? guestDiets : DEFAULT_PREFERENCES.diets),
-            },
-            createdAt: nowIso,
-        };
-
-        const updatedDb = [...users, newUser];
-        saveUsersDb(updatedDb);
-
-        // Save lightweight analytics record locally
         try {
-            const analyticsKey = 'saveurs_afrique_analytics_users';
-            const existingAnalytics = JSON.parse(localStorage.getItem(analyticsKey) || '[]');
-            existingAnalytics.push({
-                userId: newUser.id,
-                firstName: newUser.firstName,
-                lastName: newUser.lastName,
-                age: newUser.age,
-                country: newUser.country,
-                diets: newUser.diets,
-                registeredAt: nowIso,
+            const { data: signUpData, error } = await supabase.auth.signUp({
+                email: cleanEmail,
+                password: data.password,
+                options: {
+                    emailRedirectTo: `${window.location.origin}/auth/callback`,
+                    data: {
+                        full_name: computedName,
+                        first_name: firstName || computedName.split(' ')[0],
+                        last_name: lastName || computedName.split(' ').slice(1).join(' '),
+                        age: data.age ? Number(data.age) : null,
+                        country: data.country.trim(),
+                        avatar_url:
+                            data.avatar ||
+                            `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(cleanEmail)}`,
+                        diets: data.diets || [],
+                        marketing_opt_in: Boolean(data.marketingOptIn),
+                    },
+                },
             });
-            localStorage.setItem(analyticsKey, JSON.stringify(existingAnalytics));
+
+            if (error) {
+                return { success: false, error: formatSupabaseAuthError(error.message) };
+            }
+
+            if (signUpData.session && signUpData.user) {
+                await hydrateCloudUser(signUpData.user);
+                return { success: true, needsEmailConfirmation: false };
+            }
+
+            // Email confirmation required by Supabase project settings
+            return { success: true, needsEmailConfirmation: true };
         } catch {
-            // ignore storage errors
+            return { success: false, error: 'Erreur réseau lors de la création du compte.' };
         }
-
-        setUser(newUser);
-        localStorage.setItem('chef_user', JSON.stringify(newUser));
-
-        // Clear guest temporary data after merge
-        setGuestFavorites([]);
-        setGuestCooked([]);
-        localStorage.removeItem('guest_favorites');
-        localStorage.removeItem('guest_cooked');
-
-        return { success: true };
     };
 
-    const logout = () => {
+    const completeProfileOnboarding = async (data: {
+        country: string;
+        age?: number;
+        diets: string[];
+        marketingOptIn: boolean;
+    }) => {
+        if (!user) return;
+        const optInTimestamp = data.marketingOptIn ? new Date().toISOString() : undefined;
+        const updated: User = {
+            ...user,
+            country: data.country.trim(),
+            age: data.age,
+            diets: data.diets,
+            preferences: {
+                ...(user.preferences || DEFAULT_PREFERENCES),
+                diets: data.diets,
+            },
+            marketingOptIn: data.marketingOptIn,
+            marketingOptInAt: optInTimestamp,
+            onboardingCompleted: true,
+        };
+        setUser(updated);
+        setOnboardingDismissed(true);
+        if (getRememberMePreference()) {
+            localStorage.setItem('chef_user', JSON.stringify(updated));
+        }
+
+        if (supabase && !user.isDemo) {
+            await supabase
+                .from('profiles')
+                .update({
+                    country: data.country.trim(),
+                    age: data.age ?? null,
+                    diets: data.diets,
+                    marketing_opt_in: data.marketingOptIn,
+                    marketing_opt_in_at: optInTimestamp ?? null,
+                    onboarding_completed: true,
+                })
+                .eq('id', user.id);
+        }
+    };
+
+    const dismissProfileOnboarding = () => {
+        setOnboardingDismissed(true);
+    };
+
+    const logout = async () => {
+        if (supabase && user && !user.isDemo) {
+            try {
+                await supabase.auth.signOut();
+            } catch {
+                // ignore
+            }
+        }
+        syncedUserIdRef.current = null;
+        setOnboardingDismissed(false);
         setUser(null);
         localStorage.removeItem('chef_user');
     };
 
     const updateUser = (data: Partial<User>) => {
         if (!user) return;
-
         const updated: User = { ...user, ...data };
         setUser(updated);
-        localStorage.setItem('chef_user', JSON.stringify(updated));
+        if (user.isDemo || getRememberMePreference()) {
+            localStorage.setItem('chef_user', JSON.stringify(updated));
+        }
 
-        // Also update in users db
-        const users = getUsersDb();
-        const updatedDb = users.map((u) => (u.id === user.id ? { ...u, ...data } : u));
-        saveUsersDb(updatedDb);
+        if (supabase && !user.isDemo) {
+            const profilePatch: Record<string, unknown> = {};
+            if (data.name !== undefined) profilePatch.full_name = data.name;
+            if (data.firstName !== undefined) profilePatch.first_name = data.firstName;
+            if (data.lastName !== undefined) profilePatch.last_name = data.lastName;
+            if (data.age !== undefined) profilePatch.age = data.age ?? null;
+            if (data.country !== undefined) profilePatch.country = data.country;
+            if (data.bio !== undefined) profilePatch.bio = data.bio;
+            if (data.avatar !== undefined) profilePatch.avatar_url = data.avatar;
+            if (data.cookingLevel !== undefined) profilePatch.cooking_level = data.cookingLevel;
+            if (data.marketingOptIn !== undefined) {
+                profilePatch.marketing_opt_in = data.marketingOptIn;
+                profilePatch.marketing_opt_in_at = data.marketingOptIn ? new Date().toISOString() : null;
+            }
+            if (data.onboardingCompleted !== undefined) {
+                profilePatch.onboarding_completed = data.onboardingCompleted;
+            }
+            if (data.preferences?.spiceLevel !== undefined) {
+                profilePatch.spice_level = data.preferences.spiceLevel;
+            }
+            if (data.preferences?.favoriteRegion !== undefined) {
+                profilePatch.favorite_region = data.preferences.favoriteRegion;
+            }
+            if (data.preferences?.diets !== undefined || data.diets !== undefined) {
+                profilePatch.diets = data.preferences?.diets ?? data.diets ?? [];
+            }
+
+            if (Object.keys(profilePatch).length > 0) {
+                void supabase.from('profiles').update(profilePatch).eq('id', user.id);
+            }
+        }
     };
 
     const toggleFavorite = (recipeId: string) => {
@@ -391,8 +776,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 ? user.favorites.filter((id) => id !== recipeId)
                 : [...(user.favorites || []), recipeId];
             updateUser({ favorites: updatedFavorites });
+
+            if (supabase && !user.isDemo) {
+                if (isFav) {
+                    void supabase
+                        .from('user_favorites')
+                        .delete()
+                        .eq('user_id', user.id)
+                        .eq('recipe_id', recipeId);
+                } else {
+                    void supabase
+                        .from('user_favorites')
+                        .upsert({ user_id: user.id, recipe_id: recipeId }, { onConflict: 'user_id,recipe_id' });
+                }
+            }
         } else {
-            // Guest mode
             const isFav = guestFavorites.includes(recipeId);
             const updated = isFav
                 ? guestFavorites.filter((id) => id !== recipeId)
@@ -447,13 +845,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             recipeId,
             completedAt: new Date().toISOString(),
             satisfaction:
-                feedback?.satisfaction !== undefined
-                    ? feedback.satisfaction
-                    : previous?.satisfaction,
+                feedback?.satisfaction !== undefined ? feedback.satisfaction : previous?.satisfaction,
             personalNote:
-                feedback?.personalNote !== undefined
-                    ? feedback.personalNote
-                    : previous?.personalNote,
+                feedback?.personalNote !== undefined ? feedback.personalNote : previous?.personalNote,
             cookCount: (previous?.cookCount || 0) + 1,
         };
 
@@ -470,6 +864,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 cookedRecipes: updated,
                 badges: updatedBadges,
             });
+
+            if (supabase && !user.isDemo) {
+                void supabase.from('cooked_recipes').upsert(
+                    {
+                        user_id: user.id,
+                        recipe_id: recipeId,
+                        completed_at: newRecord.completedAt,
+                        satisfaction: newRecord.satisfaction ?? null,
+                        personal_note: newRecord.personalNote ?? null,
+                        cook_count: newRecord.cookCount ?? 1,
+                    },
+                    { onConflict: 'user_id,recipe_id' }
+                );
+            }
         } else {
             const filtered = guestCooked.filter((c) => c.recipeId !== recipeId);
             const updated = [newRecord, ...filtered];
@@ -501,7 +909,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                     ? {
                           ...c,
                           ...(feedback.satisfaction !== undefined
-                              ? { satisfaction: Math.min(100, Math.max(0, Math.round(feedback.satisfaction))) }
+                              ? {
+                                    satisfaction: Math.min(100, Math.max(0, Math.round(feedback.satisfaction))),
+                                }
                               : {}),
                           ...(feedback.personalNote !== undefined
                               ? { personalNote: feedback.personalNote }
@@ -514,6 +924,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (user) {
             const updated = applyUpdate(user.cookedRecipes || []);
             updateUser({ cookedRecipes: updated });
+
+            if (supabase && !user.isDemo) {
+                const rec = updated.find((c) => c.recipeId === recipeId);
+                if (rec) {
+                    void supabase.from('cooked_recipes').upsert(
+                        {
+                            user_id: user.id,
+                            recipe_id: recipeId,
+                            completed_at: rec.completedAt,
+                            satisfaction: rec.satisfaction ?? null,
+                            personal_note: rec.personalNote ?? null,
+                            cook_count: rec.cookCount ?? 1,
+                        },
+                        { onConflict: 'user_id,recipe_id' }
+                    );
+                }
+            }
         } else {
             const updated = applyUpdate(guestCooked);
             setGuestCooked(updated);
@@ -530,6 +957,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             value={{
                 user,
                 isAuthenticated: !!user,
+                isAuthLoading,
+                isCloudAccount,
+                isSupabaseReady: isSupabaseConfigured,
+                needsProfileOnboarding,
                 guestFavorites,
                 guestCooked,
                 effectiveFavorites,
@@ -540,6 +971,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 setSpiceLevel,
                 setDiets,
                 login,
+                loginWithOAuth,
+                requestPasswordReset,
+                updatePassword,
+                completeProfileOnboarding,
+                dismissProfileOnboarding,
                 loginDemo,
                 logout,
                 register,

@@ -22,6 +22,13 @@ export interface AtomicStep {
     tip: string | null;
 }
 
+export interface RecipeVariant {
+    name: string;
+    protein: string;
+    adaptation: string;
+    tag?: 'viande' | 'volaille' | 'poisson-fruits-de-mer' | 'vegetarien' | 'vegan';
+}
+
 export interface Recipe {
     id: string;
     title: string;
@@ -42,6 +49,7 @@ export interface Recipe {
     description?: string; // Historical context and origin story
     tags?: ('viande' | 'volaille' | 'poisson-fruits-de-mer' | 'vegetarien' | 'vegan' | 'grillades' | 'sucre')[];
     aliases?: string[]; // Regional names and cultural equivalents (e.g., Atassi, Ayimolou, Agoun)
+    variants?: RecipeVariant[]; // Protein / dietary variations without duplicating full recipes
 }
 
 export type PartnerType = 'grocery' | 'restaurant' | 'online';

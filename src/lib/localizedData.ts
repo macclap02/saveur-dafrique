@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { Recipe } from '../types';
 import { recipes as baseRecipes } from '../data/recipes';
 import { ingredientsGlossary as baseIngredients, type IngredientInfo } from '../data/ingredients';
+import { getLocalizedRecipeVariants } from '../data/recipeVariants';
 
 export interface LocalizedRecipePatch {
     id: string;
@@ -129,8 +130,12 @@ export function useLocalizedRecipes(): Recipe[] {
     }, [lang]);
 
     return useMemo(() => {
-        if (!localeMap || (lang !== 'en' && lang !== 'pt')) return baseRecipes;
-        return baseRecipes.map((r) => mergeRecipe(r, localeMap[r.id]));
+        const effectiveLang = lang === 'en' || lang === 'pt' ? lang : 'fr';
+        return baseRecipes.map((r) => {
+            const merged = localeMap && effectiveLang !== 'fr' ? mergeRecipe(r, localeMap[r.id]) : r;
+            const variants = getLocalizedRecipeVariants(r.id, effectiveLang) || merged.variants;
+            return variants ? { ...merged, variants } : merged;
+        });
     }, [localeMap, lang]);
 }
 
@@ -158,8 +163,10 @@ export function useLocalizedRecipe(id?: string): Recipe | undefined {
     return useMemo(() => {
         const base = baseRecipes.find((r) => r.id === id);
         if (!base) return undefined;
-        if (!localeMap || (lang !== 'en' && lang !== 'pt')) return base;
-        return mergeRecipe(base, localeMap[base.id]);
+        const effectiveLang = lang === 'en' || lang === 'pt' ? lang : 'fr';
+        const merged = localeMap && effectiveLang !== 'fr' ? mergeRecipe(base, localeMap[base.id]) : base;
+        const variants = getLocalizedRecipeVariants(base.id, effectiveLang) || merged.variants;
+        return variants ? { ...merged, variants } : merged;
     }, [id, localeMap, lang]);
 }
 

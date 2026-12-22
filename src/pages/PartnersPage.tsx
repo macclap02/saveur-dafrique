@@ -27,8 +27,19 @@ import {
     ShoppingBag,
     ShoppingCart,
     Mail,
+    Map as MapIcon,
+    List as ListIcon,
+    Crosshair,
 } from 'lucide-react';
-import { partners, getDistanceKm } from '../data/partners';
+import { partners as bundledPartners, getDistanceKm } from '../data/partners';
+import {
+    fetchPartnersDirectory,
+    fetchNearbyDistancesPostGIS,
+    geocodePlaceQuery,
+    reverseGeocodeCoords,
+    type GeocodedPlace,
+} from '../lib/partnersService';
+import { PartnersMap } from '../components/ui/PartnersMap';
 import {
     trackPartnerEvent,
     trackPartnerImpressions,
@@ -56,23 +67,63 @@ interface UserCoords {
 const QUICK_CITIES = ['Paris', 'Lyon', 'Lille', 'Angers', 'Dijon', 'Bourges', 'Rennes'];
 const DELIVERY_ZONES = ['France', 'Europe', 'Belgique', 'Suisse', 'Royaume-Uni', 'Canada', 'États-Unis'];
 
+/**
+ * Top 4 curated e-commerce sites recommended for Pan-European delivery
+ * (diverse coverage: West/Central Africa, EU hub, Antilles/Indian Ocean, Afro-Latin/Lusophone).
+ */
+const FEATURED_EUROPE_SHOP_IDS = [
+    'online-nkosi-agro',
+    'online-mama-t',
+    'online-saveurs-d-afrik',
+    'online-mon-petit-bresil',
+];
+
 const normalizeText = (value: string) =>
     value
         .toLowerCase()
         .normalize('NFD')
         .replace(/[\u0300-\u036f]/g, '')
+        .replace(/['’\-_/]/g, ' ')
+        .replace(/\s+/g, ' ')
         .trim();
 
-function inferZoneFromQuery(q: string): string | null {
+interface ResolvedGeoZone {
+    zone: string;
+    isExplicitGeo: boolean;
+    label: string;
+}
+
+function resolveGeoZoneFromQuery(q: string): ResolvedGeoZone {
     const n = normalizeText(q);
-    if (!n) return null;
-    if (/(suisse|geneve|lausanne|zurich|fribourg|bienne|sion|switzerland)/.test(n)) return 'Suisse';
-    if (/(belgique|bruxelles|liege|anvers|charleroi|namur|belgium)/.test(n)) return 'Belgique';
-    if (/(canada|montreal|quebec|toronto|ottawa|gatineau|laval)/.test(n)) return 'Canada';
-    if (/(londres|london|uk|royaume|manchester|birmingham)/.test(n)) return 'Royaume-Uni';
-    if (/(usa|etats-unis|new york|atlanta|houston|chicago|miami)/.test(n)) return 'États-Unis';
-    if (/(allemagne|berlin|espagne|madrid|italie|portugal|lisbonne|europe)/.test(n)) return 'Europe';
-    return 'France';
+    if (!n) return { zone: 'France', isExplicitGeo: false, label: 'France' };
+
+    if (/(suisse|geneve|lausanne|zurich|fribourg|bienne|sion|bale|berne|switzerland)/.test(n)) {
+        return { zone: 'Suisse', isExplicitGeo: true, label: 'Suisse' };
+    }
+    if (/(belgique|bruxelles|brussels|liege|anvers|charleroi|namur|gand|belgium)/.test(n)) {
+        return { zone: 'Belgique', isExplicitGeo: true, label: 'Belgique' };
+    }
+    if (/(canada|montreal|quebec|toronto|ottawa|gatineau|laval|vancouver)/.test(n)) {
+        return { zone: 'Canada', isExplicitGeo: true, label: 'Canada' };
+    }
+    if (/(londres|london|royaume uni|angleterre|manchester|birmingham|glasgow|\buk\b)/.test(n)) {
+        return { zone: 'Royaume-Uni', isExplicitGeo: true, label: 'Royaume-Uni' };
+    }
+    if (/(usa|etats unis|united states|new york|atlanta|houston|chicago|miami|washington)/.test(n)) {
+        return { zone: 'États-Unis', isExplicitGeo: true, label: 'États-Unis' };
+    }
+    if (
+        /(portugal|portugale|lisbonne|lisboa|porto|faro|coimbra|braga|espagne|spain|espana|madrid|barcelone|barcelona|valence|valencia|seville|malaga|italie|italy|italia|rome|roma|milan|milano|turin|naples|allemagne|germany|deutschland|berlin|munich|francfort|frankfurt|hambourg|cologne|pays bas|hollande|netherlands|amsterdam|rotterdam|luxembourg|irlande|ireland|dublin|autriche|austria|vienne|suede|sweden|stockholm|danemark|norvege|finlande|pologne|grece|europe|\bue\b|\beu\b)/.test(
+            n
+        )
+    ) {
+        return { zone: 'Europe', isExplicitGeo: true, label: 'Europe' };
+    }
+    if (/(france|paris|lyon|marseille|bordeaux|toulouse|nantes|strasbourg|nice|montpellier|lille|rennes|angers|dijon|bourges|grenoble|rouen|reims|metz|nancy)/.test(n)) {
+        return { zone: 'France', isExplicitGeo: true, label: 'France' };
+    }
+
+    return { zone: 'France', isExplicitGeo: false, label: 'France' };
 }
 
 function getOnlineBannerGradient(universes?: CulinaryUniverse[]): string {
@@ -110,12 +161,21 @@ export function PartnersPage() {
     );
     const [freshOnly, setFreshOnly] = useState(false);
     const [recipeContext, setRecipeContext] = useState(initialRecipeContext);
+    const [expandedFallbackKey, setExpandedFallbackKey] = useState<string | null>(null);
+    const currentFallbackKey = `${query}|${activeFilter}|${selectedUniverse}|${selectedZone}`;
+    const showAllFallbackShops = expandedFallbackKey === currentFallbackKey;
 
     // Lightweight live shopping list count + compact WhereToBuyDrawer (keeps directory 100% pure!)
     const [shoppingItems, setShoppingItems] = useState<ShoppingItem[]>(() => getShoppingList());
     const [showWhereToBuy, setShowWhereToBuy] = useState<boolean>(openListOnMount);
 
+    const [directoryPartners, setDirectoryPartners] = useState<Partner[]>(bundledPartners);
+    const [viewMode, setViewMode] = useState<'list' | 'map'>('list');
     const [userCoords, setUserCoords] = useState<UserCoords | null>(null);
+    const [detectedPlaceLabel, setDetectedPlaceLabel] = useState<string | null>(null);
+    const [postgisDistances, setPostgisDistances] = useState<Record<string, number> | null>(null);
+    const [geocodedFocus, setGeocodedFocus] = useState<GeocodedPlace | null>(null);
+    const [isGeocoding, setIsGeocoding] = useState(false);
     const [isLocating, setIsLocating] = useState(false);
     const [geoError, setGeoError] = useState<string | null>(null);
     const [toastMsg, setToastMsg] = useState<string | null>(null);
@@ -140,6 +200,18 @@ export function PartnersPage() {
     const [suggestType, setSuggestType] = useState<PartnerType>('grocery');
     const [suggestCity, setSuggestCity] = useState('');
     const [suggestAddress, setSuggestAddress] = useState('');
+
+    useEffect(() => {
+        let cancelled = false;
+        void fetchPartnersDirectory().then(({ partners: livePartners }) => {
+            if (!cancelled && livePartners.length > 0) {
+                setDirectoryPartners(livePartners);
+            }
+        });
+        return () => {
+            cancelled = true;
+        };
+    }, []);
 
     useEffect(() => {
         const syncList = () => setShoppingItems(getShoppingList());
@@ -205,12 +277,20 @@ export function PartnersPage() {
         setFreshOnly(false);
         setRecipeContext('');
         setActiveFilter('all');
+        setExpandedFallbackKey(null);
+        setGeocodedFocus(null);
         setSearchParams({}, { replace: true });
+    };
+
+    const handleClearGps = () => {
+        setUserCoords(null);
+        setPostgisDistances(null);
+        setDetectedPlaceLabel(null);
     };
 
     const handleLocateMe = () => {
         if (userCoords) {
-            setUserCoords(null);
+            handleClearGps();
             return;
         }
         if (!navigator.geolocation) {
@@ -221,11 +301,18 @@ export function PartnersPage() {
         setGeoError(null);
         navigator.geolocation.getCurrentPosition(
             (pos) => {
-                setUserCoords({
-                    lat: pos.coords.latitude,
-                    lng: pos.coords.longitude,
-                });
+                const lat = pos.coords.latitude;
+                const lng = pos.coords.longitude;
+                setUserCoords({ lat, lng });
                 setIsLocating(false);
+
+                // Enrich with real Supabase PostGIS spatial distances & Nominatim city name
+                void fetchNearbyDistancesPostGIS(lat, lng, 5000, 'all').then((distMap) => {
+                    if (distMap) setPostgisDistances(distMap);
+                });
+                void reverseGeocodeCoords(lat, lng).then((place) => {
+                    if (place) setDetectedPlaceLabel(place);
+                });
             },
             () => {
                 setGeoError(t('partners.geo_error'));
@@ -235,17 +322,37 @@ export function PartnersPage() {
         );
     };
 
+    const handleGeocodeQueryOnMap = async () => {
+        const trimmed = query.trim();
+        if (trimmed.length < 2) return;
+        setIsGeocoding(true);
+        if (activeFilter === 'online') {
+            handleFilterChange('all');
+        }
+        setViewMode('map');
+        const place = await geocodePlaceQuery(trimmed);
+        setIsGeocoding(false);
+        if (place) {
+            setGeocodedFocus(place);
+            void fetchNearbyDistancesPostGIS(place.lat, place.lng, 5000, 'all').then((distMap) => {
+                if (distMap && !userCoords) setPostgisDistances(distMap);
+            });
+        }
+    };
+
     const counts = useMemo(() => {
-        const grocery = partners.filter((p) => p.type === 'grocery').length;
-        const online = partners.filter((p) => p.type === 'online').length;
-        const restaurant = partners.filter((p) => p.type === 'restaurant').length;
-        return { all: partners.length, grocery, online, restaurant };
-    }, []);
+        const grocery = directoryPartners.filter((p) => p.type === 'grocery').length;
+        const online = directoryPartners.filter((p) => p.type === 'online').length;
+        const restaurant = directoryPartners.filter((p) => p.type === 'restaurant').length;
+        return { all: directoryPartners.length, grocery, online, restaurant };
+    }, [directoryPartners]);
 
     const remainingShoppingItems = useMemo(
         () => shoppingItems.filter((i) => !i.checked),
         [shoppingItems]
     );
+
+    const resolvedGeo = useMemo(() => resolveGeoZoneFromQuery(query), [query]);
 
     const filteredPartners = useMemo(() => {
         const normalizedQuery = normalizeText(query);
@@ -257,7 +364,7 @@ export function PartnersPage() {
                     !['africain', 'africaine', 'africains', 'african', 'afro'].includes(tok)
             );
 
-        const matches = partners
+        const matches = directoryPartners
             .filter((partner) => {
                 if (activeFilter !== 'all' && partner.type !== activeFilter) {
                     return false;
@@ -291,6 +398,15 @@ export function PartnersPage() {
 
                 if (!normalizedQuery) return true;
 
+                // On the "En ligne" tab, if the user typed a country/city (e.g. "portugal", "lisbonne", "espagne"),
+                // directly match online stores shipping to that delivery zone!
+                if (activeFilter === 'online' && partner.type === 'online' && resolvedGeo.isExplicitGeo) {
+                    const zones = (partner.deliveryZones || []).map(normalizeText);
+                    if (zones.includes(normalizeText(resolvedGeo.zone))) {
+                        return true;
+                    }
+                }
+
                 const searchable = normalizeText(
                     [
                         partner.name,
@@ -315,13 +431,20 @@ export function PartnersPage() {
                 if (tokens.length === 0) return true;
                 return tokens.every((token) => searchable.includes(token));
             })
-            .map((partner) => ({
-                partner,
-                distanceKm:
+            .map((partner) => {
+                const postgisKm =
+                    partner.type !== 'online' && postgisDistances && typeof postgisDistances[partner.id] === 'number'
+                        ? postgisDistances[partner.id]
+                        : null;
+                const fallbackKm =
                     userCoords && partner.type !== 'online'
                         ? getDistanceKm(userCoords.lat, userCoords.lng, partner.lat, partner.lng)
-                        : null,
-            }));
+                        : null;
+                return {
+                    partner,
+                    distanceKm: userCoords ? (postgisKm ?? fallbackKm) : null,
+                };
+            });
 
         if (userCoords && activeFilter !== 'online') {
             matches.sort((a, b) => {
@@ -336,6 +459,13 @@ export function PartnersPage() {
             matches.sort((a, b) => {
                 const officialDiff = Number(b.partner.isOfficialPartner) - Number(a.partner.isOfficialPartner);
                 if (officialDiff !== 0) return officialDiff;
+                if (activeFilter === 'online' && resolvedGeo.zone === 'Europe') {
+                    const idxA = FEATURED_EUROPE_SHOP_IDS.indexOf(a.partner.id);
+                    const idxB = FEATURED_EUROPE_SHOP_IDS.indexOf(b.partner.id);
+                    const rankA = idxA === -1 ? 999 : idxA;
+                    const rankB = idxB === -1 ? 999 : idxB;
+                    if (rankA !== rankB) return rankA - rankB;
+                }
                 if (recipeContext) {
                     const onlineDiff = Number(b.partner.type === 'online') - Number(a.partner.type === 'online');
                     if (onlineDiff !== 0) return onlineDiff;
@@ -345,23 +475,80 @@ export function PartnersPage() {
         }
 
         return matches;
-    }, [activeFilter, query, userCoords, selectedZone, selectedUniverse, freshOnly, recipeContext]);
+    }, [
+        directoryPartners,
+        activeFilter,
+        query,
+        userCoords,
+        postgisDistances,
+        selectedZone,
+        selectedUniverse,
+        freshOnly,
+        recipeContext,
+        resolvedGeo,
+    ]);
 
-    // Anti-empty-state fallback: when a city/search yields 0 physical results, suggest online shops shipping there
-    const fallbackOnlineShops = useMemo(() => {
-        if (filteredPartners.length > 0 || activeFilter === 'restaurant') return [];
-        const inferredZone = inferZoneFromQuery(query) || 'France';
-        return partners
-            .filter((p) => {
-                if (p.type !== 'online') return false;
-                if (selectedUniverse !== 'all' && !p.culinaryUniverse?.includes(selectedUniverse)) {
-                    return false;
+    // Anti-empty-state fallback: when a city/country yields 0 physical results (e.g. "portugal"),
+    // surface the curated Top 4 online shops shipping to that delivery zone (with option to expand all).
+    const allFallbackOnlineShops = useMemo(() => {
+        if (filteredPartners.length > 0) return [];
+        const targetZoneNorm = normalizeText(resolvedGeo.zone);
+
+        const matching = directoryPartners.filter((p) => {
+            if (p.type !== 'online') return false;
+            if (selectedUniverse !== 'all' && !p.culinaryUniverse?.includes(selectedUniverse)) {
+                return false;
+            }
+            if (freshOnly && !p.hasFreshDelivery) return false;
+            const zones = (p.deliveryZones || []).map(normalizeText);
+            return zones.includes(targetZoneNorm) || (targetZoneNorm === 'france' && zones.includes('europe'));
+        });
+
+        // Prioritize the 4 curated Europe-wide shops when zone is Europe
+        return [...matching].sort((a, b) => {
+            const officialDiff = Number(b.isOfficialPartner) - Number(a.isOfficialPartner);
+            if (officialDiff !== 0) return officialDiff;
+            if (targetZoneNorm === 'europe') {
+                const idxA = FEATURED_EUROPE_SHOP_IDS.indexOf(a.id);
+                const idxB = FEATURED_EUROPE_SHOP_IDS.indexOf(b.id);
+                const rankA = idxA === -1 ? 999 : idxA;
+                const rankB = idxB === -1 ? 999 : idxB;
+                if (rankA !== rankB) return rankA - rankB;
+            }
+            return 0;
+        });
+    }, [directoryPartners, filteredPartners.length, resolvedGeo.zone, selectedUniverse, freshOnly]);
+
+    const visibleFallbackOnlineShops = useMemo(
+        () => (showAllFallbackShops ? allFallbackOnlineShops : allFallbackOnlineShops.slice(0, 4)),
+        [allFallbackOnlineShops, showAllFallbackShops]
+    );
+
+    const physicalFilteredCount = useMemo(
+        () => filteredPartners.filter((entry) => entry.partner.type !== 'online').length,
+        [filteredPartners]
+    );
+
+    // Auto-geocode searched city/country on Map view when there are 0 physical listings (e.g. "Portugal")
+    useEffect(() => {
+        const trimmed = query.trim();
+        if (viewMode !== 'map' || trimmed.length < 2 || physicalFilteredCount > 0) {
+            return;
+        }
+        let cancelled = false;
+        const timer = window.setTimeout(() => {
+            void geocodePlaceQuery(trimmed).then((place) => {
+                if (!cancelled && place) {
+                    setGeocodedFocus(place);
                 }
-                const zones = (p.deliveryZones || []).map(normalizeText);
-                return zones.includes(normalizeText(inferredZone)) || zones.includes('europe');
-            })
-            .slice(0, 6);
-    }, [filteredPartners.length, activeFilter, query, selectedUniverse]);
+            });
+        }, 420);
+
+        return () => {
+            cancelled = true;
+            window.clearTimeout(timer);
+        };
+    }, [viewMode, query, physicalFilteredCount]);
 
     useEffect(() => {
         if (filteredPartners.length > 0) {
@@ -1104,11 +1291,18 @@ export function PartnersPage() {
                         {userCoords && (
                             <button
                                 type="button"
-                                onClick={() => setUserCoords(null)}
+                                onClick={handleClearGps}
                                 className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold whitespace-nowrap"
                             >
                                 <Navigation className="w-3 h-3" />
-                                {t('partners.geo_active')}
+                                {detectedPlaceLabel
+                                    ? t('partners.geo_detected_place', { place: detectedPlaceLabel })
+                                    : t('partners.geo_active')}
+                                {postgisDistances && (
+                                    <span className="ml-0.5 px-1.5 py-0.2 rounded-full bg-emerald-600/15 text-[9px] font-black uppercase">
+                                        {t('partners.postgis_live_badge')}
+                                    </span>
+                                )}
                                 <X className="w-3 h-3 ml-0.5" />
                             </button>
                         )}
@@ -1144,25 +1338,126 @@ export function PartnersPage() {
 
             {/* Results Area */}
             <div className="px-5 sm:px-6 pt-4 space-y-4 max-w-2xl mx-auto">
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="text-xs font-bold uppercase tracking-wider text-gray-400">
-                        {t(
-                            filteredPartners.length === 1
-                                ? 'partners.results_count_one'
-                                : 'partners.results_count_other',
-                            { count: filteredPartners.length }
-                        )}
+                        {filteredPartners.length > 0
+                            ? t(
+                                  filteredPartners.length === 1
+                                      ? 'partners.results_count_one'
+                                      : 'partners.results_count_other',
+                                  { count: filteredPartners.length }
+                              )
+                            : allFallbackOnlineShops.length > 0
+                            ? t('partners.results_online_delivery_summary', {
+                                  count: visibleFallbackOnlineShops.length,
+                                  zone: resolvedGeo.label,
+                              })
+                            : t('partners.results_count_other', { count: 0 })}
                     </p>
-                    {hasActiveFilters && (
-                        <button
-                            type="button"
-                            onClick={handleResetAll}
-                            className="text-xs font-bold text-primary hover:underline"
-                        >
-                            {t('partners.reset_filters')}
-                        </button>
-                    )}
+
+                    <div className="flex items-center gap-2">
+                        {hasActiveFilters && (
+                            <button
+                                type="button"
+                                onClick={handleResetAll}
+                                className="text-xs font-bold text-primary hover:underline"
+                            >
+                                {t('partners.reset_filters')}
+                            </button>
+                        )}
+                        {activeFilter !== 'online' && (
+                            <div
+                                className="inline-flex items-center p-0.5 rounded-xl bg-gray-100 border border-gray-200/80"
+                                role="group"
+                                aria-label="Mode d'affichage"
+                            >
+                                <button
+                                    type="button"
+                                    onClick={() => setViewMode('list')}
+                                    className={cn(
+                                        'inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all',
+                                        viewMode === 'list'
+                                            ? 'bg-white text-gray-900 shadow-xs'
+                                            : 'text-gray-500 hover:text-gray-800'
+                                    )}
+                                >
+                                    <ListIcon className="w-3.5 h-3.5" />
+                                    <span>{t('partners.view_list')}</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setViewMode('map')}
+                                    className={cn(
+                                        'inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all',
+                                        viewMode === 'map'
+                                            ? 'bg-gray-900 text-amber-300 shadow-xs'
+                                            : 'text-gray-500 hover:text-gray-800'
+                                    )}
+                                >
+                                    <MapIcon className="w-3.5 h-3.5" />
+                                    <span>{t('partners.view_map')}</span>
+                                </button>
+                            </div>
+                        )}
+                    </div>
                 </div>
+
+                {/* Interactive Leaflet Map (with PostGIS distances & Nominatim geocoding) */}
+                {viewMode === 'map' && activeFilter !== 'online' && (
+                    <div className="space-y-2.5">
+                        <PartnersMap
+                            items={filteredPartners}
+                            userCoords={userCoords}
+                            userPlaceLabel={detectedPlaceLabel}
+                            focusPlace={query.trim().length >= 2 ? geocodedFocus : null}
+                        />
+                        {query.trim().length >= 2 && (
+                            <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+                                <button
+                                    type="button"
+                                    onClick={() => void handleGeocodeQueryOnMap()}
+                                    disabled={isGeocoding}
+                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200/80 text-xs font-bold transition-colors disabled:opacity-60"
+                                >
+                                    {isGeocoding ? (
+                                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                    ) : (
+                                        <Crosshair className="w-3.5 h-3.5" />
+                                    )}
+                                    <span>
+                                        {isGeocoding
+                                            ? t('partners.map_locating_query')
+                                            : t('partners.map_locate_query', { query: query.trim() })}
+                                    </span>
+                                </button>
+                                {geocodedFocus && (
+                                    <button
+                                        type="button"
+                                        onClick={() => setGeocodedFocus(null)}
+                                        className="text-[11px] font-bold text-gray-500 hover:text-gray-800 inline-flex items-center gap-1"
+                                    >
+                                        <X className="w-3 h-3" />
+                                        {t('partners.map_focus_clear')}
+                                    </button>
+                                )}
+                            </div>
+                        )}
+                    </div>
+                )}
+
+                {/* Contextual banner when on Online tab with an explicit country/city query (e.g. "portugal") */}
+                {filteredPartners.length > 0 && activeFilter === 'online' && resolvedGeo.isExplicitGeo && query.trim() && (
+                    <div className="p-3.5 rounded-2xl bg-orange-50/80 border border-orange-200/80 flex items-start gap-2.5">
+                        <Globe className="w-4 h-4 text-primary shrink-0 mt-0.5" />
+                        <p className="text-xs text-orange-950 leading-relaxed">
+                            {t('partners.online_zone_banner', {
+                                query: query.trim(),
+                                zone: resolvedGeo.label,
+                                count: filteredPartners.length,
+                            })}
+                        </p>
+                    </div>
+                )}
 
                 {filteredPartners.length > 0 ? (
                     <div className="space-y-4">
@@ -1171,55 +1466,112 @@ export function PartnersPage() {
                         )}
                     </div>
                 ) : (
-                    <div className="space-y-5">
-                        {/* Friendly Notice + Free Community Suggestion CTA */}
-                        <div className="bg-white rounded-3xl p-6 text-center border border-gray-100 shadow-sm">
-                            <div className="w-12 h-12 rounded-2xl bg-amber-50 text-primary flex items-center justify-center mx-auto mb-3">
-                                <MapPin className="w-6 h-6" />
+                    <div className="space-y-4">
+                        {/* Clear, Compact Notice explaining absence of physical shops + immediate online delivery options */}
+                        <div className="bg-white rounded-3xl p-4 sm:p-5 border border-orange-100 shadow-xs space-y-3">
+                            <div className="flex items-start gap-3">
+                                <div className="w-10 h-10 rounded-2xl bg-amber-50 text-primary flex items-center justify-center shrink-0">
+                                    <MapPin className="w-5 h-5" />
+                                </div>
+                                <div className="min-w-0 flex-1">
+                                    <h3 className="text-sm sm:text-base font-serif font-bold text-gray-900 leading-snug">
+                                        {query.trim()
+                                            ? t('partners.empty_physical_for_query', { query: query.trim() })
+                                            : t('partners.empty_title')}
+                                    </h3>
+                                    <p className="text-xs text-gray-600 leading-relaxed mt-1">
+                                        {allFallbackOnlineShops.length > 0
+                                            ? t('partners.empty_with_online_desc', {
+                                                  query: query.trim() || resolvedGeo.label,
+                                                  count: visibleFallbackOnlineShops.length,
+                                                  zone: resolvedGeo.label,
+                                              })
+                                            : t('partners.empty_desc', { query: query || '—' })}
+                                    </p>
+                                </div>
                             </div>
-                            <h3 className="text-base font-serif font-bold text-gray-900 mb-1">
-                                {t('partners.empty_title')}
-                            </h3>
-                            <p className="text-xs text-gray-500 leading-relaxed max-w-sm mx-auto mb-4">
-                                {t('partners.empty_desc', { query: query || '—' })}
-                            </p>
-                            <div className="flex flex-wrap items-center justify-center gap-2">
+
+                            <div className="flex flex-wrap items-center gap-2 pt-1">
+                                {query.trim().length >= 2 && viewMode !== 'map' && (
+                                    <button
+                                        type="button"
+                                        onClick={() => void handleGeocodeQueryOnMap()}
+                                        disabled={isGeocoding}
+                                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gray-900 hover:bg-gray-800 text-amber-300 text-xs font-bold transition-colors disabled:opacity-60"
+                                    >
+                                        {isGeocoding ? (
+                                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                        ) : (
+                                            <MapIcon className="w-3.5 h-3.5" />
+                                        )}
+                                        {t('partners.map_locate_query', { query: query.trim() })}
+                                    </button>
+                                )}
                                 <button
                                     type="button"
                                     onClick={() => {
                                         setSuggestCity(query);
                                         setShowSuggestModal(true);
                                     }}
-                                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-primary text-white text-xs font-bold hover:bg-orange-600 transition-colors"
+                                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-orange-50 hover:bg-orange-100 text-primary border border-orange-200/80 text-xs font-bold transition-colors"
                                 >
-                                    <PlusCircle className="w-4 h-4" />
+                                    <PlusCircle className="w-3.5 h-3.5" />
                                     {t('partners.empty_cta')}
                                 </button>
                                 <button
                                     type="button"
                                     onClick={handleResetAll}
-                                    className="px-4 py-2.5 rounded-xl bg-gray-100 text-gray-700 text-xs font-bold hover:bg-gray-200 transition-colors"
+                                    className="px-3.5 py-2 rounded-xl bg-gray-100 text-gray-700 text-xs font-bold hover:bg-gray-200 transition-colors"
                                 >
                                     {t('partners.reset_filters')}
                                 </button>
                             </div>
                         </div>
 
-                        {/* Zero Dead-End E-Commerce Fallback */}
-                        {fallbackOnlineShops.length > 0 && (
+                        {/* Curated Top 4 Online Delivery Shops (Immediately Visible!) */}
+                        {visibleFallbackOnlineShops.length > 0 && (
                             <div className="space-y-3">
-                                <div className="px-1">
-                                    <h3 className="text-base font-serif font-bold text-gray-900 flex items-center gap-2">
-                                        <Globe className="w-4 h-4 text-primary shrink-0" />
-                                        <span>{t('partners.online_fallback_title')}</span>
-                                    </h3>
-                                    <p className="text-xs text-gray-500 mt-0.5">
-                                        {t('partners.online_fallback_sub')}
-                                    </p>
+                                <div className="px-1 flex items-center justify-between gap-2">
+                                    <div>
+                                        <h3 className="text-base font-serif font-bold text-gray-900 flex items-center gap-2">
+                                            <Globe className="w-4 h-4 text-primary shrink-0" />
+                                            <span>
+                                                {t('partners.online_fallback_zone_title', {
+                                                    count: visibleFallbackOnlineShops.length,
+                                                    zone: resolvedGeo.label,
+                                                })}
+                                            </span>
+                                        </h3>
+                                        <p className="text-xs text-gray-500 mt-0.5">
+                                            {t('partners.online_fallback_zone_sub', {
+                                                query: query.trim() || resolvedGeo.label,
+                                                zone: resolvedGeo.label,
+                                            })}
+                                        </p>
+                                    </div>
                                 </div>
                                 <div className="space-y-4">
-                                    {fallbackOnlineShops.map((shop) => renderPartnerCard(shop, null))}
+                                    {visibleFallbackOnlineShops.map((shop) => renderPartnerCard(shop, null))}
                                 </div>
+
+                                {allFallbackOnlineShops.length > 4 && (
+                                    <button
+                                        type="button"
+                                        onClick={() =>
+                                            setExpandedFallbackKey((prev) =>
+                                                prev === currentFallbackKey ? null : currentFallbackKey
+                                            )
+                                        }
+                                        className="w-full py-3 px-4 rounded-2xl bg-white hover:bg-orange-50 border border-gray-200 hover:border-orange-200 text-xs font-bold text-gray-700 hover:text-primary transition-colors shadow-2xs"
+                                    >
+                                        {showAllFallbackShops
+                                            ? t('partners.show_fewer_online', 'Afficher uniquement le Top 4')
+                                            : t('partners.show_more_online', {
+                                                  count: allFallbackOnlineShops.length - 4,
+                                                  zone: resolvedGeo.label,
+                                              })}
+                                    </button>
+                                )}
                             </div>
                         )}
                     </div>

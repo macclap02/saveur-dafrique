@@ -11,7 +11,9 @@ import {
     Flame,
     Clock,
     Sparkles,
-    ChevronDown
+    ChevronDown,
+    Wand2,
+    Repeat2
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -21,10 +23,11 @@ import {
     type CompositionFilter,
     type DurationFilter,
     type DifficultyFilter,
+    type RankedRecipeMatch,
     matchesComposition,
     matchesDuration,
     matchesDifficulty,
-    rankSearchResults
+    searchRecipes
 } from '../utils/recipeClassification';
 
 export function SearchPage() {
@@ -111,8 +114,15 @@ export function SearchPage() {
         { id: 'slow', label: t('search.slow_time', 'Mijoté (> 1h)'), icon: '🍲' }
     ];
 
-    // Apply facet filters first, then rank direct matches + related recipes
-    const { directMatches, relatedRecipes } = useMemo(() => {
+    // Apply facet filters first, then run unified structured & typo-tolerant search
+    const {
+        primaryMatches,
+        secondaryMatches,
+        directMatches,
+        relatedRecipes,
+        didYouMean,
+        usedFuzzyFallback,
+    } = useMemo(() => {
         const facetFiltered = localizedRecipes.filter((recipe) => {
             const matchesReg = !selectedRegion || recipe.region === selectedRegion;
             const matchesDiff = matchesDifficulty(recipe, selectedDifficulty);
@@ -122,8 +132,29 @@ export function SearchPage() {
             return matchesReg && matchesDiff && matchesComp && matchesDur;
         });
 
-        return rankSearchResults(facetFiltered, searchQuery);
+        return searchRecipes(facetFiltered, searchQuery);
     }, [localizedRecipes, searchQuery, selectedRegion, selectedDifficulty, selectedComposition, selectedDuration]);
+
+    const getMatchReasonBadge = (match: RankedRecipeMatch): string | undefined => {
+        if (match.matchedVariant) {
+            return t('search.match_variant_badge', { name: match.matchedVariant.name });
+        }
+        if (match.matchedAlias) {
+            return `${t('recipe.also_known')} ${match.matchedAlias}`;
+        }
+        if (match.category === 'ingredient' && match.matchedIngredient) {
+            return t('search.match_ingredient_badge', { ingredient: match.matchedIngredient });
+        }
+        if (match.category === 'origin') {
+            return t('search.match_origin_badge', { origin: match.recipe.origin });
+        }
+        if (match.isFuzzy) {
+            return t('search.match_fuzzy_badge', 'Orthographe proche');
+        }
+        return undefined;
+    };
+
+    const quickSearchTerms = ['Cari Poulet', 'Yassa', 'Mafé', 'Thiéboudienne', 'Ndolé', 'Gombo', 'Manioc', 'Poisson'];
 
     const clearFilters = () => {
         setSearchQuery('');
@@ -210,6 +241,51 @@ export function SearchPage() {
                     </button>
                 )}
             </div>
+
+            {/* Quick Search Helper Pills when query is empty */}
+            {!isTyping && (
+                <div className="mb-3 flex items-center gap-1.5 overflow-x-auto scrollbar-hide pb-0.5">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400 shrink-0 mr-0.5">
+                        {t('search.quick_ideas', 'Idées :')}
+                    </span>
+                    {quickSearchTerms.map((term) => (
+                        <button
+                            key={term}
+                            type="button"
+                            onClick={() => handleSearchChange(term)}
+                            className="px-2.5 py-1 rounded-xl bg-white border border-gray-200 hover:border-primary/40 hover:bg-orange-50 hover:text-primary text-xs font-semibold text-gray-600 whitespace-nowrap transition-colors shrink-0"
+                        >
+                            {term}
+                        </button>
+                    ))}
+                </div>
+            )}
+
+            {/* Did You Mean / Typo Rescue Banner */}
+            {isTyping && (didYouMean || usedFuzzyFallback) && (
+                <div className="mb-3 px-3.5 py-2.5 rounded-2xl bg-amber-50/90 border border-amber-200/80 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div className="flex items-center gap-2 text-amber-950 min-w-0">
+                        <Wand2 className="w-3.5 h-3.5 text-primary shrink-0" />
+                        <span className="leading-snug">
+                            {didYouMean ? (
+                                <>
+                                    {t('search.did_you_mean', 'Vouliez-vous dire :')}{' '}
+                                    <button
+                                        type="button"
+                                        onClick={() => handleSearchChange(didYouMean)}
+                                        className="font-bold text-primary underline hover:text-orange-700"
+                                    >
+                                        {didYouMean}
+                                    </button>
+                                    {' ?'}
+                                </>
+                            ) : (
+                                t('search.fuzzy_rescue_hint', 'Résultats trouvés grâce à la correction orthographique automatique.')
+                            )}
+                        </span>
+                    </div>
+                </div>
+            )}
 
             {/* Collapsible Filter Panel */}
             <AnimatePresence>
@@ -447,14 +523,64 @@ export function SearchPage() {
                 )}
             </div>
 
-            {/* Recipe Cards List — Direct Matches First */}
+            {/* Recipe Cards List — Organized: Primary (Titles & Variants) -> Secondary (Ingredients & Origins) -> Related */}
             {directMatches.length > 0 ? (
                 <>
-                    <div className="grid grid-cols-1 gap-5">
-                        {directMatches.map((recipe) => (
-                            <RecipeCard key={recipe.id} recipe={recipe} />
-                        ))}
-                    </div>
+                    {isTyping ? (
+                        <div className="space-y-7">
+                            {/* Section 1: Direct Title / Alias / Variant Matches */}
+                            {primaryMatches.length > 0 && (
+                                <section>
+                                    {secondaryMatches.length > 0 && (
+                                        <div className="flex items-center gap-2 mb-3 px-1">
+                                            <Sparkles className="w-3.5 h-3.5 text-primary shrink-0" />
+                                            <h2 className="text-xs font-extrabold uppercase tracking-wider text-gray-700">
+                                                {t('search.group_recipes', 'Recettes & variantes')} ({primaryMatches.length})
+                                            </h2>
+                                        </div>
+                                    )}
+                                    <div className="grid grid-cols-1 gap-5">
+                                        {primaryMatches.map((match) => (
+                                            <RecipeCard
+                                                key={match.recipe.id}
+                                                recipe={match.recipe}
+                                                reasonBadge={getMatchReasonBadge(match)}
+                                            />
+                                        ))}
+                                    </div>
+                                </section>
+                            )}
+
+                            {/* Section 2: Secondary Matches (by Ingredient or Geographic Origin) */}
+                            {secondaryMatches.length > 0 && (
+                                <section className={cn(primaryMatches.length > 0 && 'pt-5 border-t border-gray-200/80')}>
+                                    <div className="flex items-center gap-2 mb-3 px-1">
+                                        <Repeat2 className="w-3.5 h-3.5 text-gray-500 shrink-0" />
+                                        <h2 className="text-xs font-extrabold uppercase tracking-wider text-gray-600">
+                                            {primaryMatches.length > 0
+                                                ? t('search.group_also_matching', { query: searchQuery.trim(), count: secondaryMatches.length })
+                                                : t('search.group_ingredient_origin', 'Par ingrédient ou origine')}
+                                        </h2>
+                                    </div>
+                                    <div className="grid grid-cols-1 gap-5">
+                                        {secondaryMatches.map((match) => (
+                                            <RecipeCard
+                                                key={match.recipe.id}
+                                                recipe={match.recipe}
+                                                reasonBadge={getMatchReasonBadge(match)}
+                                            />
+                                        ))}
+                                    </div>
+                                </section>
+                            )}
+                        </div>
+                    ) : (
+                        <div className="grid grid-cols-1 gap-5">
+                            {directMatches.map((recipe) => (
+                                <RecipeCard key={recipe.id} recipe={recipe} />
+                            ))}
+                        </div>
+                    )}
 
                     {/* Related Recipes Section */}
                     {isTyping && relatedRecipes.length > 0 && (
@@ -477,16 +603,28 @@ export function SearchPage() {
                     )}
                 </>
             ) : (
-                <div className="text-center py-12 px-4 bg-white rounded-3xl border border-gray-100 shadow-sm">
+                <div className="text-center py-10 px-4 bg-white rounded-3xl border border-gray-100 shadow-sm">
                     <div className="w-16 h-16 bg-orange-50 text-primary rounded-full flex items-center justify-center mx-auto mb-4">
                         <Search className="w-7 h-7" />
                     </div>
                     <h3 className="text-base font-serif font-bold text-gray-900 mb-1">
                         {t('search.no_results', 'Aucune recette ne correspond à votre recherche')}
                     </h3>
-                    <p className="text-gray-500 text-xs mb-5 max-w-xs mx-auto leading-relaxed">
+                    <p className="text-gray-500 text-xs mb-4 max-w-xs mx-auto leading-relaxed">
                         {t('search.try_different', 'Essayez d\'ajuster vos critères ou de vérifier l\'orthographe.')}
                     </p>
+                    {didYouMean && (
+                        <div className="mb-4">
+                            <button
+                                type="button"
+                                onClick={() => handleSearchChange(didYouMean)}
+                                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-50 border border-amber-200 text-xs font-bold text-amber-950 hover:bg-amber-100 transition-colors"
+                            >
+                                <Wand2 className="w-3.5 h-3.5 text-primary" />
+                                <span>{t('search.try_suggestion_btn', { suggestion: didYouMean })}</span>
+                            </button>
+                        </div>
+                    )}
                     {hasActiveFilters && (
                         <button
                             onClick={clearFilters}

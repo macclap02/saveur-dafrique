@@ -1,5 +1,5 @@
 import type { Recipe } from '../../types';
-import { Clock, Users, ChefHat, Heart } from 'lucide-react';
+import { Clock, Users, ChefHat, Heart, Repeat2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useAuth } from '../../context/AuthContext';
@@ -62,6 +62,18 @@ export function RecipeCard({ recipe, reasonBadge }: RecipeCardProps) {
                             <p className="text-xs text-orange-900/70 font-medium leading-snug mb-2 break-words">
                                 <span className="font-semibold text-primary">{t('recipe.also_known')}</span> {recipe.aliases.slice(0, 3).join(', ')}
                             </p>
+                        )}
+
+                        {recipe.variants && recipe.variants.length > 0 && (
+                            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-emerald-50/80 border border-emerald-200/70 text-[11px] font-semibold text-emerald-900 mb-2 max-w-full">
+                                <Repeat2 className="w-3 h-3 text-emerald-600 shrink-0" />
+                                <span className="truncate">
+                                    {t('recipe.card_variants_hint', {
+                                        count: recipe.variants.length,
+                                        proteins: recipe.variants.slice(0, 3).map((v) => v.protein).join(', '),
+                                    })}
+                                </span>
+                            </div>
                         )}
 
                         <div className="flex items-center gap-4 text-[11px] text-gray-400 mt-4 font-medium uppercase tracking-widest">

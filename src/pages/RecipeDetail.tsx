@@ -6,7 +6,7 @@ import {
     ArrowLeft, Clock, Users, ChefHat, CheckCircle2, Play, X,
     ChevronRight, Sparkles, Globe, Heart, Share2, Send, Trash2, Check,
     ShoppingCart, Bookmark, FolderPlus, BookOpen, ChevronDown, PauseCircle,
-    Leaf, ArrowLeftRight, Store, Lightbulb, CheckSquare, Square, Info
+    Leaf, ArrowLeftRight, Store, Lightbulb, CheckSquare, Square, Info, Repeat2
 } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -36,6 +36,11 @@ import {
     getIngredientQuickPeek,
     type IngredientQuickPeekInfo
 } from '../lib/ingredientPartnerMatcher';
+import {
+    fetchCloudComments,
+    insertCloudComment,
+    deleteCloudComment
+} from '../lib/cloudSync';
 
 interface RecipeComment {
     id: string;
@@ -54,7 +59,7 @@ export function RecipeDetail() {
     const [searchParams, setSearchParams] = useSearchParams();
     const recipe = useLocalizedRecipe(id);
     const localizedGlossary = useLocalizedIngredients();
-    const { user, isAuthenticated, effectiveFavorites, toggleFavorite, markRecipeAsCooked, isRecipeCooked } = useAuth();
+    const { user, isAuthenticated, isCloudAccount, effectiveFavorites, toggleFavorite, markRecipeAsCooked, isRecipeCooked } = useAuth();
     const [selectedIngredients, setSelectedIngredients] = useState<Set<string>>(new Set());
     const [activePeek, setActivePeek] = useState<{
         info: IngredientQuickPeekInfo;
@@ -71,6 +76,7 @@ export function RecipeDetail() {
         Boolean(user?.diets?.some(d => d.toLowerCase().includes('naturel')))
     );
     const [showSubstitutions, setShowSubstitutions] = useState(false);
+    const [selectedVariantIdx, setSelectedVariantIdx] = useState<number | null>(null);
 
     // Toast notifications
     const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -116,6 +122,7 @@ export function RecipeDetail() {
         // Reset collapsible panels & ingredient selection when switching recipes
         setShowHistory(false);
         setShowSubstitutions(false);
+        setSelectedVariantIdx(null);
         setSelectedIngredients(new Set());
         setJustAddedCount(0);
         setActivePeek(null);
@@ -144,24 +151,47 @@ export function RecipeDetail() {
             setPausedSession(null);
         }
 
-        // Load comments from localStorage
+        // Load comments (local defaults + live Supabase community comments)
         const storageKey = `recipe_comments_${recipe.id}`;
+        let localComments: RecipeComment[] = [];
         const saved = localStorage.getItem(storageKey);
         if (saved) {
             try {
-                setComments(JSON.parse(saved));
+                localComments = JSON.parse(saved);
             } catch {
-                setComments(getDefaultComments(recipe.title));
+                localComments = getDefaultComments(recipe.title);
             }
         } else {
-            const defaults = getDefaultComments(recipe.title);
-            setComments(defaults);
-            localStorage.setItem(storageKey, JSON.stringify(defaults));
+            localComments = getDefaultComments(recipe.title);
+            localStorage.setItem(storageKey, JSON.stringify(localComments));
         }
+        setComments(localComments);
+
+        let cancelled = false;
+        void fetchCloudComments(recipe.id).then((cloudComments) => {
+            if (cancelled || !cloudComments || cloudComments.length === 0) return;
+            const mapped: RecipeComment[] = cloudComments.map((c) => ({
+                id: c.id,
+                userName: c.userName,
+                userAvatar: c.userAvatar,
+                text: c.text,
+                date: new Date(c.createdAt).toLocaleDateString(
+                    normalizedLang === 'en' ? 'en-US' : normalizedLang === 'pt' ? 'pt-BR' : 'fr-FR',
+                    { day: 'numeric', month: 'short' }
+                ),
+                isCurrentUser: Boolean(user && c.userId === user.id),
+            }));
+            const cloudIds = new Set(mapped.map((m) => m.id));
+            const merged = [...mapped, ...localComments.filter((lc) => !cloudIds.has(lc.id))];
+            setComments(merged);
+        });
 
         // Load collections
         setCollections(getUserCollections());
-    }, [recipe, atomicSteps.length]);
+        return () => {
+            cancelled = true;
+        };
+    }, [recipe, atomicSteps.length, user, normalizedLang]);
 
     useEffect(() => {
         if (recipe && isRecipeCooked(recipe.id)) {
@@ -406,15 +436,34 @@ export function RecipeDetail() {
         setCollections(updated);
     };
 
-    const handleAddComment = (e: React.FormEvent) => {
+    const handleAddComment = async (e: React.FormEvent) => {
         e.preventDefault();
         const trimmed = newCommentText.trim();
         if (!trimmed) return;
 
+        const authorName = user?.name || t('recipe.guest_gourmet');
+        const authorAvatar =
+            user?.avatar ||
+            'https://api.dicebear.com/7.x/avataaars/svg?seed=' + encodeURIComponent(user?.name || 'Chef');
+
+        let commentId = Date.now().toString();
+        if (isCloudAccount && user) {
+            const savedCloud = await insertCloudComment({
+                recipeId: recipe.id,
+                userId: user.id,
+                authorName,
+                authorAvatar,
+                content: trimmed,
+            });
+            if (savedCloud) {
+                commentId = savedCloud.id;
+            }
+        }
+
         const newComment: RecipeComment = {
-            id: Date.now().toString(),
-            userName: user?.name || t('recipe.guest_gourmet'),
-            userAvatar: user?.avatar || 'https://api.dicebear.com/7.x/avataaars/svg?seed=' + encodeURIComponent(user?.name || 'Chef'),
+            id: commentId,
+            userName: authorName,
+            userAvatar: authorAvatar,
             text: trimmed,
             date: t('recipe.just_now'),
             isCurrentUser: true,
@@ -426,7 +475,10 @@ export function RecipeDetail() {
         setNewCommentText('');
     };
 
-    const handleDeleteComment = (commentId: string) => {
+    const handleDeleteComment = async (commentId: string) => {
+        if (isCloudAccount) {
+            await deleteCloudComment(commentId);
+        }
         const updated = comments.filter(c => c.id !== commentId);
         setComments(updated);
         localStorage.setItem(`recipe_comments_${recipe.id}`, JSON.stringify(updated));
@@ -621,6 +673,80 @@ export function RecipeDetail() {
                             ))}
                         </div>
                     </motion.div>
+                )}
+
+                {/* Interactive Protein & Dietary Variants Card (Avoids Duplicating Recipes) */}
+                {recipe.variants && recipe.variants.length > 0 && (
+                    <motion.section
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        className="mb-8 p-4 sm:p-5 bg-gradient-to-br from-emerald-50/80 via-teal-50/40 to-white border border-emerald-200/70 rounded-3xl shadow-xs space-y-3"
+                    >
+                        <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                                <div className="flex items-center gap-2 text-xs font-bold text-emerald-950 uppercase tracking-wider">
+                                    <Repeat2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                                    <span>{t('recipe.variants_title', 'Autres variantes de cette recette')}</span>
+                                </div>
+                                <p className="text-xs text-emerald-900/75 mt-1 leading-snug">
+                                    {t('recipe.variants_sub', 'Même base aromatique, autre protéine ou option végétarienne — touchez une variante pour voir comment l\'adapter :')}
+                                </p>
+                            </div>
+                        </div>
+
+                        <div className="flex flex-wrap gap-1.5">
+                            <button
+                                type="button"
+                                onClick={() => setSelectedVariantIdx(null)}
+                                className={cn(
+                                    'px-3 py-1.5 rounded-xl text-xs font-bold border transition-all',
+                                    selectedVariantIdx === null
+                                        ? 'bg-emerald-700 text-white border-emerald-700 shadow-xs'
+                                        : 'bg-white text-emerald-900 border-emerald-200 hover:bg-emerald-50'
+                                )}
+                            >
+                                {t('recipe.variants_original_pill', 'Recette originale')}
+                            </button>
+                            {recipe.variants.map((variant, idx) => {
+                                const isActive = selectedVariantIdx === idx;
+                                return (
+                                    <button
+                                        key={variant.name}
+                                        type="button"
+                                        onClick={() => setSelectedVariantIdx(isActive ? null : idx)}
+                                        className={cn(
+                                            'px-3 py-1.5 rounded-xl text-xs font-bold border transition-all',
+                                            isActive
+                                                ? 'bg-primary text-white border-primary shadow-xs'
+                                                : 'bg-white text-gray-800 border-emerald-200/80 hover:border-primary/40 hover:text-primary'
+                                        )}
+                                    >
+                                        {variant.protein}
+                                    </button>
+                                );
+                            })}
+                        </div>
+
+                        <AnimatePresence mode="wait">
+                            {selectedVariantIdx !== null && recipe.variants[selectedVariantIdx] && (
+                                <motion.div
+                                    key={selectedVariantIdx}
+                                    initial={{ opacity: 0, y: -4 }}
+                                    animate={{ opacity: 1, y: 0 }}
+                                    exit={{ opacity: 0, y: -4 }}
+                                    transition={{ duration: 0.18 }}
+                                    className="p-3.5 rounded-2xl bg-white border border-emerald-200/80 shadow-2xs space-y-1.5"
+                                >
+                                    <p className="text-sm font-serif font-bold text-gray-900 leading-snug">
+                                        ✨ {recipe.variants[selectedVariantIdx].name}
+                                    </p>
+                                    <p className="text-xs sm:text-sm text-gray-700 leading-relaxed break-words">
+                                        {recipe.variants[selectedVariantIdx].adaptation}
+                                    </p>
+                                </motion.div>
+                            )}
+                        </AnimatePresence>
+                    </motion.section>
                 )}
 
                 {/* Info Bar with Portions Scaler */}

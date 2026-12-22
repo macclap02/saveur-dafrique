@@ -6,6 +6,8 @@
  *   pré-rempli en repli si la clé Web3Forms n'est pas encore activée.
  */
 
+import { saveSubmissionToSupabase } from './partnersService';
+
 export const TONOO_CONTACT_EMAIL: string =
     (import.meta.env.VITE_CONTACT_EMAIL as string | undefined)?.trim() ||
     'contact.tonoo@gmail.com';
@@ -70,10 +72,27 @@ export async function submitTonooMessage(
         // Ignore storage errors
     }
 
+    // Persist directly to Supabase Postgres (`public.partner_submissions`) when online
+    const savedInSupabase = await saveSubmissionToSupabase({
+        submissionKind: payload.category,
+        businessName: payload.metadata?.['Établissement'] || payload.metadata?.['Nom'] || payload.senderName,
+        partnerType:
+            payload.metadata?.['Catégorie'] === 'grocery' ||
+            payload.metadata?.['Catégorie'] === 'restaurant' ||
+            payload.metadata?.['Catégorie'] === 'online'
+                ? payload.metadata['Catégorie']
+                : undefined,
+        cityOrZone: payload.metadata?.['Ville / Zone'] || payload.metadata?.['Ville'],
+        addressOrWebsite: payload.metadata?.['Adresse / Site'],
+        contactInfo: payload.metadata?.['Contact'] || payload.senderEmail,
+        plan: payload.metadata?.['Formule'],
+        message: payload.message,
+    });
+
     if (!WEB3FORMS_ACCESS_KEY) {
         return {
             ok: true,
-            deliveredVia: 'mailto_fallback',
+            deliveredVia: savedInSupabase ? 'web3forms' : 'mailto_fallback',
             mailtoUrl,
         };
     }
